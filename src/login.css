@@ -1,0 +1,128 @@
+
+@import './index.css';
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 460px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 32px;
+  border-radius: 12px;
+  box-shadow: 0 6px 30px rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+}
+
+.login-card h2 {
+  color: var(--CTA_Color);
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-form .form-group input,
+.login-form .form-group select {
+  background-color: rgba(255,255,255,0.06);
+  color: var(--CTA_Color);
+}
+
+.login-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.login-links {
+  text-align: center;
+  margin-top: 12px;
+  color: rgba(255,255,255,0.7);
+}
+
+@media (max-width: 560px) {
+  .login-card { padding: 20px; }
+}
+
+/* --- Admin / MenuManager specific styles --- */
+.admin-wrap {
+  min-height: 100vh;
+  padding: 6rem 2rem 4rem;
+  background: var(--background-color);
+  color: var(--text-color);
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1100px;
+  margin: 0 auto 1.5rem;
+}
+
+.admin-header h2 {
+  font-size: 2.25rem;
+  color: var(--CTA_Color);
+  margin: 0;
+}
+
+.logout-btn {
+  background: transparent;
+  color: var(--CTA_Color);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.menu-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.menu-header h1 {
+  color: var(--CTA_Color);
+  font-size: 2rem;
+  margin-bottom: 0.25rem;
+}
+
+.sub-header {
+  color: rgba(255,255,255,0.7);
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.menu-list { list-style: none; padding: 0; margin: 0; }
+.menu-list li { padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+
+.menu-item { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; }
+.item-name { font-weight: 600; color: white; }
+.item-price { font-style: italic; color: rgba(255,255,255,0.85); }
+.actions { display: flex; gap: 8px; }
+.actions button { background: transparent; color: var(--CTA_Color); border: 1px solid rgba(255,255,255,0.06); padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+
+.add-form { margin-top: 2rem; }
+.add-form h3 { color: var(--CTA_Color); }
+.input-name, .input-price { padding: 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.04); color: var(--CTA_Color); }
+.add-btn { background: transparent; border: 1px solid var(--CTA_Color); color: var(--CTA_Color); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+
+@media (max-width: 720px) {
+  .menu-item { grid-template-columns: 1fr auto; }
+  .item-price { grid-row: 2; }
+}
