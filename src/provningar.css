@@ -1,0 +1,48 @@
+.tasting-list-wrap {
+  overflow-x: hidden;
+  margin-top: 12px;
+  padding: 2rem;
+  background: #0d0d0d;
+  border-radius: 12px;
+}
+
+.tasting-excerpt, .tasting-meta, span .meta-val {
+  color: rgba(255,255,255,0.8);
+  line-height: 1.5;
+  text-decoration: none;
+  margin-top: 6px;
+}
+
+/* Tasting list styles (moved from login.css) */
+.tasting-list-wrap { margin-top: 18px; }
+.tasting-list { overflow-x: hidden; }
+.tasting-header, .tasting-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 12px; border-top: 1px solid rgba(0,0,0,0.06); box-sizing: border-box; }
+.tasting-header { font-weight: 600; background: rgba(0,0,0,0.02); }
+.tasting-row { background: transparent; position: relative; padding-bottom: 24px; }
+.tasting-row > div { box-sizing: border-box; min-width: 0; white-space: normal; }
+.tasting-left { display:flex; gap:12px; align-items:flex-start; flex: 1 1 320px; min-width: 200px; }
+.tasting-row .tasting-thumb { flex: 0 0 64px; }
+.tasting-row .tasting-thumb img { max-width: 100%; height: auto; display: block; border-radius: 4px; }
+.tasting-row .tasting-name { min-width: 0; }
+.tasting-meta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; flex: 0 1 480px; position:relative; }
+.tasting-meta .meta { display:flex; flex-direction:column; min-width: 84px; }
+.meta .meta-label { font-size: 0.75rem; }
+.meta .meta-val { font-size: 0.95rem; }
+.tasting-row .tasting-actions { flex: 0 1 96px; text-align: right; position: absolute; right: 12px; bottom: 12px; }
+
+.tasting-link { color: var(--CTA_Color); text-decoration: none; font-weight: 600; }
+
+@media (max-width: 960px) {
+  .tasting-row .tasting-thumb { flex: 0 0 48px; }
+  .tasting-row .tasting-name { flex: 1 1 60%; }
+  .tasting-row .tasting-id, .tasting-row .tasting-size, .tasting-row .tasting-strength, .tasting-row .tasting-age, .tasting-row .tasting-bottled, .tasting-row .tasting-vintage, .tasting-row .tasting-cask, .tasting-row .tasting-rating, .tasting-row .tasting-forsale, .tasting-row .tasting-actions { flex: 0 1 28%; }
+}
+
+@media (max-width: 520px) {
+  .tasting-header { display: none; }
+  .tasting-row { padding: 10px; }
+  .tasting-row .tasting-thumb { flex: 0 0 44px; }
+  .tasting-row .tasting-name { flex: 1 1 100%; }
+  .tasting-row .tasting-id, .tasting-row .tasting-size, .tasting-row .tasting-strength, .tasting-row .tasting-age, .tasting-row .tasting-bottled, .tasting-row .tasting-vintage, .tasting-row .tasting-cask, .tasting-row .tasting-rating, .tasting-row .tasting-forsale { flex: 0 1 48%; }
+  .tasting-row .tasting-actions { position: static; flex: 0 1 100%; margin-top: 8px; }
+}

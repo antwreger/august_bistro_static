@@ -127,6 +127,7 @@
   .item-price { grid-row: 2; }
 }
 
+
 /* Modal styles for add/edit dialogs */
 .modal-overlay {
   position: fixed;
@@ -157,3 +158,60 @@
   .modal-form { grid-template-columns: 1fr; }
   .modal { margin: 16px; }
 }
+
+/* Pagination footer for news grid */
+.news-grid-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  gap: 12px;
+}
+.pagination {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.page-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.06);
+  color: var(--CTA_Color);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.page-btn[disabled] { opacity: 0.4; cursor: default; }
+.page-btn.active { background: rgba(202,159,114,0.12); border-color: var(--CTA_Color); }
+
+@media (max-width: 720px) {
+  .news-grid-footer { flex-direction: column-reverse; align-items: stretch; }
+  .pagination { justify-content: flex-end; }
+}
+  /* News header with logo */
+  .news-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 10px;
+  }
+  .site-logo {
+    height: 64px;
+    width: auto;
+    display: block;
+  }
+  .news-header h1 {
+    margin: 0;
+    font-size: 2rem;
+    color: var(--CTA_Color);
+  }
+
+/* tasting styles moved to provningar.css */
+
+  /* news hero background positioning */
+  .news-section { position: relative; overflow: hidden; }
+  .news-section .hero-bg { position: absolute; inset: 0; z-index: 0; }
+  .news-content { position: relative; z-index: 2; }
+
+  /* remove text decoration on news links */
+  .news-card a, .news-actions .btn { text-decoration: none; }

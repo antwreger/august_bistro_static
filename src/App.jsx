@@ -1,51 +1,23 @@
 import MobileNav from './components/MobileNav'
 import Carousel from './components/Carousel'
 import Menu from './components/Menu'
+import Header from './components/Header'
 import useFadeOnScroll from './hooks/useFadeOnScroll'
 import useFadeNearHeader from './hooks/useFadeNearHeader'
 import useScrollToMiddle from './hooks/useScrollToMiddle'
+import { useState } from 'react'
 
 export default function App() {
   useFadeOnScroll();
   useFadeNearHeader();
   useScrollToMiddle();
+
+  const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'your_default_key'
+
+  // App uses the inline booking form in this page. Modal is used only where explicitly required.
   return (
     <div className="app-root">
-      <header>
-        <nav id="primary-nav">
-          <ul>
-            <li><a href="#meny">Meny</a></li>
-            <li><a href="#about">Om Oss</a></li>
-            <li><a href="#spritprovning">Dryckesprovning</a></li>
-            <li><a href="#booking-form">Boka en upplevelse</a></li>
-            <li><a href="#findus">Hitta Oss</a></li>
-          </ul>
-        </nav>
-
-        <button className="hamburger" id="hamburger" aria-controls="primary-nav" aria-expanded="false" aria-label="Öppna meny">
-          <span></span><span></span><span></span>
-        </button>
-
-        <div className="header-right">
-          {/* Instagram SVG here */}
-          
-          <a className="insta-link" href="https://www.instagram.com/augustbistrokungalv/" target="_blank" rel="noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2" 
-          strokeLinecap="round" 
-          strokeLinejoin="round" 
-          className="feather feather-instagram" 
-          aria-hidden="true" 
-          focusable="false"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line></svg>
-</a>
-          <select id="lang-select" className="lang-select" aria-label="Välj språk" defaultValue="sv">
-            <option value="sv">🇸🇪</option>
-            <option value="en">🇬🇧</option>
-          </select>
-        </div>
-      </header>
-
+      <Header />
       <MobileNav />
 
       <section className="hero-section" id="top">
@@ -54,9 +26,10 @@ export default function App() {
           <h1 className="hero-logo">
             <img src={new URL('./images/logo-vit.png', import.meta.url).href} alt="August Bistro" />
           </h1>
-          <p className="description">Exklusiv whisky- och romprovning ett stenkast från centrala Göteborg.</p>
-          <a href="#meny" className="btn CTA_btn">Meny</a>
-          <a href="#booking" className="btn CTA_btn">Boka en upplevelse</a>
+          <div className="main-btn-row">
+              <a href="#meny" className="btn CTA_btn">Meny</a>
+              <a href="/dryckesprovningar" className="btn" target="_blank" rel="noopener noreferrer">Whiskey & Rom</a>
+              </div>
         </div>
       </section>
 
@@ -84,12 +57,12 @@ export default function App() {
                 guida er genom en resa av smaker och berättelser bakom varje flaska.
             </p>
             <div className="btn_row" aria-label="Knapprad">
-              <a href="#booking-form" className="btn">Se vårat urval av drycker</a>
-              <a href="#booking-form" className="btn CTA_btn">Boka dryckesprovning</a>
+              <a href="/dryckesprovningar/whiskey" className="btn" target="_blank" rel="noopener noreferrer">Whiskeysortiment</a>
+              <a href="/dryckesprovningar/rom" className="btn" target="_blank" rel="noopener noreferrer">Romsortiment</a>
+              <a href="#booking-form" className="btn CTA_btn">Boka upplevelse</a>
             </div>
         </div>
       </section>
-
       <section className="booking-section" id="booking">
         <div className="booking-content fade-near-header-text">
           <h2>Boka en upplevelse</h2>
@@ -97,7 +70,7 @@ export default function App() {
 
           <form className="booking-form" id="booking-form" method="POST" action="https://api.web3forms.com/submit">
             {/* Web3Forms basics */}
-            <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_KEY" />
+            <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
             <input type="hidden" id="booking-subject" name="subject" value="Bokningsförfrågan – Middag" />
 
             {/* Typ av bokning */}

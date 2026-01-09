@@ -17,6 +17,7 @@ const INITIAL_DATA = [
     bottler: "Cadenhead's",
     style: "Single Malt",
     price: 55,
+    tags: ['organic', 'single-cask'],
   },
   { id: 2, name: 'Athru Annacoona 14yo - Single Malt (48%)', price: 65 },
   { id: 3, name: 'Blackadder - A Drop of The Irish - Single Malt (46%)', price: 50 },
@@ -45,6 +46,7 @@ export default function MenuManager() {
     importer: '',
     bottler: '',
     style: '',
+    tags: '',
   })
   const [editingId, setEditingId] = useState(null)
   const [editFormData, setEditFormData] = useState({
@@ -60,6 +62,7 @@ export default function MenuManager() {
     importer: '',
     bottler: '',
     style: '',
+    tags: '',
   })
 
   const handleDelete = (id) => setItems(items.filter((i) => i.id !== id))
@@ -81,6 +84,7 @@ export default function MenuManager() {
       importer: newItem.importer,
       bottler: newItem.bottler,
       style: newItem.style,
+      tags: newItem.tags ? newItem.tags.split(',').map((s) => s.trim()).filter(Boolean) : [],
     }
     setItems([...items, next])
     setNewItem({
@@ -96,6 +100,7 @@ export default function MenuManager() {
       importer: '',
       bottler: '',
       style: '',
+      tags: '',
     })
     setShowAddModal(false)
   }
@@ -115,6 +120,7 @@ export default function MenuManager() {
       importer: item.importer || '',
       bottler: item.bottler || '',
       style: item.style || '',
+      tags: item.tags ? item.tags.join(', ') : '',
     })
   }
 
@@ -125,6 +131,7 @@ export default function MenuManager() {
             ...it,
             ...editFormData,
             price: Number(editFormData.price),
+            tags: editFormData.tags ? editFormData.tags.split(',').map((s) => s.trim()).filter(Boolean) : [],
           }
         : it
     )
@@ -172,6 +179,12 @@ export default function MenuManager() {
                   value={editFormData.abv}
                   onChange={(e) => setEditFormData({ ...editFormData, abv: e.target.value })}
                 />
+                <input
+                  type="text"
+                  placeholder="tags (comma separated)"
+                  value={editFormData.tags}
+                  onChange={(e) => setEditFormData({ ...editFormData, tags: e.target.value })}
+                />
                 <div className="actions">
                   <button className="save-btn" onClick={() => handleSaveEdit(item.id)}>
                     Save
@@ -196,6 +209,14 @@ export default function MenuManager() {
                       <div style={{ marginTop: 6, color: 'rgba(255,255,255,0.7)' }}>
                         {item.importer ? <span>Importer: {item.importer}</span> : null}
                         {item.bottler ? <span> {item.importer ? ' · ' : ''}Bottler: {item.bottler}</span> : null}
+                      </div>
+                    ) : null}
+
+                    {item.tags && item.tags.length > 0 ? (
+                      <div className="tag-list" style={{ marginTop: 8 }}>
+                        {item.tags.map((t, i) => (
+                          <span className="tag" key={i}>{t}</span>
+                        ))}
                       </div>
                     ) : null}
                   </div>
@@ -272,10 +293,14 @@ export default function MenuManager() {
                 <label>Pris (kr/cl)</label>
                 <input type="number" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} />
               </div>
+              <div className="modal-row">
+                <label>Tags (komma-separerade)</label>
+                <input type="text" placeholder="organic, limited, single-cask" value={newItem.tags} onChange={(e) => setNewItem({ ...newItem, tags: e.target.value })} />
+              </div>
 
               <div className="modal-actions">
                 <button type="submit" className="add-btn">Add Bottle</button>
-                <button type="button" onClick={() => { setShowAddModal(false); setNewItem({ name: '', price: '', age: '', abv: '', cask: '', peat: '', distillery: '', region: '', country: '', importer: '', bottler: '', style: '' }) }}>Cancel</button>
+                <button type="button" onClick={() => { setShowAddModal(false); setNewItem({ name: '', price: '', age: '', abv: '', cask: '', peat: '', distillery: '', region: '', country: '', importer: '', bottler: '', style: '', tags: '' }) }}>Cancel</button>
               </div>
             </form>
           </div>

@@ -56,6 +56,14 @@ p {
   width: 100%;
 }
 
+.main-btn-row {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
 .CTA_li nav a{
   color: var(--CTA_Color);
 }
@@ -193,7 +201,7 @@ section {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.55);
   z-index: 1;
   pointer-events: none;
 }
@@ -736,3 +744,28 @@ section { margin: 1rem 0rem;}
   }
   
 }
+
+/* Tag pill styles */
+.tag-list {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tag {
+  display: inline-block;
+  padding: 6px 10px;
+  background: rgba(255,255,255,0.04);
+  color: var(--CTA_Color);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.options-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+

@@ -153,7 +153,7 @@ export default function Menu() {
           </div>
         )}
 
-        <a href="#booking" className="btn CTA_btn">Boka ett bord</a>
+        <a href="#booking-form" className="btn CTA_btn">Boka ett bord</a>
       </div>
     </section>
   )
