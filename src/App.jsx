@@ -27,7 +27,18 @@ export default function App() {
         </button>
 
         <div className="header-right">
-          <a className="insta-link" href="https://www.instagram.com/augustbistrokungalv/" target="_blank" rel="noreferrer">IG</a>
+          {/* Instagram SVG here */}
+          
+          <a className="insta-link" href="https://www.instagram.com/augustbistrokungalv/" target="_blank" rel="noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
+          fill="none" 
+          stroke="currentColor" 
+          strokeWidth="2" 
+          strokeLinecap="round" 
+          strokeLinejoin="round" 
+          className="feather feather-instagram" 
+          aria-hidden="true" 
+          focusable="false"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line></svg>
+</a>
           <select id="lang-select" className="lang-select" aria-label="Välj språk" defaultValue="sv">
             <option value="sv">🇸🇪</option>
             <option value="en">🇬🇧</option>

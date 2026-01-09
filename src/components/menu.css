@@ -29,6 +29,11 @@
   padding-bottom: 2rem;
 }
 
+.insta-link {
+  color: var(--CTA_Color);
+  text-decoration: none;
+}
+
 #dynamic-menu {
   max-width: 820px;
   margin: 0 auto;
