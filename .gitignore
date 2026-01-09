@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*.local
+package-lock.json
+yarn.lock
 
 # Editor directories and files
 .vscode/*
