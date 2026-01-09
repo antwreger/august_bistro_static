@@ -31,6 +31,7 @@ const INITIAL_DATA = [
 
 export default function MenuManager() {
   const [items, setItems] = useState(INITIAL_DATA)
+  const [showAddModal, setShowAddModal] = useState(false)
   const [newItem, setNewItem] = useState({
     name: '',
     price: '',
@@ -64,7 +65,7 @@ export default function MenuManager() {
   const handleDelete = (id) => setItems(items.filter((i) => i.id !== id))
 
   const handleAdd = (e) => {
-    e.preventDefault()
+    if (e && e.preventDefault) e.preventDefault()
     if (!newItem.name || !newItem.price) return
     const next = {
       id: Date.now(),
@@ -96,6 +97,7 @@ export default function MenuManager() {
       bottler: '',
       style: '',
     })
+    setShowAddModal(false)
   }
 
   const handleEditClick = (item) => {
@@ -212,27 +214,73 @@ export default function MenuManager() {
       </ul>
 
       <div className="add-form">
-        <h3>Add New Bottle</h3>
-        <form className="form-row" onSubmit={handleAdd}>
-          <input
-            type="text"
-            placeholder="Name & Details (e.g. Redbreast 15yo...)"
-            className="input-name"
-            value={newItem.name}
-            onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-          />
-          <input
-            type="number"
-            placeholder="Price"
-            className="input-price"
-            value={newItem.price}
-            onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
-          />
-          <button type="submit" className="add-btn">
-            Add Item
-          </button>
-        </form>
+        <button className="add-btn" onClick={() => setShowAddModal(true)}>
+          Add New Bottle
+        </button>
       </div>
+
+      {showAddModal ? (
+        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Add New Bottle</h3>
+            <form onSubmit={handleAdd} className="modal-form">
+              <div className="modal-row">
+                <label>Namn</label>
+                <input value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Ålder</label>
+                <input value={newItem.age} onChange={(e) => setNewItem({ ...newItem, age: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Procent (ABV)</label>
+                <input value={newItem.abv} onChange={(e) => setNewItem({ ...newItem, abv: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Fat (Cask)</label>
+                <input value={newItem.cask} onChange={(e) => setNewItem({ ...newItem, cask: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Rökighet</label>
+                <input value={newItem.peat} onChange={(e) => setNewItem({ ...newItem, peat: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Destilleri</label>
+                <input value={newItem.distillery} onChange={(e) => setNewItem({ ...newItem, distillery: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Region</label>
+                <input value={newItem.region} onChange={(e) => setNewItem({ ...newItem, region: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Land</label>
+                <input value={newItem.country} onChange={(e) => setNewItem({ ...newItem, country: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Importör</label>
+                <input value={newItem.importer} onChange={(e) => setNewItem({ ...newItem, importer: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Buteljerare</label>
+                <input value={newItem.bottler} onChange={(e) => setNewItem({ ...newItem, bottler: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Stil</label>
+                <input value={newItem.style} onChange={(e) => setNewItem({ ...newItem, style: e.target.value })} />
+              </div>
+              <div className="modal-row">
+                <label>Pris (kr/cl)</label>
+                <input type="number" value={newItem.price} onChange={(e) => setNewItem({ ...newItem, price: e.target.value })} />
+              </div>
+
+              <div className="modal-actions">
+                <button type="submit" className="add-btn">Add Bottle</button>
+                <button type="button" onClick={() => { setShowAddModal(false); setNewItem({ name: '', price: '', age: '', abv: '', cask: '', peat: '', distillery: '', region: '', country: '', importer: '', bottler: '', style: '' }) }}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
