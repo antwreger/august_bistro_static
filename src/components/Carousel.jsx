@@ -5,14 +5,14 @@ export default function Carousel() {
     const root = document.querySelector('#hero-bg');
     if (!root) return;
     const images = [
-      './images/carousel/2.jpg',
-      './images/carousel/3.jpg',
-      './images/carousel/5.jpg',
-      './images/carousel/6.jpg',
-      './images/carousel/7.jpg',
-      './images/carousel/8.jpg',
-      './images/carousel/9.jpg',
-      './images/carousel/11.jpg',
+      new URL('../images/carousel/2.jpg', import.meta.url).href,
+      new URL('../images/carousel/3.jpg', import.meta.url).href,
+      new URL('../images/carousel/5.jpg', import.meta.url).href,
+      new URL('../images/carousel/6.jpg', import.meta.url).href,
+      new URL('../images/carousel/7.jpg', import.meta.url).href,
+      new URL('../images/carousel/8.jpg', import.meta.url).href,
+      new URL('../images/carousel/9.jpg', import.meta.url).href,
+      new URL('../images/carousel/11.jpg', import.meta.url).href,
     ];
     const els = images.map(src => {
       const img = document.createElement('img');

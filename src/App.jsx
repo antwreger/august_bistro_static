@@ -41,7 +41,7 @@ export default function App() {
         <div className="hero-bg" id="hero-bg"></div>
         <div className="hero-content fade-on-scroll">
           <h1 className="hero-logo">
-            <img src="../images/logo-vit.png" alt="August Bistro" />
+            <img src={new URL('./images/logo-vit.png', import.meta.url).href} alt="August Bistro" />
           </h1>
           <p className="description">Exklusiv whisky- och romprovning ett stenkast från centrala Göteborg.</p>
           <a href="#meny" className="btn CTA_btn">Meny</a>
