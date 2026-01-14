@@ -17,7 +17,7 @@ export default function App() {
   const totalPages = Math.max(1, Math.ceil(TASTINGS.length / perPage))
   return (
     <div className="app-root">
-      {/* <Header /> */}
+      <Header />
       <MobileNav />
 
       <section className="news-section" id="news">
