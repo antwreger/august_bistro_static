@@ -1,5 +1,6 @@
 import MobileNav from '../components/MobileNav'
 import Carousel from '../components/Carousel'
+import Header from '../components/Header'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
