@@ -25,10 +25,12 @@ export default function App() {
         <div id="hero-bg" className="hero-bg"></div>
         <Carousel />
         <div className="news-content">
-          <div className="news-header" role="banner">
-            <h1>Aktuellt hos August Bistro</h1>
+          <div className='news-text-content'>
+            <div className="news-header" role="banner">
+              <h1>Aktuellt hos August Bistro</h1>
+            </div>
+            <p>Senaste uppdateringarna från August Bistro — provningar, nya flaskor och evenemang.</p>
           </div>
-          <p className="description">Senaste uppdateringarna från August Bistro — provningar, nya flaskor och evenemang.</p>
          
 
           <div className="news-grid">

@@ -10,7 +10,7 @@ export function Hero() {
             </h1>
             <div className="main-btn-row">
                 <a href="#meny" className="btn CTA_btn">Meny</a>
-                <Link to="/dryckesprovningar" className="btn">Whiskey & Rom</Link>
+                <Link to="/dryck" className="btn">Whiskey & Rom</Link>
                 </div>
           </div>
         </section>

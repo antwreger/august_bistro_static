@@ -42,6 +42,10 @@
   padding: 24px;
  }
 
+ .news-text-content {
+  padding-block: 4rem;
+ }
+
 
 /* Pagination footer for news grid */
 .news-grid-footer {

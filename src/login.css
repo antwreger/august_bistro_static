@@ -185,7 +185,8 @@
     display: flex;
     align-items: center;
     gap: 18px;
-    margin-bottom: 10px;
+    padding-top: 2rem;
+    padding-bottom: 1rem;
   }
   .site-logo {
     height: 64px;
@@ -196,6 +197,10 @@
     margin: 0;
     font-size: 2rem;
     color: var(--CTA_Color);
+  }
+
+  .news-header .description {
+    padding-bottom: 2rem;
   }
 
 /* tasting styles moved to provningar.css */

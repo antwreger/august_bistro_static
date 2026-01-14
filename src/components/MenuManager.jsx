@@ -299,7 +299,8 @@ export default function MenuManager() {
               </div>
 
               <div className="modal-actions">
-                <button type="submit" className="add-btn">Add Bottle</button>
+                {/* talk to DB */}
+                <button type="submit" className="add-btn" onClick={handleAddBottle()}>Add Bottle</button>
                 <button type="button" onClick={() => { setShowAddModal(false); setNewItem({ name: '', price: '', age: '', abv: '', cask: '', peat: '', distillery: '', region: '', country: '', importer: '', bottler: '', style: '', tags: '' }) }}>Cancel</button>
               </div>
             </form>
@@ -308,4 +309,9 @@ export default function MenuManager() {
       ) : null}
     </div>
   )
+}
+
+function handleAddBottle() {
+  // Implementation for adding a new bottle to the menu
+  console.log('Add bottle functionality to be implemented');
 }
