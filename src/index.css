@@ -22,6 +22,15 @@
     margin: 0;
 }
 
+@font-face {
+  font-family: 'P22MorrisGolden';
+  src: url('./fonts/P22MorrisGolden\ Regular.ttf') format('ttf'),
+       url('./fonts/P22MorrisGolden\ Regular.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 html {
     scroll-behavior: smooth;
 }
@@ -136,7 +145,31 @@ header.is-fading::after {
   gap: 1rem;
 }
 
-/* lang-selectgram icon */
+/* left-side utility box */
+.header-left {
+  position: absolute;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.logo-p {
+  font-family: 'P22MorrisGolden', serif;
+  font-size: 2rem;
+  position: relative;
+  bottom: 2px;
+}
+
+.logo-p-small {
+  font-family: 'P22MorrisGolden', serif;
+  font-size: 0.8rem;
+  position: relative;
+  top: 2px;
+  right: 4px;
+}
+
 
 .insta-link {
   transform: translateY(3px);

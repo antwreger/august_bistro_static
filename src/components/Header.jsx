@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom'
-
+import Logo from './Logo.jsx'
 function Header() {
   return (
     <header>
+      <Logo />
       <nav id="primary-nav">
         <ul>
           <li><a href="#/#meny">Meny</a></li>
-<li><a href="#/#about">Om Oss</a></li>
-<li><Link to="/dryckesprovningar">Dryckesprovning</Link></li>
-<li><Link to="/aktuellt">Aktuellt</Link></li>
-<li><a href="#/#booking-form">Boka en upplevelse</a></li>
-<li><a href="#/#findus">Hitta Oss</a></li>
+          <li><a href="#/#about">Om Oss</a></li>
+          <li><Link to="/dryckesprovningar">Dryckesprovning</Link></li>
+          <li><Link to="/aktuellt">Aktuellt</Link></li>
+          <li><a href="#/#booking-form">Boka en upplevelse</a></li>
+          <li><a href="#/#findus">Hitta Oss</a></li>
         </ul>
       </nav>
 
