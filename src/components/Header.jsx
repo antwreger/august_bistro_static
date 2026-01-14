@@ -1,40 +1,55 @@
+import { Link } from 'react-router-dom'
+
 function Header() {
   return (
     <header>
-        <nav id="primary-nav">
-          <ul>
-            <li><a href="#meny">Meny</a></li>
-            <li><a href="#about">Om Oss</a></li>
-            <li><a href="/dryckesprovningar">Dryckesprovning</a></li>
-            <li><a href="/aktuellt" target='_blank'>Aktuellt</a></li>
-            <li><a href="#booking-form">Boka en upplevelse</a></li>
-            <li><a href="#findus">Hitta Oss</a></li>
-          </ul>
-        </nav>
+      <nav id="primary-nav">
+        <ul>
+          <li><a href="#meny">Meny</a></li>
+          <li><a href="#about">Om Oss</a></li>
+          <li><Link to="/dryckesprovningar">Dryckesprovning</Link></li>
+          <li><Link to="/aktuellt">Aktuellt</Link></li>
+          <li><a href="#booking-form">Boka en upplevelse</a></li>
+          <li><a href="#findus">Hitta Oss</a></li>
+        </ul>
+      </nav>
 
-        <button className="hamburger" id="hamburger" aria-controls="primary-nav" aria-expanded="false" aria-label="Öppna meny">
-          <span></span><span></span><span></span>
-        </button>
+      <button className="hamburger" id="hamburger" aria-controls="primary-nav" aria-expanded="false" aria-label="Öppna meny">
+        <span></span><span></span><span></span>
+      </button>
 
-        <div className="header-right">
-          {/* Instagram SVG here */}
-          
-          <a className="insta-link" href="https://www.instagram.com/augustbistrokungalv/" target="_blank" rel="noreferrer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2" 
-          strokeLinecap="round" 
-          strokeLinejoin="round" 
-          className="feather feather-instagram" 
-          aria-hidden="true" 
-          focusable="false"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line></svg>
-</a>
-          <select id="lang-select" className="lang-select" aria-label="Välj språk" defaultValue="sv">
-            <option value="sv">🇸🇪</option>
-            <option value="en">🇬🇧</option>
-          </select>
-        </div>
-      </header>
+      <div className="header-right">
+        {/* Instagram SVG here */}
+        <a
+          className="insta-link"
+          href="https://www.instagram.com/augustbistrokungalv/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="feather feather-instagram"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line>
+          </svg>
+        </a>
+
+        <select id="lang-select" className="lang-select" aria-label="Välj språk" defaultValue="sv">
+          <option value="sv">🇸🇪</option>
+          <option value="en">🇬🇧</option>
+        </select>
+      </div>
+    </header>
   )
 }
 

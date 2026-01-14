@@ -6,6 +6,7 @@ import useFadeOnScroll from './hooks/useFadeOnScroll'
 import useFadeNearHeader from './hooks/useFadeNearHeader'
 import useScrollToMiddle from './hooks/useScrollToMiddle'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 export default function App() {
   useFadeOnScroll();
@@ -28,7 +29,7 @@ export default function App() {
           </h1>
           <div className="main-btn-row">
               <a href="#meny" className="btn CTA_btn">Meny</a>
-              <a href="/dryckesprovningar" className="btn" target="_blank" rel="noopener noreferrer">Whiskey & Rom</a>
+              <Link to="/dryckesprovningar" className="btn">Whiskey & Rom</Link>
               </div>
         </div>
       </section>
@@ -57,8 +58,8 @@ export default function App() {
                 guida er genom en resa av smaker och berättelser bakom varje flaska.
             </p>
             <div className="btn_row" aria-label="Knapprad">
-              <a href="/dryckesprovningar/whiskey" className="btn" target="_blank" rel="noopener noreferrer">Whiskeysortiment</a>
-              <a href="/dryckesprovningar/rom" className="btn" target="_blank" rel="noopener noreferrer">Romsortiment</a>
+              <Link to="/dryckesprovningar/whiskey" className="btn">Whiskeysortiment</Link>
+              <Link to="/dryckesprovningar/rom" className="btn">Romsortiment</Link>
               <a href="#booking-form" className="btn CTA_btn">Boka upplevelse</a>
             </div>
         </div>

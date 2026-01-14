@@ -8,11 +8,9 @@ import Dryckesprovningar from './pages/Dryckesprovningar'
 import Blob from './pages/Blob'
 import './index.css'
 
-const base = import.meta.env.VITE_BASENAME || '/'
-
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <HashRouter basename={base}>
+    <HashRouter>
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/admin/*" element={<AdminRoutes />} />
