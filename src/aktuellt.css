@@ -1,4 +1,17 @@
-/* News cards */
+.page-btn {
+  background: #0d0d0d;
+  padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  color: var(--CTA_Color);
+  cursor: pointer;
+}
+
+.page-btn:active {
+  background: rgba(255,255,255,0.05);
+}
+
+  /* News cards */
 
 .news-card > * { 
   text-decoration: none;
@@ -16,10 +29,28 @@
 
   .news-card { 
     background:#0d0d0d; 
-  padding: 18px; 
   border-radius: 12px; 
   border: 1px solid rgba(255,255,255,0.04);
+  width: 348px; 
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
  }
+
+ .news-wrapper {
+  padding: 24px;
+ }
+
+
+/* Pagination footer for news grid */
+.news-grid-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 3rem;
+  gap: 12px;
+}
 
  .news-card:hover {
  border: 1px solid var(--CTA_Color);
