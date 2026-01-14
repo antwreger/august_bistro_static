@@ -14,7 +14,7 @@ export default function Blob() {
       <div style={{ padding: 40, color: 'white' }}>
         <h2>Provning hittades inte</h2>
         <p>Evenemanget finns inte eller har raderats.</p>
-        <Link to="/dryckesprovningar" className="btn">Tillbaka</Link>
+        <Link to="/aktuellt" className="btn">Tillbaka</Link>
       </div>
     )
   }
@@ -44,7 +44,7 @@ export default function Blob() {
 
       <div style={{ marginTop: 24, display: 'flex', gap: 12 }}>
         <TastingBooking item={item} />
-        <Link to="/dryckesprovningar" className="btn">Tillbaka till provningar</Link>
+        <Link to="/aktuellt" className="btn">Tillbaka till aktuellt</Link>
       </div>
     </div>
   )
