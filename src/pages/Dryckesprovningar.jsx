@@ -1,5 +1,4 @@
 import MobileNav from '../components/MobileNav'
-import Carousel from '../components/Carousel'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
@@ -24,8 +23,6 @@ export default function App() {
       <MobileNav />
 
       <section className="news-section" id="news">
-        <div id="hero-bg" className="hero-bg"></div>
-        <Carousel />
         <div className="news-content">
           <div className="news-header" role="banner">
             <h1>Kommande dryckesprovningar</h1>

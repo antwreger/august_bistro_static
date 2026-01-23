@@ -1,5 +1,4 @@
 import MobileNav from './components/MobileNav'
-import Carousel from './components/Carousel'
 import Menu from './components/Menu'
 import Header from './components/Header'
 import Hero from './components/Hero'
@@ -16,9 +15,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 export default function App() {
-  useFadeOnScroll();
-  useFadeNearHeader();
-  useScrollToMiddle();
+  useFadeOnScroll()
+  useFadeNearHeader()
+  useScrollToMiddle()
 
   const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'your_default_key'
 
@@ -29,7 +28,7 @@ export default function App() {
       <MobileNav />
 
       <Hero />
-      <Carousel />
+      {/* Carousel is now inside Hero */}
       <Menu />
 
       <OmAugustBistro />
@@ -39,7 +38,7 @@ export default function App() {
 
       <BookingHero />
 
-        <HittaOss />
+      <HittaOss />
 
       <Footer />
     </div>
