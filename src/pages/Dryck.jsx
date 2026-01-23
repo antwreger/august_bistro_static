@@ -100,6 +100,25 @@ function DrinkCard({ item }) {
   )
 }
 
+function getItemSearchString(item) {
+  return [
+    item.namn,
+    item.ålder,
+    item.procent,
+    item.fat,
+    item.rökighet,
+    item.destilleri,
+    item.region,
+    item.land,
+    item.importör,
+    item.buteljerare,
+    item.stil,
+    item.pris,
+  ]
+    .map((val) => (val || '').toString().toLowerCase())
+    .join(' ')
+}
+
 export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
@@ -110,13 +129,21 @@ export default function App() {
   const filteredWhiskey = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return whiskey
-    return whiskey.filter((w) => (w.namn || '').toLowerCase().includes(q))
+    const terms = q.split(/\s+/)
+    return whiskey.filter((w) => {
+      const searchStr = getItemSearchString(w)
+      return terms.every((term) => searchStr.includes(term))
+    })
   }, [search, whiskey])
 
   const filteredRums = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rums
-    return rums.filter((r) => (r.namn || '').toLowerCase().includes(q))
+    const terms = q.split(/\s+/)
+    return rums.filter((r) => {
+      const searchStr = getItemSearchString(r)
+      return terms.every((term) => searchStr.includes(term))
+    })
   }, [search, rums])
 
   return (
