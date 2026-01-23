@@ -1,12 +1,29 @@
 import React, { useState, useEffect } from 'react'
-import ReactQuill from 'react-quill'
-import 'react-quill/dist/quill.snow.css'
+import ReactQuill from 'react-quill-new'
+import 'react-quill-new/dist/quill.snow.css'
 import { getNews, saveNews } from '../../utils/dataProvider'
-import { Trash2, Edit, Plus, Save, X } from 'lucide-react'
+import { Trash2, Edit, Plus, Save, X, Eye } from 'lucide-react'
+
+// Quill modules for image handling
+const modules = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [
+      { list: 'ordered' },
+      { list: 'bullet' },
+      { indent: '-1' },
+      { indent: '+1' },
+    ],
+    ['link', 'image'],
+    ['clean'],
+  ],
+}
 
 export default function NewsManager() {
   const [news, setNews] = useState([])
   const [isEditing, setIsEditing] = useState(false)
+  const [previewItem, setPreviewItem] = useState(null)
   const [formData, setFormData] = useState(initialFormState())
 
   useEffect(() => {
@@ -58,6 +75,57 @@ export default function NewsManager() {
     setIsEditing(false)
   }
 
+  // --- PREVIEW MODAL ---
+  if (previewItem) {
+    return (
+      <div className="manager-card" style={{ position: 'relative' }}>
+        <div
+          className="admin-page-header"
+          style={{ display: 'flex', justifyContent: 'space-between' }}
+        >
+          <h2>Förhandsgrandska</h2>
+          <button
+            className="btn-secondary"
+            onClick={() => setPreviewItem(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={24} />
+          </button>
+        </div>
+        <div
+          style={{
+            borderBottom: '1px solid #eee',
+            paddingBottom: 20,
+            marginBottom: 20,
+          }}
+        >
+          <h1>{previewItem.title}</h1>
+          <small style={{ color: '#666' }}>{previewItem.date}</small>
+          <p style={{ fontSize: '1.1em', fontStyle: 'italic', color: '#444' }}>
+            {previewItem.excerpt}
+          </p>
+        </div>
+        <div
+          className="ql-editor"
+          style={{ padding: 0 }}
+          dangerouslySetInnerHTML={{ __html: previewItem.content }}
+        />
+        <button
+          onClick={() => setPreviewItem(null)}
+          className="btn-primary"
+          style={{ marginTop: 30 }}
+        >
+          Stäng
+        </button>
+      </div>
+    )
+  }
+
+  // --- EDIT MODE ---
   if (isEditing) {
     return (
       <div className="manager-card">
@@ -156,6 +224,7 @@ export default function NewsManager() {
               {/* Wrapper for quill theme */}
               <ReactQuill
                 theme="snow"
+                modules={modules}
                 value={formData.content}
                 onChange={(val) => setFormData({ ...formData, content: val })}
                 style={{ height: 300, marginBottom: 50 }}
@@ -232,6 +301,18 @@ export default function NewsManager() {
               <p style={{ margin: '8px 0', color: '#444' }}>{item.excerpt}</p>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                onClick={() => setPreviewItem(item)}
+                style={{
+                  padding: 8,
+                  borderRadius: 4,
+                  border: '1px solid #ddd',
+                  cursor: 'pointer',
+                  background: 'white',
+                }}
+              >
+                <Eye size={18} color="#222" />
+              </button>
               <button
                 onClick={() => handleEdit(item)}
                 style={{

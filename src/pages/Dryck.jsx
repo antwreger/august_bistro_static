@@ -114,6 +114,7 @@ function getItemSearchString(item) {
     item.buteljerare,
     item.stil,
     item.pris,
+    ...(item.tags || []),
   ]
     .map((val) => (val || '').toString().toLowerCase())
     .join(' ')

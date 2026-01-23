@@ -22,16 +22,20 @@
 
 .menu-content #menu-title {
   font-family: 'Playfair Display', serif;
-  font-weight: 600;
+  font-weight: 900;
   font-size: 2rem;
   letter-spacing: 0.8px;
   text-align: center;
-  padding-bottom: 2rem;
+  padding-bottom: 4rem;
 }
 
 .insta-link {
   color: var(--CTA_Color);
   text-decoration: none;
+}
+
+.dyn-item {
+  padding-bottom: 1rem;
 }
 
 #dynamic-menu {
@@ -46,7 +50,7 @@
 
 #dynamic-menu .dyn-section > h3 {
   font-family: 'Playfair Display', serif;
-  font-weight: 600;
+  font-weight: 900;
   font-size: 1.35rem;
   text-align: center;
   letter-spacing: 0.8px;
@@ -63,7 +67,7 @@
   font-family: 'Playfair Display';
   grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
-  padding-bottom: 1rem;
+  padding-bottom: 0.35rem;
   font-weight: 500;
 }
 
@@ -71,6 +75,7 @@
   grid-column: 2;
   justify-self: center;
   letter-spacing: 0.35px;
+  font-size: 1.2rem;
 }
 
 #dynamic-menu .dyn-item__price {
@@ -86,7 +91,6 @@
   color: rgba(255, 255, 255, 0.65);
   margin-top: 0.25rem;
   text-align: center;
-  padding-bottom: 2rem;
   font-style: italic;
   letter-spacing: 0.02rem;
   width: 100%;
@@ -98,5 +102,4 @@
   color: rgba(255, 255, 255, 0.8);
   margin-top: 0.25rem;
   text-align: center;
-  padding-bottom: 2rem;
 }

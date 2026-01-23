@@ -18,7 +18,8 @@ createRoot(document.getElementById('root')).render(
         <Route path="/aktuellt" element={<Aktuellt />} />
         <Route path="/dryckesprovningar" element={<Dryckesprovningar />} />
         <Route path="/dryck" element={<Dryck />} />
-        <Route path="/blob/:id" element={<Blob />} />
+        <Route path="/news/:id" element={<Blob type="news" />} />
+        <Route path="/tasting/:id" element={<Blob type="tasting" />} />
       </Routes>
     </HashRouter>
   </React.StrictMode>

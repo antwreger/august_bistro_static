@@ -41,7 +41,7 @@ export default function App() {
             {news
               .slice((currentPage - 1) * perPage, currentPage * perPage)
               .map((n) => (
-                <Link to={`/blob/${n.id}`} key={n.id}>
+                <Link to={`/news/${n.id}`} key={n.id}>
                   <article className="news-card">
                     <div className="news-wrapper">
                       <div className="news-meta">

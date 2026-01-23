@@ -39,7 +39,7 @@ export default function App() {
             {tastings
               .slice((currentPage - 1) * perPage, currentPage * perPage)
               .map((t) => (
-                <Link to={`/blob/${t.id}`} key={t.id}>
+                <Link to={`/tasting/${t.id}`} key={t.id}>
                   <article className="news-card">
                     <div className="news-meta">
                       <small className="news-date">{t.date}</small>
