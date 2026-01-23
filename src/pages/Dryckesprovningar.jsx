@@ -5,17 +5,19 @@ import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
 import { Link } from 'react-router-dom'
-import TASTINGS from '../data/tastingsData'
+import { getTastings } from '../utils/dataProvider'
+import HittaOss from '../components/HittaOss'
 import React, { useState } from 'react'
 import '../aktuellt.css'
 
 export default function App() {
-  useFadeOnScroll();
-  useFadeNearHeader();
-  useScrollToMiddle();
+  useFadeOnScroll()
+  useFadeNearHeader()
+  useScrollToMiddle()
+  const [tastings] = useState(() => getTastings())
   const perPage = 6
   const [currentPage, setCurrentPage] = useState(1)
-  const totalPages = Math.max(1, Math.ceil(TASTINGS.length / perPage))
+  const totalPages = Math.max(1, Math.ceil(tastings.length / perPage))
   return (
     <div className="app-root">
       <Header />
@@ -28,57 +30,94 @@ export default function App() {
           <div className="news-header" role="banner">
             <h1>Kommande dryckesprovningar</h1>
           </div>
-          <p className="description">Våra kommande dryckesprovningar — boka plats och läs mer om varje event.</p>
-         
+          <p className="description">
+            Våra kommande dryckesprovningar — boka plats och läs mer om varje
+            event.
+          </p>
 
           <div className="news-grid">
-            {TASTINGS.slice((currentPage - 1) * perPage, currentPage * perPage).map((t) => (
-              <Link to={`/blob/${t.id}`}>
-              <article key={t.id} className="news-card">
-                <div className="news-meta">
-                  <small className="news-date">{t.date}</small>
-                </div>
-                <h3 className="news-title">{t.title}</h3>
-                <p className="news-excerpt">{t.excerpt}</p>
-                <p className="more-info">Läs mer</p>
-              </article>
-              </Link>
-            ))}
+            {tastings
+              .slice((currentPage - 1) * perPage, currentPage * perPage)
+              .map((t) => (
+                <Link to={`/blob/${t.id}`} key={t.id}>
+                  <article className="news-card">
+                    <div className="news-meta">
+                      <small className="news-date">{t.date}</small>
+                    </div>
+                    <h3 className="news-title">{t.title}</h3>
+                    <p className="news-excerpt">{t.excerpt}</p>
+                    <p className="more-info">Läs mer</p>
+                  </article>
+                </Link>
+              ))}
           </div>
 
           <div className="news-grid-footer">
             <div className="news-grid-info">
-              <small>{TASTINGS.length} provningar</small>
+              <small>{tastings.length} provningar</small>
             </div>
             <div className="pagination">
-              <button className="page-btn" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>‹</button>
+              <button
+                className="page-btn"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                ‹
+              </button>
               {Array.from({ length: totalPages }).map((_, idx) => {
                 const page = idx + 1
                 return (
-                  <button key={page} className={`page-btn ${page === currentPage ? 'active' : ''}`} onClick={() => setCurrentPage(page)}>
+                  <button
+                    key={page}
+                    className={`page-btn ${page === currentPage ? 'active' : ''}`}
+                    onClick={() => setCurrentPage(page)}
+                  >
                     {page}
                   </button>
                 )
               })}
-              <button className="page-btn" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>›</button>
+              <button
+                className="page-btn"
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                disabled={currentPage === totalPages}
+              >
+                ›
+              </button>
             </div>
           </div>
-          </div>
+        </div>
       </section>
       <section className="booking-section" id="booking">
         <div className="booking-content fade-near-header-text">
           <h2>Boka en upplevelse</h2>
           <p>Reservera ett bord eller boka dryckesprovning.</p>
 
-          <form className="booking-form" id="booking-form" method="POST" action="https://api.web3forms.com/submit">
+          <form
+            className="booking-form"
+            id="booking-form"
+            method="POST"
+            action="https://api.web3forms.com/submit"
+          >
             {/* Web3Forms basics */}
             <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_KEY" />
-            <input type="hidden" id="booking-subject" name="subject" value="Bokningsförfrågan – Middag" />
+            <input
+              type="hidden"
+              id="booking-subject"
+              name="subject"
+              value="Bokningsförfrågan – Middag"
+            />
 
             {/* Typ av bokning */}
             <div className="form-group">
               <label htmlFor="booking-type">Vad vill du boka?</label>
-              <select id="booking-type" name="booking_type" required defaultValue="middag">
+              <select
+                id="booking-type"
+                name="booking_type"
+                required
+                defaultValue="middag"
+              >
                 <option value="middag">Middag (Boka bord)</option>
                 <option value="sprit-whiskey">Dryckesprovning – Whiskey</option>
                 <option value="sprit-rom">Dryckesprovning – Rom</option>
@@ -117,7 +156,12 @@ export default function App() {
 
               <div className="form-group">
                 <label htmlFor="booking-guests">Personer:</label>
-                <select id="booking-guests" name="guests" required defaultValue="">
+                <select
+                  id="booking-guests"
+                  name="guests"
+                  required
+                  defaultValue=""
+                >
                   <option value="">Antal</option>
                   <option value="1">1</option>
                   <option value="2">2</option>
@@ -127,37 +171,23 @@ export default function App() {
               </div>
             </div>
 
-            <button type="submit" className="booking-btn">Boka</button>
+            <button type="submit" className="booking-btn">
+              Boka
+            </button>
           </form>
         </div>
       </section>
 
       <section className="booking-hero">
-        <img src={new URL('../images/table.jpg', import.meta.url).href} loading="lazy" className="booking-img" alt="August Bistro interiör" />
+        <img
+          src={new URL('../images/table.jpg', import.meta.url).href}
+          loading="lazy"
+          className="booking-img"
+          alt="August Bistro interiör"
+        />
       </section>
 
-
-        <section className="findus-section" id="findus">
-        <div className="findus-content">
-          <h2>Hitta Oss</h2>
-          <div className="contact-info">
-            <div className="address">
-              <h3>Adress</h3>
-              <p>Västra Gatan 62<br />442 31 Kungälv</p>
-            </div>
-            <div className="contact">
-              <h3>Kontakt</h3>
-              <p>Telefon: 0706-730 442<br />E-post: info@augustbistro.se</p>
-            </div>
-            <div className="hours">
-              <h3>Öppettider</h3>
-              <p>Tisdag - Torsdag: 16:00 - 22:00<br />
-                 Fredag - Lördag: 16:00 - 23:00<br />
-                 Söndag - Måndag: Stängt</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HittaOss />
 
       <footer>
         <p>© 2025 August Bistro</p>

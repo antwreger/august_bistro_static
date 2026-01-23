@@ -5,7 +5,7 @@ import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
-import BOTTLES from '../data/bottlesData'
+import { getBottles } from '../utils/dataProvider'
 import '../dryck.css'
 import '../aktuellt.css'
 
@@ -123,7 +123,8 @@ export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
-  const { whiskey = [], rums = [] } = BOTTLES || {}
+  const [data] = useState(() => getBottles())
+  const { whiskey = [], rums = [] } = data || {}
   const [search, setSearch] = useState('')
 
   const filteredWhiskey = useMemo(() => {

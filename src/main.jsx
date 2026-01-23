@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')).render(
     <HashRouter>
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="/admin/*" element={<AdminRoutes />} />
+        <Route path="/ab-admin-portal/*" element={<AdminRoutes />} />
         <Route path="/aktuellt" element={<Aktuellt />} />
         <Route path="/dryckesprovningar" element={<Dryckesprovningar />} />
         <Route path="/dryck" element={<Dryck />} />
