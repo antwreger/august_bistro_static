@@ -326,12 +326,15 @@ section {
   border: 1px solid var(--CTA_Color);
   padding: var(--CTA_Padding);
   display: inline-block;
-  transition: all 0.3s ease;
+  transition: all 0.15s ease;
 }
 
-.CTA_button:hover {
-  background-color: var(--CTA_Hover_Color);
-  transform: translateY(-2px);
+.btn:hover,
+.CTA_btn:hover {
+  background-color: var(--CTA_Color);
+  color: black;
+  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
+  text-decoration: none;
 }
 
 .btn_row {

@@ -286,13 +286,13 @@ section {
   display: inline-block;
 }
 
-.CTA_button:hover {
-  background-color: var(--CTA_Hover_Color);
-  transform: translateY(-2px);
-}
-
-.btn:hover {
-  border: var(--CTA_Border_Hover);
+/* Update hover state to avoid size change and use color swap */
+.btn:hover,
+.CTA_btn:hover {
+  border: 1px solid var(--CTA_Color);
+  background-color: var(--CTA_Color);
+  color: black;
+  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
 }
 
 .btn_row {
