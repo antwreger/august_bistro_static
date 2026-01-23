@@ -4,6 +4,7 @@ import { getTastings, getNews } from '../utils/dataProvider'
 import BookingModal from '../components/BookingModal'
 import Header from '../components/Header'
 import '../index.css'
+import '../blob.css'
 
 export default function Blob({ type }) {
   const { id } = useParams()
@@ -16,7 +17,7 @@ export default function Blob({ type }) {
     return (
       <>
         <Header />
-        <div style={{ padding: 40, color: 'white' }}>
+        <div className="blob-not-found">
           <h2>{type === 'news' ? 'Artikel' : 'Provning'} hittades inte</h2>
           <p>Sidan finns inte eller har raderats.</p>
           <Link
@@ -34,68 +35,31 @@ export default function Blob({ type }) {
     <>
       <Header />
 
-      <div
-        style={{ padding: 40, maxWidth: 900, margin: '0 auto', color: 'white' }}
-      >
-        {item.thumbnail && (
-          <div style={{ marginBottom: 18 }}>
-            <img
-              src={item.thumbnail}
-              alt={item.title}
-              style={{
-                width: '100%',
-                maxHeight: 420,
-                objectFit: 'cover',
-                borderRadius: 6,
-              }}
-            />
-          </div>
-        )}
-
-        <div style={{ marginBottom: 12 }}>
-          <small style={{ color: 'rgba(255,255,255,0.7)' }}>{item.date}</small>
+      <div className="blob-container">
+        <div className="blob-date-wrapper">
+          <small className="blob-date">{item.date}</small>
         </div>
 
-        <h1 style={{ color: 'var(--CTA_Color)' }}>{item.title}</h1>
+        <h1 className="blob-title">{item.title}</h1>
 
         {type === 'tasting' && (
-          <div
-            style={{
-              display: 'flex',
-              gap: 12,
-              marginTop: 12,
-              flexWrap: 'wrap',
-            }}
-          >
-            <div
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                padding: 10,
-                borderRadius: 6,
-              }}
-            >
+          <div className="blob-meta-row">
+            <div className="blob-meta-item">
               <strong>Pris:</strong> {item.price} kr
             </div>
-            <div
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                padding: 10,
-                borderRadius: 6,
-              }}
-            >
+            <div className="blob-meta-item">
               <strong>Platser:</strong> {item.spots}
             </div>
           </div>
         )}
+        {item.thumbnail && (
+          <div className="blob-image-wrapper">
+            <img src={item.thumbnail} alt={item.title} className="blob-image" />
+          </div>
+        )}
 
         {/* Content rendering: News content is 'content' (html sometimes?), Tasting is 'details' */}
-        <div
-          style={{
-            marginTop: 16,
-            color: 'rgba(255,255,255,0.9)',
-            lineHeight: 1.6,
-          }}
-        >
+        <div className="blob-content">
           {type === 'news' ? (
             <div dangerouslySetInnerHTML={{ __html: item.content }} />
           ) : (
@@ -103,7 +67,7 @@ export default function Blob({ type }) {
           )}
         </div>
 
-        <div style={{ marginTop: 24, display: 'flex', gap: 12 }}>
+        <div className="blob-actions">
           {type === 'tasting' && <TastingBooking item={item} />}
           <Link
             to={type === 'news' ? '/aktuellt' : '/dryckesprovningar'}

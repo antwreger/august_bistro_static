@@ -1,0 +1,131 @@
+/* src/blob.css */
+
+.blob-not-found {
+  padding: 40px;
+  color: white;
+  text-align: center;
+  margin-top: 4rem;
+}
+
+.blob-container {
+  padding: 40px;
+  max-width: 900px; /* Centered width */
+  margin: 6rem auto 4rem auto; /* Top margin to clear header, auto to center */
+  color: white;
+
+  /* Card styling */
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.blob-image-wrapper {
+  margin-top: 40px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.blob-image {
+  width: 100%;
+  max-height: 500px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.blob-date-wrapper {
+  margin-bottom: 16px;
+}
+
+.blob-date {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.blob-title {
+  color: var(--CTA_Color);
+  margin-bottom: 1.5rem;
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+
+.blob-meta-row {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.blob-meta-item {
+  background: rgba(255, 255, 255, 0.08); /* slightly lighter than background */
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.blob-content {
+  margin-top: 2rem;
+  color: rgba(255, 255, 255, 0.95);
+  line-height: 1.8;
+  font-size: 1.1rem;
+}
+
+/* Ensure content from HTML (dangerouslySetInnerHTML) is styled */
+.blob-content p {
+  margin-bottom: 1.2rem;
+}
+.blob-content h2,
+.blob-content h3 {
+  color: var(--CTA_Color);
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.blob-content ul,
+.blob-content ol {
+  margin-bottom: 1.2rem;
+  padding-left: 1.5rem;
+}
+.blob-content a {
+  color: var(--CTA_Color);
+  text-decoration: underline;
+}
+
+.blob-actions {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .blob-container {
+    margin: 5rem 1rem 2rem 1rem;
+    padding: 24px;
+  }
+
+  .blob-title {
+    font-size: 2rem;
+  }
+
+  .blob-image {
+    max-height: 300px;
+  }
+
+  .blob-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .blob-actions .btn {
+    text-align: center;
+  }
+}

@@ -284,7 +284,6 @@ section {
   border: 1px solid var(--CTA_Color);
   padding: var(--CTA_Padding);
   display: inline-block;
-  transition: all 0.3s ease;
 }
 
 .CTA_button:hover {
@@ -293,8 +292,7 @@ section {
 }
 
 .btn:hover {
-  font-weight: 700;
-  transition: 0.15s;
+  border: var(--CTA_Border_Hover);
 }
 
 .btn_row {

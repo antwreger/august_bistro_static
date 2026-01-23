@@ -24,13 +24,15 @@ export default function App() {
 
       <section className="news-section" id="news">
         <div className="news-content">
-          <div className="news-header" role="banner">
-            <h1>Kommande dryckesprovningar</h1>
+          <div className="news-header-content">
+            <div className="news-header" role="banner">
+              <h1>Kommande dryckesprovningar</h1>
+            </div>
+            <p className="description">
+              Våra kommande dryckesprovningar — boka plats och läs mer om varje
+              event.
+            </p>
           </div>
-          <p className="description">
-            Våra kommande dryckesprovningar — boka plats och läs mer om varje
-            event.
-          </p>
 
           <div className="news-grid">
             {tastings
@@ -38,12 +40,14 @@ export default function App() {
               .map((t) => (
                 <Link to={`/tasting/${t.id}`} key={t.id}>
                   <article className="news-card">
-                    <div className="news-meta">
-                      <small className="news-date">{t.date}</small>
+                    <div class="news-wrapper">
+                      <div className="news-meta">
+                        <small className="news-date">{t.date}</small>
+                      </div>
+                      <h3 className="news-title">{t.title}</h3>
+                      <p className="news-excerpt">{t.excerpt}</p>
+                      <p className="more-info">Läs mer</p>
                     </div>
-                    <h3 className="news-title">{t.title}</h3>
-                    <p className="news-excerpt">{t.excerpt}</p>
-                    <p className="more-info">Läs mer</p>
                   </article>
                 </Link>
               ))}

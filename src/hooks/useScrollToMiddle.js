@@ -5,7 +5,12 @@ export default function useScrollToMiddle() {
     const links = Array.from(document.querySelectorAll('a[href^="#"]'))
     if (!links.length) return
 
-    const customScrollRules = { '#meny': { behavior: 'smooth', block: 'start', offset: 36 } }
+    const customScrollRules = {
+      '#meny': { behavior: 'smooth', block: 'start', offset: 80 },
+      '#about': { behavior: 'smooth', block: 'start', offset: 80 },
+      '#findus': { behavior: 'smooth', block: 'start', offset: 80 },
+      '#booking-form': { behavior: 'smooth', block: 'start', offset: 80 },
+    }
 
     function scrollToId(id) {
       if (!id || !id.startsWith('#')) return false
@@ -48,24 +53,41 @@ export default function useScrollToMiddle() {
     function onClick(event) {
       const link = event.currentTarget
       const href = link.getAttribute('href')
-      const id = parseHrefToAnchorId(href)
+      const targetId = parseHrefToAnchorId(href)
 
       // Not an in-page anchor we manage => do nothing
-      if (!id) return
+      if (!targetId) return
 
-      // If it's "#/#meny", we want to navigate to home first.
-      // Setting location.hash does that with HashRouter.
+      // If it's "#/#meny", we handle cross-route logic
       if (href && href.startsWith('#/#')) {
         event.preventDefault()
-        // Navigate to home + anchor. Router will switch route, then we scroll after render.
-        window.location.hash = href
+
+        const currentHash = window.location.hash
+        // If we are already on the home root (e.g. "#/" or "#/#something")
+        // we can scroll immediately.
+        const isHomeRoute =
+          currentHash === '#/' ||
+          currentHash === '' ||
+          currentHash.startsWith('#/#')
+
+        if (isHomeRoute) {
+          scrollToId(targetId)
+          // Update URL only if it changed, to avoid pushing duplicates or no-op
+          if (currentHash !== href) {
+            window.history.pushState(null, '', href)
+          }
+        } else {
+          // We are on another route (e.g. #/dryckesprovningar), so navigate to home
+          // The onHashChange listener will pick this up after the router switches page
+          window.location.hash = href
+        }
         return
       }
 
-      // Same-page anchor: smooth scroll now
+      // Same-page anchor (traditional #id): smooth scroll now
       event.preventDefault()
-      if (scrollToId(id)) {
-        history.pushState(null, '', id)
+      if (scrollToId(targetId)) {
+        window.history.pushState(null, '', targetId)
       }
     }
 
