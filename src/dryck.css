@@ -37,7 +37,7 @@
 .filter-btn {
   background-color: #dcbfa4;
   color: #000;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 4px;
   padding: 10px 20px;
   font-family: inherit;
@@ -47,9 +47,55 @@
   align-items: center;
   gap: 6px;
   font-size: 0.95rem;
+  transition: all 0.3s ease;
 }
 .filter-btn:hover {
-  background-color: #c5a687;
+  background-color: #000;
+  color: #dcbfa4;
+  border-color: #dcbfa4;
+}
+
+.filter-tags-container {
+  max-height: 0;
+  overflow: hidden;
+  transition:
+    max-height 0.4s ease,
+    margin-bottom 0.4s ease;
+}
+.filter-tags-container.open {
+  max-height: 500px;
+  margin-bottom: 30px;
+}
+
+.tags-wrapper {
+  padding: 10px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-tag {
+  background: transparent;
+  border: 1px solid #333;
+  color: #888;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-family: 'Playfair Display', serif;
+  transition: all 0.2s ease;
+}
+
+.filter-tag:hover {
+  border-color: #dcbfa4;
+  color: #fff;
+}
+
+.filter-tag.active {
+  background-color: #dcbfa4;
+  color: #000;
+  border-color: #dcbfa4;
+  font-weight: 500;
 }
 
 .search-wrap {

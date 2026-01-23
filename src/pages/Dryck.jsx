@@ -119,6 +119,18 @@ function getItemSearchString(item) {
     .join(' ')
 }
 
+const getUniqueTags = (items) => {
+  const tags = new Set()
+  items.forEach((item) => {
+    if (item.region) tags.add(item.region)
+    if (item.land) tags.add(item.land)
+    if (item.stil) tags.add(item.stil)
+    if (item.rökighet && item.rökighet !== 'ingen')
+      tags.add(`Rökighet: ${item.rökighet}`)
+  })
+  return Array.from(tags).sort()
+}
+
 export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
@@ -126,26 +138,52 @@ export default function App() {
   const [data] = useState(() => getBottles())
   const { whiskey = [], rums = [] } = data || {}
   const [search, setSearch] = useState('')
+  const [showFilter, setShowFilter] = useState(false)
+  const [selectedTags, setSelectedTags] = useState([])
+
+  const allTags = useMemo(() => {
+    const allItems = [...(whiskey || []), ...(rums || [])]
+    return getUniqueTags(allItems)
+  }, [whiskey, rums])
+
+  const toggleTag = (tag) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    )
+  }
+
+  const matchTags = (item) => {
+    if (selectedTags.length === 0) return true
+    return selectedTags.every((tag) => {
+      if (tag.startsWith('Rökighet: ')) {
+        const val = tag.split('Rökighet: ')[1]
+        return item.rökighet === val
+      }
+      return item.region === tag || item.land === tag || item.stil === tag
+    })
+  }
 
   const filteredWhiskey = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return whiskey
-    const terms = q.split(/\s+/)
     return whiskey.filter((w) => {
       const searchStr = getItemSearchString(w)
-      return terms.every((term) => searchStr.includes(term))
+      const matchesSearch =
+        !q || q.split(/\s+/).every((term) => searchStr.includes(term))
+      const matchesTags = matchTags(w)
+      return matchesSearch && matchesTags
     })
-  }, [search, whiskey])
+  }, [search, whiskey, selectedTags])
 
   const filteredRums = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return rums
-    const terms = q.split(/\s+/)
     return rums.filter((r) => {
       const searchStr = getItemSearchString(r)
-      return terms.every((term) => searchStr.includes(term))
+      const matchesSearch =
+        !q || q.split(/\s+/).every((term) => searchStr.includes(term))
+      const matchesTags = matchTags(r)
+      return matchesSearch && matchesTags
     })
-  }, [search, rums])
+  }, [search, rums, selectedTags])
 
   return (
     <div className="app-root">
@@ -156,7 +194,12 @@ export default function App() {
         <div className="dryck-content-container">
           {/* Top Bar inside content logic */}
           <div className="dryck-top-bar">
-            <button className="filter-btn">= Filter</button>
+            <button
+              className="filter-btn"
+              onClick={() => setShowFilter(!showFilter)}
+            >
+              = Filter {selectedTags.length > 0 && `(${selectedTags.length})`}
+            </button>
             <div className="search-wrap">
               <input
                 type="text"
@@ -165,6 +208,22 @@ export default function App() {
                 onChange={(e) => setSearch(e.target.value)}
               />
               <span className="search-icon">🔍</span>
+            </div>
+          </div>
+
+          <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>
+            <div className="tags-wrapper">
+              {allTags.map((tag) => (
+                <button
+                  key={tag}
+                  className={`filter-tag ${
+                    selectedTags.includes(tag) ? 'active' : ''
+                  }`}
+                  onClick={() => toggleTag(tag)}
+                >
+                  {tag}
+                </button>
+              ))}
             </div>
           </div>
 
