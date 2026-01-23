@@ -124,14 +124,7 @@ export default function App() {
       <Header />
       <MobileNav />
 
-      <section className="dryck-page-section" id="news">
-        <div id="hero-bg" className="hero-bg"></div>
-        {/* Reuse carousel if needed or remove for this page style 
-            The screenshot doesn't clearly show a carousel, but the previous code had it.
-            I will keep it for now as part of "layout". 
-        */}
-        <Carousel />
-
+      <section className="dryck-page-section" id="dryck-section">
         <div className="dryck-content-container">
           {/* Top Bar inside content logic */}
           <div className="dryck-top-bar">
@@ -147,7 +140,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="dryck-grid">
+          <div className="dryck-container-flex">
             <div className="dryck-column">
               <h2 className="dryck-cat-title">
                 Whiskey ({filteredWhiskey.length})
