@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react'
 import { getBottles, saveBottles } from '../../utils/dataProvider'
-import { Plus, Search, Edit2, Trash2, X, Tag } from 'lucide-react'
+import {
+  Plus,
+  Search,
+  Edit2,
+  Trash2,
+  X,
+  Tag,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react'
 
+// Constants
 const INITIAL_FORM_STATE = {
   namn: '',
   pris: '',
@@ -15,7 +25,7 @@ const INITIAL_FORM_STATE = {
   importör: '',
   buteljerare: '',
   stil: '',
-  tags: [], // Array of strings
+  tags: [],
 }
 
 export default function BottleManager() {
@@ -23,9 +33,14 @@ export default function BottleManager() {
   const [activeTab, setActiveTab] = useState('whiskey') // 'whiskey' | 'rums'
   const [searchTerm, setSearchTerm] = useState('')
 
-  // Modal State
+  // UI State
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
+
+  // View State
+  const [expandedId, setExpandedId] = useState(null)
+
+  // Form State
   const [formData, setFormData] = useState(INITIAL_FORM_STATE)
   const [tagInput, setTagInput] = useState('')
 
@@ -56,7 +71,8 @@ export default function BottleManager() {
   })
 
   // CRUD Operations
-  const handleDelete = (id) => {
+  const handleDelete = (e, id) => {
+    e.stopPropagation()
     if (!window.confirm('Är du säker på att du vill ta bort denna flaska?'))
       return
 
@@ -74,7 +90,8 @@ export default function BottleManager() {
     setIsModalOpen(true)
   }
 
-  const openEditModal = (item) => {
+  const openEditModal = (e, item) => {
+    e.stopPropagation()
     setEditingId(item.id)
     setFormData({
       ...INITIAL_FORM_STATE,
@@ -85,14 +102,17 @@ export default function BottleManager() {
     setIsModalOpen(true)
   }
 
+  const toggleExpand = (id) => {
+    setExpandedId(expandedId === id ? null : id)
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault()
 
-    // Ensure price is number
     const itemToSave = {
       ...formData,
       pris: Number(formData.pris),
-      id: editingId || Date.now(), // Simple ID generation
+      id: editingId || Date.now(),
     }
 
     let updatedList
@@ -167,46 +187,122 @@ export default function BottleManager() {
       </div>
 
       <div className="items-grid">
-        {filteredItems.map((item) => (
-          <div key={item.id} className="admin-card">
-            <div className="card-header">
-              <h3>{item.namn}</h3>
-              <span className="price-badge">{item.pris} kr/cl</span>
-            </div>
-            <div className="card-meta">
-              <span>{item.destilleri}</span>
-              {item.ålder && <span>• {item.ålder}</span>}
-              {item.procent && <span>• {item.procent}</span>}
-            </div>
-
-            {item.tags && item.tags.length > 0 && (
-              <div className="card-tags">
-                {item.tags.map((t) => (
-                  <span key={t} className="tag-pill small">
-                    {t}
-                  </span>
-                ))}
+        {filteredItems.map((item) => {
+          const isExpanded = expandedId === item.id
+          return (
+            <div
+              key={item.id}
+              className={`admin-card clickable-card ${isExpanded ? 'active-card' : ''}`}
+              onClick={() => toggleExpand(item.id)}
+            >
+              <div className="card-header">
+                <h3>{item.namn}</h3>
+                <span className="price-badge">{item.pris} kr/cl</span>
               </div>
-            )}
 
-            <div className="card-actions">
-              <button
-                className="icon-btn"
-                onClick={() => openEditModal(item)}
-                title="Redigera"
+              <div className="card-meta">
+                <span>{item.destilleri}</span>
+                {item.ålder && <span>• {item.ålder}</span>}
+                {item.procent && <span>• {item.procent}</span>}
+              </div>
+
+              {item.tags && item.tags.length > 0 && (
+                <div className="card-tags">
+                  {item.tags.map((t) => (
+                    <span key={t} className="tag-pill small">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Expanded Details (Preview) */}
+              {isExpanded && (
+                <div
+                  className="card-expanded-content"
+                  style={{
+                    marginTop: 12,
+                    paddingTop: 12,
+                    borderTop: '1px solid #333',
+                    color: '#ccc',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: 8,
+                    }}
+                  >
+                    {item.fat && (
+                      <div>
+                        <strong>Fat:</strong> {item.fat}
+                      </div>
+                    )}
+                    {item.rökighet && (
+                      <div>
+                        <strong>Rökighet:</strong> {item.rökighet}
+                      </div>
+                    )}
+                    {item.region && (
+                      <div>
+                        <strong>Region:</strong> {item.region}
+                      </div>
+                    )}
+                    {item.land && (
+                      <div>
+                        <strong>Land:</strong> {item.land}
+                      </div>
+                    )}
+                    {item.stil && (
+                      <div>
+                        <strong>Stil:</strong> {item.stil}
+                      </div>
+                    )}
+                    {item.importör && (
+                      <div>
+                        <strong>Importör:</strong> {item.importör}
+                      </div>
+                    )}
+                    {item.buteljerare && (
+                      <div>
+                        <strong>Buteljerare:</strong> {item.buteljerare}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Actions at bottom */}
+              <div
+                className="card-actions"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  marginTop: 16,
+                  paddingTop: isExpanded ? 12 : 0,
+                  borderTop: isExpanded ? '1px solid #333' : 'none',
+                }}
               >
-                <Edit2 size={16} />
-              </button>
-              <button
-                className="icon-btn danger"
-                onClick={() => handleDelete(item.id)}
-                title="Ta bort"
-              >
-                <Trash2 size={16} />
-              </button>
+                <button
+                  className="icon-btn"
+                  onClick={(e) => openEditModal(e, item)}
+                  title="Redigera"
+                >
+                  <Edit2 size={16} />
+                </button>
+                <button
+                  className="icon-btn danger"
+                  onClick={(e) => handleDelete(e, item.id)}
+                  title="Ta bort"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
 
         {filteredItems.length === 0 && (
           <div className="empty-state">
