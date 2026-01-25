@@ -63,8 +63,33 @@
     margin-bottom 0.4s ease;
 }
 .filter-tags-container.open {
-  max-height: 500px;
+  max-height: 300px;
   margin-bottom: 30px;
+  overflow-y: scroll;
+}
+
+/* Custom Scrollbar for Filter Tags */
+.filter-tags-container.open::-webkit-scrollbar {
+  width: 8px; /* Width of the vertical scrollbar */
+}
+
+.filter-tags-container.open::-webkit-scrollbar-track {
+  background: #111; /* Color of the track */
+}
+
+.filter-tags-container.open::-webkit-scrollbar-thumb {
+  background-color: #333; /* Color of the handle */
+  border-radius: 4px; /* Roundness of the handle */
+  border: 2px solid #111; /* Padding around handle */
+}
+
+.filter-scroll-hint {
+  text-align: center;
+  color: #666;
+  font-size: 0.8rem;
+  margin-top: 10px;
+  font-style: italic;
+  font-family: 'Playfair Display', serif;
 }
 
 .tags-wrapper {

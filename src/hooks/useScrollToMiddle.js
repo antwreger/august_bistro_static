@@ -50,8 +50,13 @@ export default function useScrollToMiddle() {
       return href // "#meny"
     }
 
+    // We use event delegation on the document to avoid attaching
+    // listeners to individual links (which can cause leaks if nodes are replaced).
     function onClick(event) {
-      const link = event.currentTarget
+      // Find the closest anchor tag
+      const link = event.target.closest('a[href^="#"]')
+      if (!link) return
+
       const href = link.getAttribute('href')
       const targetId = parseHrefToAnchorId(href)
 
@@ -91,26 +96,24 @@ export default function useScrollToMiddle() {
       }
     }
 
-    // After route changes, try to scroll if the hash is "#/#something"
     function onHashChange() {
-      const hash = window.location.hash // e.g. "#/#meny"
+      const hash = window.location.hash
       const id = parseHrefToAnchorId(hash)
       if (!id) return
 
-      // Wait a tick so React can render the home page DOM first
       setTimeout(() => {
         scrollToId(id)
       }, 0)
     }
 
-    links.forEach((l) => l.addEventListener('click', onClick))
+    document.addEventListener('click', onClick)
     window.addEventListener('hashchange', onHashChange)
 
-    // Run once on load in case user landed on "#/#meny" directly
+    // Run once on load
     onHashChange()
 
     return () => {
-      links.forEach((l) => l.removeEventListener('click', onClick))
+      document.removeEventListener('click', onClick)
       window.removeEventListener('hashchange', onHashChange)
     }
   }, [])

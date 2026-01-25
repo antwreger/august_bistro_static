@@ -128,12 +128,12 @@ function parseAge(ageStr) {
 
 const getUniqueTags = (items) => {
   const categories = {
-    'Ålder': new Set(),
+    Ålder: new Set(),
     'Land & Region': new Set(),
-    'Stil': new Set(),
-    'Rökighet': new Set(),
-    'Fatkar': new Set(),
-    'Destilleri': new Set(),
+    Stil: new Set(),
+    Rökighet: new Set(),
+    Fatkar: new Set(),
+    Destilleri: new Set(),
   }
 
   items.forEach((item) => {
@@ -170,7 +170,7 @@ const getUniqueTags = (items) => {
   // Convert Sets to sorted Arrays
   // Custom sorting for specific categories if needed (like Age)
   const result = {}
-  
+
   // Sort age logic
   const ageOrder = ['0-10 år', '11-15 år', '16-20 år', '21+ år', 'NAS']
   result['Ålder'] = Array.from(categories['Ålder']).sort((a, b) => {
@@ -178,8 +178,14 @@ const getUniqueTags = (items) => {
   })
 
   // Sort others alphabetically
-  const otherKeys = ['Land & Region', 'Stil', 'Rökighet', 'Fatkar', 'Destilleri']
-  otherKeys.forEach(key => {
+  const otherKeys = [
+    'Land & Region',
+    'Stil',
+    'Rökighet',
+    'Fatkar',
+    'Destilleri',
+  ]
+  otherKeys.forEach((key) => {
     result[key] = Array.from(categories[key]).sort()
   })
 
@@ -342,6 +348,9 @@ export default function App() {
           </div>
 
           <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>
+            <div className="filter-scroll-hint">
+              Scrolla för fler alternativ
+            </div>
             {Object.entries(allTags).map(([category, tags]) => {
               if (tags.length === 0) return null
               return (
@@ -364,7 +373,7 @@ export default function App() {
               )
             })}
             <div className="filter-actions-row">
-              <button 
+              <button
                 className="clear-filter-btn"
                 onClick={() => setSelectedTags([])}
                 disabled={selectedTags.length === 0}
