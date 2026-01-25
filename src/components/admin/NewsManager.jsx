@@ -193,33 +193,48 @@ export default function NewsManager() {
         </button>
       </div>
 
-      <div className="news-list">
+      <div className="manager-grid">
         {news.map((item) => (
-          <div key={item.id} className="manager-card news-item">
-            <div>
-              <h3 className="news-item-title">{item.title}</h3>
-              <small className="news-meta">{item.date}</small>
-              <p className="news-item-excerpt">{item.excerpt}</p>
+          <div key={item.id} className="manager-card">
+            <div className="layout-row-between margin-bottom-small">
+              <h3 className="news-item-title margin-none">{item.title}</h3>
             </div>
-            <div className="layout-flex gap-small">
+            <small className="news-meta display-block margin-bottom-medium">
+              {item.date}
+            </small>
+            <p className="news-item-excerpt margin-bottom-large">
+              {item.excerpt}
+            </p>
+            <div className="card-actions-bottom">
               <button
                 onClick={() => setPreviewItem(item)}
                 className="btn-action"
+                title="Förhandsgranska"
               >
                 <Eye size={18} color="#ca9e72" />
               </button>
-              <button onClick={() => handleEdit(item)} className="btn-action">
+              <button
+                onClick={() => handleEdit(item)}
+                className="btn-action"
+                title="Redigera"
+              >
                 <Edit size={18} color="#ca9e72" />
               </button>
               <button
                 onClick={() => handleDelete(item.id)}
                 className="btn-action delete"
+                title="Ta bort"
               >
                 <Trash2 size={18} color="#d32f2f" />
               </button>
             </div>
           </div>
         ))}
+        {news.length === 0 && (
+          <div className="full-width-card text-align-center text-color-muted margin-top-large">
+            Inga nyheter inlagda.
+          </div>
+        )}
       </div>
     </div>
   )

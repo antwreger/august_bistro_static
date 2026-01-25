@@ -85,6 +85,8 @@
   flex: 1;
   padding: 30px;
   overflow-y: auto;
+  max-width: 1100px;
+  margin: 0 auto;
 }
 
 .admin-page-header {
@@ -328,6 +330,9 @@
 .inline-block {
   display: inline-block;
 }
+.display-block {
+  display: block;
+}
 
 /* --- Buttons --- */
 .btn-icon {
@@ -414,6 +419,25 @@
   border-color: #ca9e72;
 }
 
+/* Date Picker Dark Mode Fix */
+input[type='date'].form-control {
+  color-scheme: dark;
+}
+input[type='date']::-webkit-calendar-picker-indicator {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='16' y1='2' x2='16' y2='6'%3E%3C/line%3E%3Cline x1='8' y1='2' x2='8' y2='6'%3E%3C/line%3E%3Cline x1='3' y1='10' x2='21' y2='10'%3E%3C/line%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 20px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+input[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
 /* --- Hours Manager Specifics --- */
 .hours-grid {
   display: grid;
@@ -482,6 +506,13 @@
   color: black;
   border-radius: 4px;
 }
+
+.quill-editor-custom {
+  border: 1px solid #222;
+  border-radius: 1px;
+  background: #1a1a1a;
+  color: #fff;
+}
 /* React Quill Overrides */
 .quill-editor-custom .ql-container {
   min-height: 250px;
@@ -489,6 +520,26 @@
 }
 .quill-editor-custom .ql-editor {
   min-height: 250px;
+}
+
+.ql-toolbar.ql-snow {
+  border: 1px solid #222;
+  border-bottom: none;
+  background: #222;
+}
+
+.ql-container.ql-snow {
+  border: 1px solid #222;
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.ql-formats span {
+  color: #ccc;
+}
+
+.ql-stroke {
+  stroke: #ca9e72;
 }
 
 .news-list {
