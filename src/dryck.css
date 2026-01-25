@@ -249,3 +249,154 @@
   color: #ccc;
   font-family: 'Playfair Display', serif;
 }
+
+/* --- New Controls Styles --- */
+
+.controls-left,
+.controls-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Category Toggles (Pill style, joined) */
+.category-toggles {
+  display: flex;
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cat-btn {
+  background: transparent;
+  border: none;
+  color: #888;
+  padding: 8px 16px;
+  cursor: pointer;
+  border-right: 1px solid #333;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.cat-btn:last-child {
+  border-right: none;
+}
+.cat-btn.active {
+  background: #dcbfa4;
+  color: #000;
+  font-weight: 500;
+}
+.cat-btn:hover:not(.active) {
+  color: #fff;
+  background: #1a1a1a;
+}
+
+/* View Toggle (Icon buttons) */
+.view-toggle {
+  display: flex;
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 2px;
+  gap: 2px;
+  height: 36px; /* Ensure height */
+}
+.view-btn {
+  background: transparent;
+  border: none;
+  color: #666;
+  padding: 0;
+  width: 32px; /* Fixed width */
+  height: 32px; /* Fixed height */
+  border-radius: 2px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.view-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2px;
+}
+.view-btn.active {
+  background: #dcbfa4;
+  color: #000;
+}
+.view-btn:hover:not(.active) {
+  color: #ccc;
+  background: #222;
+}
+
+/* LIST MODE OVERRIDES */
+.view-mode-list .dryck-item {
+  margin-bottom: 0px;
+  border-bottom: 1px solid #222;
+  padding: 12px 0;
+}
+.view-mode-list .dryck-item:last-child {
+  border-bottom: none;
+}
+
+.view-mode-list .dryck-item-header {
+  align-items: center;
+  padding: 4px 0;
+}
+.view-mode-list .dryck-name {
+  font-size: 1rem;
+  margin-bottom: 0;
+  margin-right: 12px;
+}
+.view-mode-list .dryck-meta {
+  font-size: 0.85rem;
+  font-style: normal;
+}
+.view-mode-list .dryck-info-left {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  padding-right: 12px;
+  flex-wrap: wrap;
+}
+.view-mode-list .dryck-info-right {
+  padding-top: 0;
+}
+.view-mode-list .dryck-more-link {
+  font-size: 0.8rem;
+  color: #666;
+}
+/* Adjust details panel slightly in list mode */
+.view-mode-list .dryck-details-panel {
+  margin-top: 8px;
+  padding: 12px;
+  background: #111;
+  border: none;
+  border-top: 1px solid #222;
+}
+
+/* Mobile responsive tweaks for controls */
+@media (max-width: 900px) {
+  .dryck-top-bar {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 24px 0;
+  }
+  .controls-left,
+  .controls-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 600px) {
+  .controls-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .view-mode-list .dryck-info-left {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

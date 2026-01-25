@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { LayoutGrid, List } from 'lucide-react'
 import MobileNav from '../components/MobileNav'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
@@ -140,6 +141,8 @@ export default function App() {
   const { whiskey = [], rums = [] } = data || {}
   const [search, setSearch] = useState('')
   const [showFilter, setShowFilter] = useState(false)
+  const [viewMode, setViewMode] = useState('card') // 'card' | 'list'
+  const [categoryFilter, setCategoryFilter] = useState('all') // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
 
   const allTags = useMemo(() => {
@@ -208,20 +211,69 @@ export default function App() {
         <div className="dryck-content-container">
           {/* Top Bar inside content logic */}
           <div className="dryck-top-bar">
-            <button
-              className="filter-btn"
-              onClick={() => setShowFilter(!showFilter)}
-            >
-              = Filter {selectedTags.length > 0 && `(${selectedTags.length})`}
-            </button>
-            <div className="search-wrap">
-              <input
-                type="text"
-                placeholder="Sök dryck..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <span className="search-icon">🔍</span>
+            <div className="controls-left">
+              <button
+                className="filter-btn"
+                onClick={() => setShowFilter(!showFilter)}
+              >
+                Filter {selectedTags.length > 0 && `(${selectedTags.length})`}
+              </button>
+
+              <div className="category-toggles">
+                <button
+                  className={`cat-btn ${
+                    categoryFilter === 'all' ? 'active' : ''
+                  }`}
+                  onClick={() => setCategoryFilter('all')}
+                >
+                  Alla
+                </button>
+                <button
+                  className={`cat-btn ${
+                    categoryFilter === 'whiskey' ? 'active' : ''
+                  }`}
+                  onClick={() => setCategoryFilter('whiskey')}
+                >
+                  Whiskey
+                </button>
+                <button
+                  className={`cat-btn ${
+                    categoryFilter === 'rom' ? 'active' : ''
+                  }`}
+                  onClick={() => setCategoryFilter('rom')}
+                >
+                  Rom
+                </button>
+              </div>
+            </div>
+
+            <div className="controls-right">
+              <div className="view-toggle">
+                <button
+                  className={`view-btn ${viewMode === 'card' ? 'active' : ''}`}
+                  onClick={() => setViewMode('card')}
+                  title="Kortvy"
+                >
+                  <LayoutGrid size={18} />
+                </button>
+                <button
+                  className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
+                  onClick={() => setViewMode('list')}
+                  title="Listvy"
+                >
+                  <List size={18} />
+                </button>
+              </div>
+
+              <div className="search-wrap">
+                <input
+                  type="text"
+                  placeholder="Sök dryck..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <span className="search-icon">🔍</span>
+              </div>
             </div>
           </div>
 
@@ -241,26 +293,30 @@ export default function App() {
             </div>
           </div>
 
-          <div className="dryck-container-flex">
-            <div className="dryck-column">
-              <h2 className="dryck-cat-title">
-                Whiskey ({filteredWhiskey.length})
-              </h2>
-              <ul className="dryck-list">
-                {filteredWhiskey.map((item) => (
-                  <DrinkCard key={item.id} item={item} />
-                ))}
-              </ul>
-            </div>
+          <div className={`dryck-container-flex view-mode-${viewMode}`}>
+            {(categoryFilter === 'all' || categoryFilter === 'whiskey') && (
+              <div className="dryck-column">
+                <h2 className="dryck-cat-title">
+                  Whiskey ({filteredWhiskey.length})
+                </h2>
+                <ul className="dryck-list">
+                  {filteredWhiskey.map((item) => (
+                    <DrinkCard key={item.id} item={item} />
+                  ))}
+                </ul>
+              </div>
+            )}
 
-            <div className="dryck-column">
-              <h2 className="dryck-cat-title">Rom ({filteredRums.length})</h2>
-              <ul className="dryck-list">
-                {filteredRums.map((item) => (
-                  <DrinkCard key={item.id} item={item} />
-                ))}
-              </ul>
-            </div>
+            {(categoryFilter === 'all' || categoryFilter === 'rom') && (
+              <div className="dryck-column">
+                <h2 className="dryck-cat-title">Rom ({filteredRums.length})</h2>
+                <ul className="dryck-list">
+                  {filteredRums.map((item) => (
+                    <DrinkCard key={item.id} item={item} />
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       </section>

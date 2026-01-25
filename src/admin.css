@@ -763,12 +763,12 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 .tag-pill {
   background: #333;
   color: #ccc;
-  font-size: 0.75rem;
-  padding: 2px 8px;
+  font-size: 0.85rem;
+  margin-top: 4px;
+  padding: 4px 8px;
   border-radius: 12px;
 }
 .tag-pill.small {
-  font-size: 0.7rem;
 }
 
 /* Edit Layout Split */
@@ -980,4 +980,81 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 .preview-meta {
   font-size: 0.85rem;
   color: #888;
+}
+
+/* --- List View for Manager Grid --- */
+.manager-grid.list-view {
+  grid-template-columns: 1fr; /* Full width items */
+  gap: 8px;
+}
+
+.manager-grid.list-view .manager-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  flex-wrap: wrap; /* allow wrapping for small screens or expanded state */
+}
+
+/* Reorganize internal elements for list view */
+.manager-grid.list-view .manager-card .layout-row-between {
+  margin-bottom: 0;
+  gap: 20px;
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.manager-grid.list-view .manager-card h3 {
+  font-size: 1.1rem;
+  width: 250px; /* specific width for alignment */
+}
+
+.manager-grid.list-view .text-color-brand {
+  /* Price needs to be prominent but aligned */
+}
+
+.manager-grid.list-view .text-color-muted {
+  margin-bottom: 0;
+  margin-left: 20px;
+  flex: 2;
+  display: flex;
+  gap: 12px;
+}
+
+/* Hide tags in list view unless expanded? Or just smaller */
+.manager-grid.list-view .ticket-row-tags {
+  margin-top: 0;
+  margin-left: 20px;
+  display: none; /* Hide tags in compact list view by default to save space */
+}
+
+.manager-grid.list-view .card-actions-bottom {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  margin-left: auto; /* push to right */
+}
+
+/* Handling Expanded State in List View */
+.manager-grid.list-view .manager-card.card-active {
+  flex-direction: column;
+  align-items: stretch;
+}
+.manager-grid.list-view .manager-card.card-active .layout-row-between {
+  margin-bottom: 12px;
+}
+.manager-grid.list-view .manager-card.card-active .ticket-row-tags {
+  display: flex;
+  margin-bottom: 12px;
+}
+.manager-grid.list-view .manager-card.card-active .detail-grid-2 {
+  margin-top: 0;
+  border-top: 1px solid #333;
+}
+.manager-grid.list-view .manager-card.card-active .card-actions-bottom {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #333;
+  margin-left: 0;
 }
