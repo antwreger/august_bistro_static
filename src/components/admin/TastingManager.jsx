@@ -305,7 +305,7 @@ export default function TastingManager() {
               className={`manager-card cursor-pointer ${isExpanded ? 'card-active' : ''}`}
               onClick={() => toggleExpand(item.id)}
             >
-              <div className="layout-row-between margin-bottom-small">
+              <div className="layout-row-between margin-bottom-xl">
                 <h3 className="margin-none font-title">{item.title}</h3>
                 <span className="text-color-muted layout-row-center gap-small font-tiny">
                   <Calendar size={14} />
@@ -314,7 +314,7 @@ export default function TastingManager() {
               </div>
 
               {!isExpanded && (
-                <p className="text-color-muted font-small margin-y-small line-height-normal">
+                <p className="text-color-muted font-small line-height-normal margin-bottom-xl">
                   {item.excerpt}
                 </p>
               )}
@@ -361,9 +361,9 @@ export default function TastingManager() {
                   </button>
                 </div>
 
-                <div className="flex-grow-1 text-color-muted layout-flex gap-regular font-small justify-content-end">
+                <div className="flex-grow-1 text-color-muted layout-flex align-items-center gap-regular font-small justify-content-end">
                   <span className="layout-row-center gap-small">
-                    <DollarSign size={14} /> {item.price} kr
+                    {item.price} kr
                   </span>
                   <span className="layout-row-center gap-small">
                     <Users size={14} /> {item.spots} platser

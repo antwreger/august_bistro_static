@@ -171,7 +171,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 2rem;
 }
+
+.layout-row-between h1 {
+  color: #ca9e72;
+}
+
 .layout-row-center {
   display: flex;
   justify-content: center;
@@ -183,6 +189,9 @@
 }
 .align-items-start {
   align-items: flex-start;
+}
+.align-items-center {
+  align-items: center;
 }
 .gap-small {
   gap: 8px;
@@ -257,7 +266,7 @@
   font-size: 1.25rem;
 }
 .font-small {
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 .font-tiny {
   font-size: 0.85rem;
@@ -505,6 +514,7 @@
 /* --- Layout Extensions --- */
 .max-width-container {
   max-width: 1000px;
+  margin: 0 auto;
 }
 .margin-top-xs {
   margin-top: 5px;
@@ -645,7 +655,7 @@
 /* --- Bottle & Tasting Manager Extensions (Added for Consistency) --- */
 .manager-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 16px;
 }
 
