@@ -407,7 +407,7 @@
 .form-control {
   width: 100%;
   padding: 10px;
-  border-radius: 4px;
+  border-radius: 14px;
   border: 1px solid #333;
   background: #1a1a1a;
   color: #fff;
@@ -502,7 +502,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   margin-top: 8px;
 }
 .quill-wrapper {
-  background: white;
+  background: #0d0d0d;
   color: black;
   border-radius: 4px;
 }
@@ -512,6 +512,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   border-radius: 1px;
   background: #1a1a1a;
   color: #fff;
+  border-radius: 14px;
 }
 /* React Quill Overrides */
 .quill-editor-custom .ql-container {
@@ -524,6 +525,8 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
 .ql-toolbar.ql-snow {
   border: 1px solid #222;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
   border-bottom: none;
   background: #222;
 }
@@ -532,14 +535,41 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   border: 1px solid #222;
   background: #1a1a1a;
   color: #fff;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
 }
 
 .ql-formats span {
   color: #ccc;
 }
 
-.ql-stroke {
-  stroke: #ca9e72;
+/* Icons in Toolbar (Stroke based) */
+.ql-snow .ql-stroke {
+  stroke: #ca9e72 !important;
+}
+
+/* Icons in Toolbar (Fill based) */
+.ql-snow .ql-fill {
+  fill: #ca9e72 !important;
+}
+
+/* Dropdown Pickers (like Header size) */
+.ql-snow .ql-picker {
+  color: #ccc !important;
+}
+.ql-snow .ql-picker-label {
+  color: #ccc !important;
+}
+.ql-snow .ql-picker-options {
+  background-color: #222 !important;
+  border-color: #444 !important;
+}
+.ql-snow .ql-picker-item {
+  color: #ccc !important;
+}
+.ql-snow .ql-picker-item:hover,
+.ql-snow .ql-picker-item.ql-selected {
+  color: #ca9e72 !important;
 }
 
 .news-list {
