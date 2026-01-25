@@ -6,10 +6,10 @@ import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import { Link } from 'react-router-dom'
 import { getNews } from '../utils/dataProvider'
 import React, { useState } from 'react'
-import HittaOss from '../components/HittaOss'
+import Footer from '../components/Footer'
 import '../aktuellt.css'
 
-export default function App() {
+export default function Aktuellt() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
@@ -18,93 +18,81 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(news.length / perPage))
   return (
-    <div className="app-root">
+    <>
       <Header />
       <MobileNav />
-
-      <section className="news-section" id="news">
-        <div className="news-content">
-          <div className="news-text-content">
-            <div className="news-header" role="banner">
-              <h1>Aktuellt hos August Bistro</h1>
+      <div className="app-root">
+        <section className="news-section" id="news">
+          <div className="news-content">
+            <div className="news-text-content">
+              <div className="news-header" role="banner">
+                <h1>Aktuellt hos August Bistro</h1>
+              </div>
+              <p>
+                Senaste uppdateringarna från August Bistro — provningar, nya
+                flaskor och evenemang.
+              </p>
             </div>
-            <p>
-              Senaste uppdateringarna från August Bistro — provningar, nya
-              flaskor och evenemang.
-            </p>
-          </div>
 
-          <div className="news-grid">
-            {news
-              .slice((currentPage - 1) * perPage, currentPage * perPage)
-              .map((n) => (
-                <Link to={`/news/${n.id}`} key={n.id}>
-                  <article className="news-card">
-                    <div className="news-wrapper">
-                      <div className="news-meta">
-                        <small className="news-date">{n.date}</small>
+            <div className="news-grid">
+              {news
+                .slice((currentPage - 1) * perPage, currentPage * perPage)
+                .map((n) => (
+                  <Link to={`/news/${n.id}`} key={n.id}>
+                    <article className="news-card">
+                      <div className="news-wrapper">
+                        <div className="news-meta">
+                          <small className="news-date">{n.date}</small>
+                        </div>
+                        <h3 className="news-title">{n.title}</h3>
+                        <p className="news-excerpt">{n.excerpt}</p>
+                        <p className="more-info">Läs mer och boka här</p>
                       </div>
-                      <h3 className="news-title">{n.title}</h3>
-                      <p className="news-excerpt">{n.excerpt}</p>
-                      <p className="more-info">Läs mer och boka här</p>
-                    </div>
-                  </article>
-                </Link>
-              ))}
-          </div>
-
-          <div className="news-grid-footer">
-            <div className="news-grid-info">
-              <small>{news.length} artiklar</small>
+                    </article>
+                  </Link>
+                ))}
             </div>
-            <div className="pagination">
-              <button
-                className="page-btn"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-              >
-                ‹
-              </button>
-              {Array.from({ length: totalPages }).map((_, idx) => {
-                const page = idx + 1
-                return (
-                  <button
-                    key={page}
-                    className={`page-btn ${page === currentPage ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </button>
-                )
-              })}
-              <button
-                className="page-btn"
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                disabled={currentPage === totalPages}
-              >
-                ›
-              </button>
+
+            <div className="news-grid-footer">
+              <div className="news-grid-info">
+                <small>{news.length} artiklar</small>
+              </div>
+              <div className="pagination">
+                <button
+                  className="page-btn"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  ‹
+                </button>
+                {Array.from({ length: totalPages }).map((_, idx) => {
+                  const page = idx + 1
+                  return (
+                    <button
+                      key={page}
+                      className={`page-btn ${page === currentPage ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  )
+                })}
+                <button
+                  className="page-btn"
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                >
+                  ›
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="booking-hero">
-        <img
-          src={new URL('../images/table.jpg', import.meta.url).href}
-          loading="lazy"
-          className="booking-img"
-          alt="August Bistro interiör"
-        />
-      </section>
-
-      <HittaOss />
-
-      <footer>
-        <p>© 2025 August Bistro</p>
-      </footer>
-    </div>
+        <Footer />
+      </div>
+    </>
   )
 }

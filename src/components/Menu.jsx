@@ -7,9 +7,13 @@ export default function Menu() {
 
   return (
     <section className="menu-section fade-near-header-text" id="meny">
+      <img
+        src={new URL('../images/table.jpg', import.meta.url).href}
+        loading="lazy"
+        className="booking-img"
+        alt="August Bistro interiör"
+      />
       <div className="menu-content">
-        <h2 id="menu-title">Meny</h2>
-
         <div id="dynamic-menu">
           {sections &&
             sections.map((s, i) => (

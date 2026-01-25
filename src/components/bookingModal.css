@@ -21,7 +21,7 @@
 .booking-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.8);
   z-index: 1400;
   display: flex;
   align-items: center;
@@ -68,6 +68,16 @@
 .booking-modal .form-group input,
 .booking-modal .form-group select {
   padding: 10px 12px;
+}
+
+.form-group select {
+  background: #111111;
+}
+
+#booking-name,
+#booking-email,
+#booking-date {
+  background: #111111;
 }
 
 /* Modal action row */

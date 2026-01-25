@@ -17,15 +17,6 @@ export default function HeroCarousel() {
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
-    // Initial load check
-    const img = new Image()
-    img.src = images[0]
-    img.onload = () => {
-      setIsLoaded(true)
-    }
-  }, [])
-
-  useEffect(() => {
     if (!isLoaded) return
 
     const interval = setInterval(() => {
@@ -52,7 +43,15 @@ export default function HeroCarousel() {
         if (isActive) classes += ' is-visible'
         if (shouldZoom) classes += ' is-zooming'
 
-        return <img key={src} src={src} alt="" className={classes} />
+        return (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            className={classes}
+            onLoad={index === 0 ? () => setIsLoaded(true) : undefined}
+          />
+        )
       })}
     </div>
   )

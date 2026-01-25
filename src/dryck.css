@@ -35,7 +35,7 @@
 }
 
 .filter-btn {
-  background-color: #dcbfa4;
+  background-color: #ca9e72;
   color: #000;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -51,8 +51,8 @@
 }
 .filter-btn:hover {
   background-color: #000;
-  color: #dcbfa4;
-  border-color: #dcbfa4;
+  color: #ca9e72;
+  border-color: #ca9e72;
 }
 
 .filter-tags-container {
@@ -87,14 +87,14 @@
 }
 
 .filter-tag:hover {
-  border-color: #dcbfa4;
+  border-color: #ca9e72;
   color: #fff;
 }
 
 .filter-tag.active {
-  background-color: #dcbfa4;
+  background-color: #ca9e72;
   color: #000;
-  border-color: #dcbfa4;
+  border-color: #ca9e72;
   font-weight: 500;
 }
 
@@ -121,7 +121,7 @@
 .search-icon {
   font-size: 0.85rem;
   opacity: 0.5;
-  color: #dcbfa4;
+  color: #ca9e72;
 }
 
 .dryck-container-flex {
@@ -147,7 +147,7 @@
 }
 
 .dryck-column h2.dryck-cat-title {
-  color: #dcbfa4;
+  color: #ca9e72;
   font-family: 'Playfair Display', serif;
   font-size: 1.8rem;
   margin-bottom: 30px;
@@ -179,7 +179,7 @@
 }
 
 .dryck-name {
-  color: #dcbfa4;
+  color: #ca9e72;
   font-size: 1.25rem;
   font-weight: 400;
   font-family: 'Playfair Display', serif;
@@ -203,7 +203,7 @@
 }
 
 .dryck-more-link {
-  color: #dcbfa4;
+  color: #ca9e72;
   font-size: 0.9rem;
   font-family: 'Playfair Display', serif;
   font-weight: 400;
@@ -282,7 +282,7 @@
   border-right: none;
 }
 .cat-btn.active {
-  background: #dcbfa4;
+  background: #ca9e72;
   color: #000;
   font-weight: 500;
 }
@@ -321,7 +321,7 @@
   stroke-width: 2px;
 }
 .view-btn.active {
-  background: #dcbfa4;
+  background: #ca9e72;
   color: #000;
 }
 .view-btn:hover:not(.active) {

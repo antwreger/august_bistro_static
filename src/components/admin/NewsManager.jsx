@@ -187,15 +187,15 @@ export default function NewsManager() {
   return (
     <div>
       <div className="admin-page-header layout-row-between">
-        <h1>Nyheter</h1>
+        <h1>Aktuellt</h1>
         <button className="btn-primary btn-flex" onClick={handleAddNew}>
-          <Plus size={18} /> Skapa Nyhet
+          <Plus size={18} /> Skapa händelse
         </button>
       </div>
 
       <div className="manager-grid">
         {news.map((item) => (
-          <div key={item.id} className="manager-card">
+          <div key={item.id} className="manager-card event-card">
             <div className="layout-row-between margin-bottom-small">
               <h3 className="news-item-title margin-none">{item.title}</h3>
             </div>
@@ -232,7 +232,7 @@ export default function NewsManager() {
         ))}
         {news.length === 0 && (
           <div className="full-width-card text-align-center text-color-muted margin-top-large">
-            Inga nyheter inlagda.
+            Inga händelser inlagda.
           </div>
         )}
       </div>

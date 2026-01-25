@@ -95,7 +95,7 @@
 .admin-page-header h1 {
   font-size: 2rem;
   font-weight: 600;
-  color: #222;
+  color: #ca9e72;
   margin: 0;
 }
 
@@ -108,8 +108,16 @@
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
-.manager-card h3 {
+.manager-card .events-card {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.manager-card h3,
+h2,
+h1 {
   color: #ca9e72;
+  margin-bottom: 1rem;
 }
 
 .manager-card p {
@@ -409,7 +417,7 @@
   padding: 10px;
   border-radius: 14px;
   border: 1px solid #333;
-  background: #1a1a1a;
+  background: #111111;
   color: #fff;
   font-family: inherit;
   font-size: 0.95rem;
@@ -666,8 +674,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   font-weight: bold;
   background: transparent;
   border: none;
-  border-bottom: 1px dashed #ccc;
-  color: #333;
+  color: #ca9e72;
 }
 
 .menu-item-row {
@@ -694,7 +701,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 }
 .menu-item-desc {
   font-size: 0.9rem;
-  color: #555;
+  color: #aaa;
   margin-top: 4px;
 }
 .menu-item-addon {

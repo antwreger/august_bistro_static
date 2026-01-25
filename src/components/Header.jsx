@@ -6,17 +6,40 @@ function Header() {
       <Logo />
       <nav id="primary-nav">
         <ul>
-          <li><a href="#/#meny">Meny</a></li>
-          <li><a href="#/#about">Om Oss</a></li>
-          <li><Link to="/dryckesprovningar">Dryckesprovning</Link></li>
-          <li><Link to="/aktuellt">Aktuellt</Link></li>
-          <li><a href="#/#booking-form">Boka en upplevelse</a></li>
-          <li><a href="#/#findus">Hitta Oss</a></li>
+          <li>
+            <Link to="/meny">Meny</Link>
+          </li>
+          <li>
+            <a href="#/#about">Om Oss</a>
+          </li>
+          <li>
+            <Link to="/dryck">Whiskey & Rom</Link>
+          </li>
+          <li>
+            <Link to="/dryckesprovningar">Dryckesprovning</Link>
+          </li>
+          <li>
+            <a href="#/#booking-form">Boka en upplevelse</a>
+          </li>
+          <li>
+            <Link to="/aktuellt">Aktuellt</Link>
+          </li>
+          <li>
+            <a href="#/#findus">Hitta Oss</a>
+          </li>
         </ul>
       </nav>
 
-      <button className="hamburger" id="hamburger" aria-controls="primary-nav" aria-expanded="false" aria-label="Öppna meny">
-        <span></span><span></span><span></span>
+      <button
+        className="hamburger"
+        id="hamburger"
+        aria-controls="primary-nav"
+        aria-expanded="false"
+        aria-label="Öppna meny"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
       </button>
 
       <div className="header-right">
@@ -45,7 +68,12 @@ function Header() {
           </svg>
         </a>
 
-        <select id="lang-select" className="lang-select" aria-label="Välj språk" defaultValue="sv">
+        <select
+          id="lang-select"
+          className="lang-select"
+          aria-label="Välj språk"
+          defaultValue="sv"
+        >
           <option value="sv">🇸🇪</option>
           <option value="en">🇬🇧</option>
         </select>
@@ -54,4 +82,4 @@ function Header() {
   )
 }
 
-export default Header;
+export default Header

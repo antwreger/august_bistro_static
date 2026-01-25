@@ -112,7 +112,7 @@ function DashboardLayout() {
             to="news"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
           >
-            <Newspaper size={18} /> Nyheter
+            <Newspaper size={18} /> Aktuellt
           </NavLink>
           <NavLink
             to="menu"

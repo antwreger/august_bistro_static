@@ -19,6 +19,7 @@
 .news-section {
   padding: 60px 20px;
   margin: 0;
+  height: 100vh;
 }
 
 .news-header-content {

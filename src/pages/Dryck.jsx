@@ -5,6 +5,7 @@ import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
+import Footer from '../components/Footer'
 import { getBottles } from '../utils/dataProvider'
 import '../dryck.css'
 import '../aktuellt.css'
@@ -120,17 +121,70 @@ function getItemSearchString(item) {
     .join(' ')
 }
 
+function parseAge(ageStr) {
+  if (!ageStr) return null
+  const match = ageStr.match(/(\d+)/)
+  return match ? parseInt(match[0], 10) : null
+}
+
 const getUniqueTags = (items) => {
-  const tags = new Set()
+  const categories = {
+    'Ålder': new Set(),
+    'Land & Region': new Set(),
+    'Stil': new Set(),
+    'Rökighet': new Set(),
+    'Fatkar': new Set(),
+    'Destilleri': new Set(),
+  }
+
   items.forEach((item) => {
-    if (item.region) tags.add(item.region)
-    if (item.land) tags.add(item.land)
-    if (item.stil) tags.add(item.stil)
-    if (Array.isArray(item.tags)) {
-      item.tags.forEach((t) => tags.add(t))
+    // Land & Region
+    if (item.region) categories['Land & Region'].add(item.region)
+    if (item.land) categories['Land & Region'].add(item.land)
+
+    // Stil
+    if (item.stil) categories['Stil'].add(item.stil)
+
+    // Rökighet
+    if (item.rökighet) categories['Rökighet'].add(item.rökighet)
+
+    // Destilleri
+    if (item.destilleri) categories['Destilleri'].add(item.destilleri)
+
+    // Fat (cask)
+    if (item.fat) {
+      item.fat.split('&').forEach((f) => categories['Fatkar'].add(f.trim()))
+    }
+
+    // Ålder
+    const age = parseAge(item.ålder)
+    if (age !== null) {
+      if (age <= 10) categories['Ålder'].add('0-10 år')
+      else if (age <= 15) categories['Ålder'].add('11-15 år')
+      else if (age <= 20) categories['Ålder'].add('16-20 år')
+      else categories['Ålder'].add('21+ år')
+    } else if (item.ålder === 'NAS') {
+      categories['Ålder'].add('NAS')
     }
   })
-  return Array.from(tags).sort()
+
+  // Convert Sets to sorted Arrays
+  // Custom sorting for specific categories if needed (like Age)
+  const result = {}
+  
+  // Sort age logic
+  const ageOrder = ['0-10 år', '11-15 år', '16-20 år', '21+ år', 'NAS']
+  result['Ålder'] = Array.from(categories['Ålder']).sort((a, b) => {
+    return ageOrder.indexOf(a) - ageOrder.indexOf(b)
+  })
+
+  // Sort others alphabetically
+  const otherKeys = ['Land & Region', 'Stil', 'Rökighet', 'Fatkar', 'Destilleri']
+  otherKeys.forEach(key => {
+    result[key] = Array.from(categories[key]).sort()
+  })
+
+  return result
 }
 
 export default function App() {
@@ -159,10 +213,39 @@ export default function App() {
   const matchTags = (item) => {
     if (selectedTags.length === 0) return true
     return selectedTags.every((tag) => {
-      const explicitMatch = item.tags && item.tags.includes(tag)
-      const metaMatch =
-        item.region === tag || item.land === tag || item.stil === tag
-      return explicitMatch || metaMatch
+      // Age Range Logic
+      if (tag.includes('år') && (tag.includes('-') || tag.includes('+'))) {
+        const age = parseAge(item.ålder)
+        if (age === null) return false
+        if (tag === '0-10 år') return age <= 10
+        if (tag === '11-15 år') return age > 10 && age <= 15
+        if (tag === '16-20 år') return age > 15 && age <= 20
+        if (tag === '21+ år') return age > 20
+        // Fallback if tag format matches but logic missed
+        return false
+      }
+
+      // Check explicit tags
+      if (item.tags && item.tags.includes(tag)) return true
+
+      // Check standard properties (Exact Match)
+      const exactProps = [
+        item.region,
+        item.land,
+        item.stil,
+        item.destilleri,
+        item.rökighet,
+        item.ålder, // matches 'NAS'
+      ]
+      if (exactProps.includes(tag)) return true
+
+      // Check Fat (Split Match)
+      if (item.fat) {
+        const fats = item.fat.split('&').map((f) => f.trim())
+        if (fats.includes(tag)) return true
+      }
+
+      return false
     })
   }
 
@@ -278,18 +361,35 @@ export default function App() {
           </div>
 
           <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>
-            <div className="tags-wrapper">
-              {allTags.map((tag) => (
-                <button
-                  key={tag}
-                  className={`filter-tag ${
-                    selectedTags.includes(tag) ? 'active' : ''
-                  }`}
-                  onClick={() => toggleTag(tag)}
-                >
-                  {tag}
-                </button>
-              ))}
+            {Object.entries(allTags).map(([category, tags]) => {
+              if (tags.length === 0) return null
+              return (
+                <div key={category} className="filter-category-group">
+                  <h4 className="filter-category-title">{category}</h4>
+                  <div className="tags-wrapper">
+                    {tags.map((tag) => (
+                      <button
+                        key={tag}
+                        className={`filter-tag ${
+                          selectedTags.includes(tag) ? 'active' : ''
+                        }`}
+                        onClick={() => toggleTag(tag)}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+            <div className="filter-actions-row">
+              <button 
+                className="clear-filter-btn"
+                onClick={() => setSelectedTags([])}
+                disabled={selectedTags.length === 0}
+              >
+                Rensa alla filter
+              </button>
             </div>
           </div>
 
@@ -320,9 +420,7 @@ export default function App() {
           </div>
         </div>
       </section>
-      <footer>
-        <p>© 2025 August Bistro</p>
-      </footer>
+      <Footer />
     </div>
   )
 }

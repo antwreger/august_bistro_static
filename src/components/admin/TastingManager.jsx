@@ -361,7 +361,7 @@ export default function TastingManager() {
                   </button>
                 </div>
 
-                <div className="flex-grow-1 text-color-muted layout-flex align-items-center gap-regular font-small justify-content-end">
+                <div className="flex-grow-1 text-color-muted layout-flex align-items-center gap-regular dryck justify-content-end">
                   <span className="layout-row-center gap-small">
                     {item.price} kr
                   </span>

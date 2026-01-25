@@ -6,13 +6,10 @@ import BookingHero from './components/BookingHero'
 import SpritSektion from './components/SpritSektion'
 import BookingSektion from './components/BookingSektion'
 import OmAugustBistro from './components/OmAugustBistro'
-import HittaOss from './components/HittaOss'
 import Footer from './components/Footer'
 import useFadeOnScroll from './hooks/useFadeOnScroll'
 import useFadeNearHeader from './hooks/useFadeNearHeader'
 import useScrollToMiddle from './hooks/useScrollToMiddle'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
 
 export default function App() {
   useFadeOnScroll()
@@ -28,8 +25,6 @@ export default function App() {
       <MobileNav />
 
       <Hero />
-      {/* Carousel is now inside Hero */}
-      <Menu />
 
       <OmAugustBistro />
 
@@ -37,8 +32,6 @@ export default function App() {
       <BookingSektion />
 
       <BookingHero />
-
-      <HittaOss />
 
       <Footer />
     </div>
