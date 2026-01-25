@@ -23,8 +23,8 @@ export default function HoursManager() {
   }
 
   return (
-    <div className="manager-container">
-      <div className="manager-header">
+    <div className="admin-content-area max-width-container">
+      <div className="admin-page-header">
         <h1>Öppettider</h1>
       </div>
 
@@ -32,12 +32,12 @@ export default function HoursManager() {
         {/* Editor Form */}
         <div className="manager-card">
           <h2>Redigera Tider</h2>
-          <p className="text-muted mb-20">
+          <p className="text-color-muted margin-bottom-large">
             Dessa rader visas i "Hitta Oss"-sektionen.
           </p>
 
           <form onSubmit={handleSave} className="grid-form">
-            <div className="form-group w-100">
+            <div className="form-group width-full">
               <label className="form-label">Rad 1</label>
               <input
                 value={data.line1}
@@ -47,7 +47,7 @@ export default function HoursManager() {
               />
             </div>
 
-            <div className="form-group w-100">
+            <div className="form-group width-full">
               <label className="form-label">Rad 2</label>
               <input
                 value={data.line2}
@@ -57,7 +57,7 @@ export default function HoursManager() {
               />
             </div>
 
-            <div className="form-group w-100">
+            <div className="form-group width-full">
               <label className="form-label">Rad 3</label>
               <input
                 value={data.line3}
@@ -67,11 +67,10 @@ export default function HoursManager() {
               />
             </div>
 
-            <div className="form-actions w-100 mt-20">
+            <div className="form-actions width-full margin-top-large">
               <button
                 type="submit"
-                className="btn-primary w-100 btn-flex"
-                style={{ justifyContent: 'center' }}
+                className="btn-primary width-full btn-flex justify-content-center"
               >
                 <Save size={18} /> Spara Ändringar
               </button>

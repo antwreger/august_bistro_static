@@ -3,21 +3,15 @@ import { getMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
   Edit,
-  Plus,
-  Save,
+  PlusCircle,
   ChevronUp,
   ChevronDown,
-  PlusCircle,
   X,
 } from 'lucide-react'
-
-import './menuManager.css'
 
 export default function FoodMenuManager() {
   const [sections, setSections] = useState([])
   const [editingItem, setEditingItem] = useState(null)
-
-  // New section state
   const [newSectionTitle, setNewSectionTitle] = useState('')
 
   useEffect(() => {
@@ -30,7 +24,6 @@ export default function FoodMenuManager() {
     setEditingItem(null)
   }
 
-  // --- SECTION HANDLERS ---
   function addSection() {
     if (!newSectionTitle.trim()) return
     const newSec = {
@@ -70,7 +63,6 @@ export default function FoodMenuManager() {
     saveAndExit(updated)
   }
 
-  // --- ITEM HANDLERS ---
   function deleteItem(sectionIndex, itemIndex) {
     if (!confirm('Ta bort rätt?')) return
     const updated = [...sections]
@@ -125,60 +117,84 @@ export default function FoodMenuManager() {
     saveAndExit(updated)
   }
 
-  // --- RENDER ---
   return (
-    <div className="max-w-1000">
+    <div className="admin-content-area max-width-container">
       <div className="admin-page-header">
         <h1>Matmeny</h1>
-        <p className="text-muted mt-5">Hantera sektioner och rätter.</p>
+        <p className="text-color-muted margin-top-xs">
+          Hantera sektioner och rätter.
+        </p>
       </div>
 
-      {/* RENDER SECTIONS */}
       {sections.map((section, secIdx) => (
-        <div key={secIdx} className="manager-card mb-30 p-0 overflow-hidden">
-          {/* Section Header */}
-          <div className="section-header">
-            <input
-              value={section.title}
-              onChange={(e) => updateSectionTitle(secIdx, e.target.value)}
-              className="section-title-input"
-            />
-            <div className="flex-center gap-10">
+        <div
+          key={secIdx}
+          className="manager-card margin-bottom-xxl padding-none overflow-clip"
+        >
+          <div className="section-header layout-row-between">
+            <div className="layout-row-center gap-medium-small">
+              <input
+                value={section.title}
+                onChange={(e) => updateSectionTitle(secIdx, e.target.value)}
+                className="section-title-input"
+              />
+            </div>
+
+            <div className="layout-row-center gap-medium-small">
               <button
                 onClick={() => moveSection(secIdx, -1)}
                 disabled={secIdx === 0}
-                className={`btn-icon text-dark ${secIdx === 0 ? 'opacity-30' : ''}`}
+                className={`btn-icon ${secIdx === 0 ? 'opacity-30' : ''}`}
               >
                 <ChevronUp size={20} />
               </button>
               <button
                 onClick={() => moveSection(secIdx, 1)}
                 disabled={secIdx === sections.length - 1}
-                className={`btn-icon text-dark ${secIdx === sections.length - 1 ? 'opacity-30' : ''}`}
+                className={`btn-icon ${secIdx === sections.length - 1 ? 'opacity-30' : ''}`}
               >
                 <ChevronDown size={20} />
               </button>
               <button
                 onClick={() => deleteSection(secIdx)}
-                className="btn-icon text-danger"
-                style={{ marginLeft: 10 }}
+                className="btn-icon text-alert margin-left-regular"
               >
                 <Trash2 size={20} />
               </button>
             </div>
           </div>
 
-          {/* Section Items */}
-          <div className="p-20">
+          <div className="padding-large">
             {section.items.map((item, itemIdx) => (
               <div key={itemIdx} className="menu-item-row">
-                <div>
+                <div className="layout-flex gap-small margin-top-tiny">
+                  <button
+                    onClick={() => openEditItem(secIdx, itemIdx, item)}
+                    className="btn-icon"
+                    title="Redigera"
+                  >
+                    <Edit size={16} />
+                  </button>
+                  <button
+                    onClick={() => deleteItem(secIdx, itemIdx)}
+                    className="btn-icon text-alert"
+                    title="Ta bort"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+
+                <div className="flex-grow-1">
                   <div className="menu-item-name">
-                    {item.name}{' '}
-                    <span className="menu-item-price">{item.price}</span>
+                    <span className="text-color-white">{item.name}</span>{' '}
+                    <span className="text-color-brand margin-left-small">
+                      {item.price}
+                    </span>
                   </div>
                   {item.ingredients && (
-                    <div className="menu-item-desc">{item.ingredients}</div>
+                    <div className="menu-item-desc text-color-muted">
+                      {item.ingredients}
+                    </div>
                   )}
                   {item.addons &&
                     item.addons.map((add, ai) => (
@@ -187,40 +203,27 @@ export default function FoodMenuManager() {
                       </div>
                     ))}
                 </div>
-                <div className="flex gap-8">
-                  <button
-                    onClick={() => openEditItem(secIdx, itemIdx, item)}
-                    className="btn-action bg-white"
-                  >
-                    <Edit size={16} color="#444" />
-                  </button>
-                  <button
-                    onClick={() => deleteItem(secIdx, itemIdx)}
-                    className="btn-action bg-white delete"
-                  >
-                    <Trash2 size={16} color="#d32f2f" />
-                  </button>
-                </div>
               </div>
             ))}
 
-            <button
-              onClick={() => openEditItem(secIdx)}
-              className="btn-add-item"
-            >
-              <PlusCircle size={18} /> Lägg till rätt
-            </button>
+            <div className="margin-top-large">
+              <button
+                onClick={() => openEditItem(secIdx)}
+                className="btn-secondary layout-row-center gap-small"
+              >
+                <PlusCircle size={16} /> Lägg till rätt
+              </button>
+            </div>
           </div>
         </div>
       ))}
 
-      {/* Add New Section */}
       <div className="manager-card new-section-container">
         <input
           placeholder="Ny Sektionsrubrik (t.ex. Efterrätter)"
           value={newSectionTitle}
           onChange={(e) => setNewSectionTitle(e.target.value)}
-          className="form-control flex-1"
+          className="form-control flex-grow-1"
           onKeyDown={(e) => e.key === 'Enter' && addSection()}
         />
         <button
@@ -232,18 +235,22 @@ export default function FoodMenuManager() {
         </button>
       </div>
 
-      {/* EDIT ITEM MODAL */}
       {editingItem && (
         <div className="modal-overlay">
-          <div className="manager-card modal-content">
-            <div className="flex-between mb-20">
-              <h3>{editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}</h3>
+          <div
+            className="manager-card modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="layout-row-between margin-bottom-large">
+              <h3 className="margin-none">
+                {editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}
+              </h3>
               <button onClick={() => setEditingItem(null)} className="btn-icon">
                 <X size={24} />
               </button>
             </div>
 
-            <div className="grid-gap-15">
+            <div className="grid-gap-regular">
               <div>
                 <label className="form-label">Maträtt</label>
                 <input
@@ -298,15 +305,15 @@ export default function FoodMenuManager() {
               </div>
             </div>
 
-            <div className="flex gap-10 mt-20">
-              <button className="btn-primary flex-1" onClick={saveItemEdit}>
-                Spara
-              </button>
+            <div className="layout-flex gap-medium-small margin-top-large justify-content-end">
               <button
                 onClick={() => setEditingItem(null)}
-                className="btn-cancel"
+                className="btn-secondary"
               >
                 Avbryt
+              </button>
+              <button className="btn-primary" onClick={saveItemEdit}>
+                Spara
               </button>
             </div>
           </div>

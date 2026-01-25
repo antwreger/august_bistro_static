@@ -11,8 +11,6 @@ import {
   Upload,
 } from 'lucide-react'
 
-import './manager.css'
-
 const INITIAL_FORM = {
   title: '',
   date: '',
@@ -119,11 +117,12 @@ export default function TastingManager() {
     }
 
     return (
-      <form onSubmit={handleSubmit} className="modal-form grid-form">
-        <div className="form-group full-width">
-          <label>Titel</label>
+      <form onSubmit={handleSubmit} className="grid-form-2">
+        <div className="form-group span-2">
+          <label className="form-label">Titel</label>
           <input
             required
+            className="form-control"
             value={formData.title}
             onChange={(e) =>
               setFormData({ ...formData, title: e.target.value })
@@ -131,66 +130,64 @@ export default function TastingManager() {
           />
         </div>
 
-        <div className="form-row">
-          <div className="form-group">
-            <label>Datum</label>
-            <input
-              type="date"
-              required
-              value={formData.date}
-              onChange={(e) =>
-                setFormData({ ...formData, date: e.target.value })
-              }
-            />
-          </div>
+        <div className="form-group">
+          <label className="form-label">Datum</label>
+          <input
+            type="date"
+            required
+            className="form-control"
+            value={formData.date}
+            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+          />
+        </div>
 
-          <div className="form-group">
-            <label>Bild</label>
-            <div className="image-upload-wrapper">
-              <label className="upload-btn">
-                <Upload size={14} className="icon-spacer" />
-                {formData.thumbnail ? 'Ändra bild' : 'Ladda upp bild'}
-                <input
-                  type="file"
-                  hidden
-                  onChange={handleImageUpload}
-                  accept="image/*"
-                />
-              </label>
-            </div>
+        <div className="form-group">
+          <label className="form-label">Bild</label>
+          <div>
+            <label className="upload-box-label">
+              <Upload size={14} className="mr-8" />
+              {formData.thumbnail ? 'Ändra bild' : 'Ladda upp bild'}
+              <input
+                type="file"
+                hidden
+                onChange={handleImageUpload}
+                accept="image/*"
+              />
+            </label>
           </div>
         </div>
 
-        <div className="form-row">
-          <div className="form-group">
-            <label>Pris (kr)</label>
-            <input
-              type="number"
-              required
-              value={formData.price}
-              onChange={(e) =>
-                setFormData({ ...formData, price: e.target.value })
-              }
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Platser</label>
-            <input
-              type="number"
-              required
-              value={formData.spots}
-              onChange={(e) =>
-                setFormData({ ...formData, spots: e.target.value })
-              }
-            />
-          </div>
+        <div className="form-group">
+          <label className="form-label">Pris (kr)</label>
+          <input
+            type="number"
+            required
+            className="form-control"
+            value={formData.price}
+            onChange={(e) =>
+              setFormData({ ...formData, price: e.target.value })
+            }
+          />
         </div>
 
-        <div className="form-group full-width">
-          <label>Kort utdrag</label>
+        <div className="form-group">
+          <label className="form-label">Platser</label>
+          <input
+            type="number"
+            required
+            className="form-control"
+            value={formData.spots}
+            onChange={(e) =>
+              setFormData({ ...formData, spots: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="form-group span-2">
+          <label className="form-label">Kort utdrag</label>
           <textarea
             required
+            className="form-control"
             rows={3}
             maxLength={150}
             value={formData.excerpt}
@@ -200,9 +197,10 @@ export default function TastingManager() {
           />
         </div>
 
-        <div className="form-group full-width">
-          <label>Beskrivning</label>
+        <div className="form-group span-2">
+          <label className="form-label">Beskrivning</label>
           <textarea
+            className="form-control"
             rows={6}
             required
             value={formData.details}
@@ -212,11 +210,11 @@ export default function TastingManager() {
           />
         </div>
 
-        <div className="form-actions full-width">
-          <button type="button" className="secondary-btn" onClick={onCancel}>
+        <div className="span-2 flex gap-10 mt-10 justify-end">
+          <button type="button" className="btn-secondary" onClick={onCancel}>
             Avbryt
           </button>
-          <button type="submit" className="primary-btn">
+          <button type="submit" className="btn-primary">
             Spara
           </button>
         </div>
@@ -226,7 +224,7 @@ export default function TastingManager() {
 
   // Live Preview Component
   const LivePreview = () => (
-    <div className="live-preview-container">
+    <div className="h-100 flex-column">
       <h3 className="preview-heading">Live Preview</h3>
 
       {/* Mocking the public card style */}
@@ -257,15 +255,18 @@ export default function TastingManager() {
   )
 
   return (
-    <div className="manager-container">
-      <div className="manager-header">
+    <div className="admin-content-area max-width-container">
+      <div className="admin-page-header layout-row-between">
         <h1>Dryckesprovningar</h1>
-        <button className="primary-btn" onClick={openAdd}>
+        <button
+          className="btn-primary layout-row-center gap-small"
+          onClick={openAdd}
+        >
           <Plus size={20} /> Skapa Ny
         </button>
       </div>
 
-      <div className="items-grid">
+      <div className="manager-grid">
         {items.map((item) => {
           const isEditing = editingId === item.id
           const isExpanded = expandedId === item.id
@@ -275,19 +276,21 @@ export default function TastingManager() {
             return (
               <div
                 key={item.id}
-                className="admin-card editing-card full-width-card"
+                className="manager-card full-width-card border-color-brand"
               >
-                <div className="card-header">
-                  <h3>Redigera: {item.title}</h3>
+                <div className="margin-bottom-xl">
+                  <h3 className="text-color-brand margin-none">
+                    Redigera: {item.title}
+                  </h3>
                 </div>
 
-                <div className="edit-layout-split">
+                <div className="split-layout">
                   {/* Left: Form */}
-                  <div className="edit-left">
+                  <div>
                     <TastingForm onCancel={cancelInlineEdit} />
                   </div>
                   {/* Right: Preview */}
-                  <div className="edit-right">
+                  <div>
                     <LivePreview />
                   </div>
                 </div>
@@ -299,67 +302,72 @@ export default function TastingManager() {
           return (
             <div
               key={item.id}
-              className={`admin-card clickable-card ${isExpanded ? 'active-card' : ''}`}
+              className={`manager-card cursor-pointer ${isExpanded ? 'card-active' : ''}`}
               onClick={() => toggleExpand(item.id)}
             >
-              <div className="card-header">
-                <h3>{item.title}</h3>
-                <span className="date-badge">
-                  <Calendar size={12} className="icon-spacer" />
+              <div className="layout-row-between margin-bottom-small">
+                <h3 className="margin-none font-title">{item.title}</h3>
+                <span className="text-color-muted layout-row-center gap-small font-tiny">
+                  <Calendar size={14} />
                   {item.date}
                 </span>
               </div>
 
-              {!isExpanded && <p className="card-excerpt">{item.excerpt}</p>}
+              {!isExpanded && (
+                <p className="text-color-muted font-small margin-y-small line-height-normal">
+                  {item.excerpt}
+                </p>
+              )}
 
               {/* Expanded Details (Preview) */}
               {isExpanded && (
-                <div className="card-expanded-content">
-                  <div className="expanded-header">
+                <div className="margin-top-large padding-large border-top-dark">
+                  <div className="layout-flex gap-large margin-bottom-medium">
                     {item.thumbnail && (
                       <img
                         src={item.thumbnail}
                         alt=""
-                        className="expanded-thumbnail"
+                        className="thumbnail-small"
                       />
                     )}
                     <div>
-                      <p>
-                        <strong>Utdrag:</strong> {item.excerpt}
+                      <p className="text-color-muted margin-none">
+                        <strong className="text-color-white">Utdrag:</strong>{' '}
+                        {item.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="expanded-details">
-                    <strong>Detaljer:</strong>
+                  <div className="text-color-muted text-pre-wrap line-height-relaxed">
+                    <strong className="text-color-white">Detaljer:</strong>
                     <br />
                     {item.details}
                   </div>
                 </div>
               )}
 
-              <div className="card-actions-wrapper">
-                <div className="card-meta-row">
-                  <span>
-                    <DollarSign size={14} /> {item.price} kr
-                  </span>
-                  <span>
-                    <Users size={14} /> {item.spots} platser
-                  </span>
-                </div>
-
-                <div className="card-buttons">
+              <div className="card-actions-bottom">
+                <div className="layout-flex gap-small">
                   <button
-                    className="secondary-btn small"
+                    className="btn-secondary small layout-row-center gap-small"
                     onClick={(e) => startInlineEdit(e, item)}
                   >
-                    <Edit2 size={14} className="icon-spacer" /> Redigera
+                    <Edit2 size={14} />
                   </button>
                   <button
-                    className="secondary-btn small danger"
+                    className="btn-secondary small danger layout-row-center gap-small"
                     onClick={(e) => handleDelete(e, item.id)}
                   >
-                    <Trash2 size={14} className="icon-spacer" /> Ta bort
+                    <Trash2 size={14} />
                   </button>
+                </div>
+
+                <div className="flex-grow-1 text-color-muted layout-flex gap-regular font-small justify-content-end">
+                  <span className="layout-row-center gap-small">
+                    <DollarSign size={14} /> {item.price} kr
+                  </span>
+                  <span className="layout-row-center gap-small">
+                    <Users size={14} /> {item.spots} platser
+                  </span>
                 </div>
               </div>
             </div>
@@ -367,24 +375,23 @@ export default function TastingManager() {
         })}
 
         {items.length === 0 && (
-          <div className="empty-state">Inga provningar inlagda.</div>
+          <div className="text-align-center text-color-muted margin-top-large">
+            Inga provningar inlagda.
+          </div>
         )}
       </div>
 
       {/* Add Modal */}
       {isAddModalOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setIsAddModalOpen(false)}
-        >
+        <div className="modal-overlay" onClick={() => setIsAddModalOpen(false)}>
           <div
-            className="modal-content large"
+            className="manager-card modal-content large"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-header">
-              <h2>Ny Provning</h2>
+            <div className="layout-row-between margin-bottom-xl">
+              <h2 className="margin-none">Ny Provning</h2>
               <button
-                className="close-btn"
+                className="btn-icon"
                 onClick={() => setIsAddModalOpen(false)}
               >
                 <X size={24} />

@@ -78,8 +78,8 @@ export default function NewsManager() {
   // --- PREVIEW MODAL ---
   if (previewItem) {
     return (
-      <div className="manager-card relative">
-        <div className="admin-page-header flex-between">
+      <div className="manager-card position-relative">
+        <div className="admin-page-header layout-row-between">
           <h2>Förhandsgrandska</h2>
           <button className="btn-icon" onClick={() => setPreviewItem(null)}>
             <X size={24} />
@@ -96,7 +96,7 @@ export default function NewsManager() {
         />
         <button
           onClick={() => setPreviewItem(null)}
-          className="btn-primary mt-20"
+          className="btn-primary margin-top-large"
         >
           Stäng
         </button>
@@ -108,7 +108,7 @@ export default function NewsManager() {
   if (isEditing) {
     return (
       <div className="manager-card">
-        <div className="admin-page-header flex-between">
+        <div className="admin-page-header layout-row-between">
           <h2>{formData.id ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
           <button className="btn-icon" onClick={() => setIsEditing(false)}>
             <X size={24} />
@@ -154,7 +154,7 @@ export default function NewsManager() {
             />
           </div>
 
-          <div className="form-group mb-24">
+          <div className="form-group margin-bottom-xl">
             <label className="form-label">Innehåll</label>
             <div className="quill-wrapper">
               <ReactQuill
@@ -167,7 +167,7 @@ export default function NewsManager() {
             </div>
           </div>
 
-          <div className="form-actions flex gap-12">
+          <div className="form-actions layout-flex gap-regular">
             <button type="submit" className="btn-primary btn-flex">
               <Save size={18} /> Spara
             </button>
@@ -186,7 +186,7 @@ export default function NewsManager() {
 
   return (
     <div>
-      <div className="admin-page-header flex-between">
+      <div className="admin-page-header layout-row-between">
         <h1>Nyheter</h1>
         <button className="btn-primary btn-flex" onClick={handleAddNew}>
           <Plus size={18} /> Skapa Nyhet
@@ -201,7 +201,7 @@ export default function NewsManager() {
               <small className="news-meta">{item.date}</small>
               <p className="news-item-excerpt">{item.excerpt}</p>
             </div>
-            <div className="flex gap-8">
+            <div className="layout-flex gap-small">
               <button
                 onClick={() => setPreviewItem(item)}
                 className="btn-action"

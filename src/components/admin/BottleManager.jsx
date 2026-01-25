@@ -1,15 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getBottles, saveBottles } from '../../utils/dataProvider'
-import {
-  Plus,
-  Search,
-  Edit2,
-  Trash2,
-  X,
-  Tag,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, X, Tag } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
@@ -30,7 +21,7 @@ const INITIAL_FORM_STATE = {
 
 export default function BottleManager() {
   const [data, setData] = useState({ whiskey: [], rums: [] })
-  const [activeTab, setActiveTab] = useState('whiskey') // 'whiskey' | 'rums'
+  const [activeTab, setActiveTab] = useState('whiskey')
   const [searchTerm, setSearchTerm] = useState('')
 
   // UI State
@@ -151,10 +142,10 @@ export default function BottleManager() {
   }
 
   return (
-    <div className="manager-container">
-      <div className="manager-header">
+    <div className="admin-content-area max-width-container">
+      <div className="admin-page-header layout-row-between">
         <h1>Dryckeshanterare</h1>
-        <div className="tab-switcher">
+        <div className="tab-group">
           <button
             className={`tab-btn ${activeTab === 'whiskey' ? 'active' : ''}`}
             onClick={() => setActiveTab('whiskey')}
@@ -170,44 +161,46 @@ export default function BottleManager() {
         </div>
       </div>
 
-      <div className="toolbar">
-        <div className="search-bar">
-          <Search size={20} />
-          <input
-            type="text"
-            placeholder="Sök på namn, destilleri, taggar..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <button className="primary-btn" onClick={openAddModal}>
-          <Plus size={20} />
-          Lägg till Ny
+      <div className="search-bar-row">
+        <Search size={20} color="#666" />
+        <input
+          type="text"
+          className="search-input-field"
+          placeholder="Sök på namn, destilleri, taggar..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <button
+          className="btn-primary layout-row-center gap-small"
+          onClick={openAddModal}
+        >
+          <Plus size={18} />
+          Lägg till ny
         </button>
       </div>
 
-      <div className="items-grid">
+      <div className="manager-grid">
         {filteredItems.map((item) => {
           const isExpanded = expandedId === item.id
           return (
             <div
               key={item.id}
-              className={`admin-card clickable-card ${isExpanded ? 'active-card' : ''}`}
+              className={`manager-card cursor-pointer ${isExpanded ? 'card-active' : ''}`}
               onClick={() => toggleExpand(item.id)}
             >
-              <div className="card-header">
-                <h3>{item.namn}</h3>
-                <span className="price-badge">{item.pris} kr/cl</span>
+              <div className="layout-row-between margin-bottom-small">
+                <h3 className="margin-none font-title">{item.namn}</h3>
+                <span className="text-color-brand">{item.pris} kr/cl</span>
               </div>
 
-              <div className="card-meta">
+              <div className="text-color-muted font-small margin-bottom-small">
                 <span>{item.destilleri}</span>
-                {item.ålder && <span>• {item.ålder}</span>}
-                {item.procent && <span>• {item.procent}</span>}
+                {item.ålder && <span> • {item.ålder}</span>}
+                {item.procent && <span> • {item.procent}</span>}
               </div>
 
               {item.tags && item.tags.length > 0 && (
-                <div className="card-tags">
+                <div className="ticket-row-tags">
                   {item.tags.map((t) => (
                     <span key={t} className="tag-pill small">
                       {t}
@@ -216,88 +209,67 @@ export default function BottleManager() {
                 </div>
               )}
 
-              {/* Expanded Details (Preview) */}
               {isExpanded && (
-                <div
-                  className="card-expanded-content"
-                  style={{
-                    marginTop: 12,
-                    paddingTop: 12,
-                    borderTop: '1px solid #333',
-                    color: '#ccc',
-                    fontSize: '0.9rem',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1fr 1fr',
-                      gap: 8,
-                    }}
-                  >
-                    {item.fat && (
-                      <div>
-                        <strong>Fat:</strong> {item.fat}
-                      </div>
-                    )}
-                    {item.rökighet && (
-                      <div>
-                        <strong>Rökighet:</strong> {item.rökighet}
-                      </div>
-                    )}
-                    {item.region && (
-                      <div>
-                        <strong>Region:</strong> {item.region}
-                      </div>
-                    )}
-                    {item.land && (
-                      <div>
-                        <strong>Land:</strong> {item.land}
-                      </div>
-                    )}
-                    {item.stil && (
-                      <div>
-                        <strong>Stil:</strong> {item.stil}
-                      </div>
-                    )}
-                    {item.importör && (
-                      <div>
-                        <strong>Importör:</strong> {item.importör}
-                      </div>
-                    )}
-                    {item.buteljerare && (
-                      <div>
-                        <strong>Buteljerare:</strong> {item.buteljerare}
-                      </div>
-                    )}
-                  </div>
+                <div className="detail-grid-2">
+                  {item.fat && (
+                    <div>
+                      <strong className="text-color-brand">Fat:</strong>{' '}
+                      {item.fat}
+                    </div>
+                  )}
+                  {item.rökighet && (
+                    <div>
+                      <strong className="text-color-brand">Rökighet:</strong>{' '}
+                      {item.rökighet}
+                    </div>
+                  )}
+                  {item.region && (
+                    <div>
+                      <strong className="text-color-brand">Region:</strong>{' '}
+                      {item.region}
+                    </div>
+                  )}
+                  {item.land && (
+                    <div>
+                      <strong className="text-color-brand">Land:</strong>{' '}
+                      {item.land}
+                    </div>
+                  )}
+                  {item.stil && (
+                    <div>
+                      <strong className="text-color-brand">Stil:</strong>{' '}
+                      {item.stil}
+                    </div>
+                  )}
+                  {item.importör && (
+                    <div>
+                      <strong className="text-color-brand">Importör:</strong>{' '}
+                      {item.importör}
+                    </div>
+                  )}
+                  {item.buteljerare && (
+                    <div>
+                      <strong className="text-color-brand">Buteljerare:</strong>{' '}
+                      {item.buteljerare}
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Actions at bottom */}
-              <div
-                className="card-actions"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  marginTop: 16,
-                  paddingTop: isExpanded ? 12 : 0,
-                  borderTop: isExpanded ? '1px solid #333' : 'none',
-                }}
-              >
+              <div className="card-actions-bottom">
                 <button
-                  className="icon-btn"
+                  className="btn-icon"
                   onClick={(e) => openEditModal(e, item)}
                   title="Redigera"
                 >
-                  <Edit2 size={16} />
+                  <Edit2 size={18} />
                 </button>
                 <button
-                  className="icon-btn danger"
+                  className="btn-icon text-alert"
                   onClick={(e) => handleDelete(e, item.id)}
                   title="Ta bort"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={18} />
                 </button>
               </div>
             </div>
@@ -305,36 +277,37 @@ export default function BottleManager() {
         })}
 
         {filteredItems.length === 0 && (
-          <div className="empty-state">
+          <div className="text-align-center text-color-muted margin-top-large">
             <p>Inga flaskor hittades.</p>
           </div>
         )}
       </div>
 
       {isModalOpen && (
-        <div className="modal-backdrop" onClick={() => setIsModalOpen(false)}>
+        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
           <div
-            className="modal-content large"
+            className="manager-card modal-content large"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-header">
-              <h2>
+            <div className="layout-row-between margin-bottom-xl">
+              <h2 className="margin-none">
                 {editingId ? 'Redigera Flaska' : 'Lägg till Flaska'} (
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})
               </h2>
               <button
-                className="close-btn"
+                className="btn-icon"
                 onClick={() => setIsModalOpen(false)}
               >
                 <X size={24} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="modal-form grid-form">
-              <div className="form-group full-width">
-                <label>Namn *</label>
+            <form onSubmit={handleSubmit} className="grid-form-2">
+              <div className="form-group span-2">
+                <label className="form-label">Namn *</label>
                 <input
                   required
+                  className="form-control"
                   value={formData.namn}
                   onChange={(e) =>
                     setFormData({ ...formData, namn: e.target.value })
@@ -343,10 +316,11 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Pris (kr/cl) *</label>
+                <label className="form-label">Pris (kr/cl) *</label>
                 <input
                   type="number"
                   required
+                  className="form-control"
                   value={formData.pris}
                   onChange={(e) =>
                     setFormData({ ...formData, pris: e.target.value })
@@ -355,8 +329,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Destilleri</label>
+                <label className="form-label">Destilleri</label>
                 <input
+                  className="form-control"
                   value={formData.destilleri}
                   onChange={(e) =>
                     setFormData({ ...formData, destilleri: e.target.value })
@@ -365,8 +340,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Ålder</label>
+                <label className="form-label">Ålder</label>
                 <input
+                  className="form-control"
                   placeholder="t.ex. 12 år"
                   value={formData.ålder}
                   onChange={(e) =>
@@ -376,8 +352,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Procent (ABV)</label>
+                <label className="form-label">Procent (ABV)</label>
                 <input
+                  className="form-control"
                   placeholder="t.ex. 40 %vol"
                   value={formData.procent}
                   onChange={(e) =>
@@ -387,8 +364,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Fat (Cask)</label>
+                <label className="form-label">Fat (Cask)</label>
                 <input
+                  className="form-control"
                   value={formData.fat}
                   onChange={(e) =>
                     setFormData({ ...formData, fat: e.target.value })
@@ -397,8 +375,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Rökighet</label>
+                <label className="form-label">Rökighet</label>
                 <input
+                  className="form-control"
                   value={formData.rökighet}
                   onChange={(e) =>
                     setFormData({ ...formData, rökighet: e.target.value })
@@ -407,8 +386,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Region</label>
+                <label className="form-label">Region</label>
                 <input
+                  className="form-control"
                   value={formData.region}
                   onChange={(e) =>
                     setFormData({ ...formData, region: e.target.value })
@@ -417,8 +397,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Land</label>
+                <label className="form-label">Land</label>
                 <input
+                  className="form-control"
                   value={formData.land}
                   onChange={(e) =>
                     setFormData({ ...formData, land: e.target.value })
@@ -427,8 +408,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Stil</label>
+                <label className="form-label">Stil</label>
                 <input
+                  className="form-control"
                   value={formData.stil}
                   onChange={(e) =>
                     setFormData({ ...formData, stil: e.target.value })
@@ -437,8 +419,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Importör</label>
+                <label className="form-label">Importör</label>
                 <input
+                  className="form-control"
                   value={formData.importör}
                   onChange={(e) =>
                     setFormData({ ...formData, importör: e.target.value })
@@ -447,8 +430,9 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label>Buteljerare</label>
+                <label className="form-label">Buteljerare</label>
                 <input
+                  className="form-control"
                   value={formData.buteljerare}
                   onChange={(e) =>
                     setFormData({ ...formData, buteljerare: e.target.value })
@@ -456,24 +440,22 @@ export default function BottleManager() {
                 />
               </div>
 
-              {/* Tag System */}
-              <div className="form-group full-width">
-                <label className="flex-label">
+              <div className="form-group span-2">
+                <label className="form-label layout-row-center align-items-start gap-small justify-content-start">
                   <Tag size={16} /> Taggar (Tryck Enter för att lägga till)
                 </label>
-                <div className="tag-input-container">
-                  <div className="active-tags">
-                    {formData.tags?.map((tag) => (
-                      <span key={tag} className="tag-chip">
-                        {tag}
-                        <button type="button" onClick={() => removeTag(tag)}>
-                          <X size={12} />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
+                <div className="tag-input-wrapper">
+                  {formData.tags?.map((tag) => (
+                    <span key={tag} className="tag-chip">
+                      {tag}
+                      <button type="button" onClick={() => removeTag(tag)}>
+                        <X size={12} />
+                      </button>
+                    </span>
+                  ))}
                   <input
                     type="text"
+                    className="tag-input-field"
                     placeholder="Lägg till tagg..."
                     value={tagInput}
                     onChange={(e) => setTagInput(e.target.value)}
@@ -482,15 +464,15 @@ export default function BottleManager() {
                 </div>
               </div>
 
-              <div className="form-actions full-width">
+              <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
                 <button
                   type="button"
-                  className="secondary-btn"
+                  className="btn-secondary"
                   onClick={() => setIsModalOpen(false)}
                 >
                   Avbryt
                 </button>
-                <button type="submit" className="primary-btn">
+                <button type="submit" className="btn-primary">
                   Spara Flaska
                 </button>
               </div>
