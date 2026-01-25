@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { LayoutGrid, List } from 'lucide-react'
 import MobileNav from '../components/MobileNav'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
@@ -195,7 +194,6 @@ export default function App() {
   const { whiskey = [], rums = [] } = data || {}
   const [search, setSearch] = useState('')
   const [showFilter, setShowFilter] = useState(false)
-  const [viewMode, setViewMode] = useState('card') // 'card' | 'list'
   const [categoryFilter, setCategoryFilter] = useState('all') // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
 
@@ -331,23 +329,6 @@ export default function App() {
             </div>
 
             <div className="controls-right">
-              <div className="view-toggle">
-                <button
-                  className={`view-btn ${viewMode === 'card' ? 'active' : ''}`}
-                  onClick={() => setViewMode('card')}
-                  title="Kortvy"
-                >
-                  <LayoutGrid size={18} />
-                </button>
-                <button
-                  className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
-                  onClick={() => setViewMode('list')}
-                  title="Listvy"
-                >
-                  <List size={18} />
-                </button>
-              </div>
-
               <div className="search-wrap">
                 <input
                   type="text"
@@ -393,29 +374,95 @@ export default function App() {
             </div>
           </div>
 
-          <div className={`dryck-container-flex view-mode-${viewMode}`}>
-            {(categoryFilter === 'all' || categoryFilter === 'whiskey') && (
-              <div className="dryck-column">
-                <h2 className="dryck-cat-title">
-                  Whiskey ({filteredWhiskey.length})
-                </h2>
-                <ul className="dryck-list">
-                  {filteredWhiskey.map((item) => (
-                    <DrinkCard key={item.id} item={item} />
-                  ))}
-                </ul>
-              </div>
+          <div className="dryck-container-flex view-mode-list">
+            {categoryFilter === 'all' && (
+              <>
+                <div className="dryck-column">
+                  <h2 className="dryck-cat-title">
+                    Whiskey ({filteredWhiskey.length})
+                  </h2>
+                  <ul className="dryck-list">
+                    {filteredWhiskey.map((item) => (
+                      <DrinkCard key={item.id} item={item} />
+                    ))}
+                  </ul>
+                </div>
+                <div className="dryck-column">
+                  <h2 className="dryck-cat-title">
+                    Rom ({filteredRums.length})
+                  </h2>
+                  <ul className="dryck-list">
+                    {filteredRums.map((item) => (
+                      <DrinkCard key={item.id} item={item} />
+                    ))}
+                  </ul>
+                </div>
+              </>
             )}
 
-            {(categoryFilter === 'all' || categoryFilter === 'rom') && (
-              <div className="dryck-column">
-                <h2 className="dryck-cat-title">Rom ({filteredRums.length})</h2>
-                <ul className="dryck-list">
-                  {filteredRums.map((item) => (
-                    <DrinkCard key={item.id} item={item} />
-                  ))}
-                </ul>
-              </div>
+            {categoryFilter === 'whiskey' && (
+              <>
+                <div className="dryck-column">
+                  <h2 className="dryck-cat-title">
+                    Whiskey ({filteredWhiskey.length})
+                  </h2>
+                  <ul className="dryck-list">
+                    {filteredWhiskey
+                      .slice(0, Math.ceil(filteredWhiskey.length / 2))
+                      .map((item) => (
+                        <DrinkCard key={item.id} item={item} />
+                      ))}
+                  </ul>
+                </div>
+                <div className="dryck-column">
+                  {/* Keep spacing aligned with hidden header */}
+                  <h2
+                    className="dryck-cat-title"
+                    style={{ visibility: 'hidden' }}
+                  >
+                    Whiskey ({filteredWhiskey.length})
+                  </h2>
+                  <ul className="dryck-list">
+                    {filteredWhiskey
+                      .slice(Math.ceil(filteredWhiskey.length / 2))
+                      .map((item) => (
+                        <DrinkCard key={item.id} item={item} />
+                      ))}
+                  </ul>
+                </div>
+              </>
+            )}
+
+            {categoryFilter === 'rom' && (
+              <>
+                <div className="dryck-column">
+                  <h2 className="dryck-cat-title">
+                    Rom ({filteredRums.length})
+                  </h2>
+                  <ul className="dryck-list">
+                    {filteredRums
+                      .slice(0, Math.ceil(filteredRums.length / 2))
+                      .map((item) => (
+                        <DrinkCard key={item.id} item={item} />
+                      ))}
+                  </ul>
+                </div>
+                <div className="dryck-column">
+                  <h2
+                    className="dryck-cat-title"
+                    style={{ visibility: 'hidden' }}
+                  >
+                    Rom ({filteredRums.length})
+                  </h2>
+                  <ul className="dryck-list">
+                    {filteredRums
+                      .slice(Math.ceil(filteredRums.length / 2))
+                      .map((item) => (
+                        <DrinkCard key={item.id} item={item} />
+                      ))}
+                  </ul>
+                </div>
+              </>
             )}
           </div>
         </div>
