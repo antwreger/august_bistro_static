@@ -28,83 +28,65 @@ export default function HoursManager() {
         <h1>Öppettider</h1>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: 32,
-          alignItems: 'start',
-        }}
-      >
+      <div className="hours-grid">
         {/* Editor Form */}
-        <div className="admin-card" style={{ padding: 24 }}>
+        <div className="manager-card">
           <h2>Redigera Tider</h2>
-          <p style={{ color: '#aaa', marginBottom: 20 }}>
+          <p className="text-muted mb-20">
             Dessa rader visas i "Hitta Oss"-sektionen.
           </p>
 
           <form onSubmit={handleSave} className="grid-form">
-            <div className="form-group full-width">
-              <label>Rad 1</label>
+            <div className="form-group w-100">
+              <label className="form-label">Rad 1</label>
               <input
                 value={data.line1}
                 onChange={(e) => handleChange('line1', e.target.value)}
                 placeholder="Ex: Tisdag - Torsdag: 16:00 - 22:00"
+                className="form-control"
               />
             </div>
 
-            <div className="form-group full-width">
-              <label>Rad 2</label>
+            <div className="form-group w-100">
+              <label className="form-label">Rad 2</label>
               <input
                 value={data.line2}
                 onChange={(e) => handleChange('line2', e.target.value)}
                 placeholder="Ex: Fredag - Lördag: 16:00 - 23:00"
+                className="form-control"
               />
             </div>
 
-            <div className="form-group full-width">
-              <label>Rad 3</label>
+            <div className="form-group w-100">
+              <label className="form-label">Rad 3</label>
               <input
                 value={data.line3}
                 onChange={(e) => handleChange('line3', e.target.value)}
                 placeholder="Ex: Söndag - Måndag: Stängt"
+                className="form-control"
               />
             </div>
 
-            <div className="form-actions full-width" style={{ marginTop: 20 }}>
-              <button type="submit" className="primary-btn full-width">
+            <div className="form-actions w-100 mt-20">
+              <button
+                type="submit"
+                className="btn-primary w-100 btn-flex"
+                style={{ justifyContent: 'center' }}
+              >
                 <Save size={18} /> Spara Ändringar
               </button>
             </div>
 
-            {msg && (
-              <p
-                style={{
-                  color: '#d4af37',
-                  textAlign: 'center',
-                  marginTop: 12,
-                  fontWeight: 'bold',
-                }}
-              >
-                {msg}
-              </p>
-            )}
+            {msg && <p className="success-message">{msg}</p>}
           </form>
         </div>
 
         {/* Live Preview */}
-        <div
-          className="admin-card"
-          style={{
-            padding: 24,
-            textAlign: 'center',
-            border: '1px dashed #444',
-          }}
-        >
-          <h3 style={{ marginBottom: 20, color: '#aaa' }}>Förhandsvisning</h3>
-          <div style={{ background: '#111', padding: 20, borderRadius: 8 }}>
-            <h3 style={{ color: '#d4af37', marginBottom: 12 }}>Öppettider</h3>
-            <p style={{ color: '#fff', lineHeight: 1.8 }}>
+        <div className="manager-card preview-card">
+          <h3 className="preview-heading">Förhandsvisning</h3>
+          <div className="preview-box">
+            <h3 className="preview-box-title">Öppettider</h3>
+            <p className="preview-box-content">
               {data.line1 || 'Rad 1...'}
               <br />
               {data.line2 || 'Rad 2...'}

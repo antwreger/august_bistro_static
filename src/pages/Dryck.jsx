@@ -125,8 +125,9 @@ const getUniqueTags = (items) => {
     if (item.region) tags.add(item.region)
     if (item.land) tags.add(item.land)
     if (item.stil) tags.add(item.stil)
-    if (item.rökighet && item.rökighet !== 'ingen')
-      tags.add(`Rökighet: ${item.rökighet}`)
+    if (Array.isArray(item.tags)) {
+      item.tags.forEach((t) => tags.add(t))
+    }
   })
   return Array.from(tags).sort()
 }
@@ -155,11 +156,10 @@ export default function App() {
   const matchTags = (item) => {
     if (selectedTags.length === 0) return true
     return selectedTags.every((tag) => {
-      if (tag.startsWith('Rökighet: ')) {
-        const val = tag.split('Rökighet: ')[1]
-        return item.rökighet === val
-      }
-      return item.region === tag || item.land === tag || item.stil === tag
+      const explicitMatch = item.tags && item.tags.includes(tag)
+      const metaMatch =
+        item.region === tag || item.land === tag || item.stil === tag
+      return explicitMatch || metaMatch
     })
   }
 
@@ -167,8 +167,15 @@ export default function App() {
     const q = search.trim().toLowerCase()
     return whiskey.filter((w) => {
       const searchStr = getItemSearchString(w)
+      const searchStrNoSpace = searchStr.replace(/\s+/g, '')
       const matchesSearch =
-        !q || q.split(/\s+/).every((term) => searchStr.includes(term))
+        !q ||
+        q
+          .split(/\s+/)
+          .every(
+            (term) =>
+              searchStr.includes(term) || searchStrNoSpace.includes(term)
+          )
       const matchesTags = matchTags(w)
       return matchesSearch && matchesTags
     })
@@ -178,8 +185,15 @@ export default function App() {
     const q = search.trim().toLowerCase()
     return rums.filter((r) => {
       const searchStr = getItemSearchString(r)
+      const searchStrNoSpace = searchStr.replace(/\s+/g, '')
       const matchesSearch =
-        !q || q.split(/\s+/).every((term) => searchStr.includes(term))
+        !q ||
+        q
+          .split(/\s+/)
+          .every(
+            (term) =>
+              searchStr.includes(term) || searchStrNoSpace.includes(term)
+          )
       const matchesTags = matchTags(r)
       return matchesSearch && matchesTags
     })

@@ -71,12 +71,28 @@
 }
 
 /* Modal action row */
-.booking-modal .booking-actions {
+.booking-modal-actions {
   margin-top: 12px;
   display: flex;
   gap: 8px;
   justify-content: flex-start;
   align-items: center;
+}
+
+.booking-prefill-box {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 6px;
+}
+
+.booking-msg-success {
+  margin-top: 12px;
+  color: #90ee90;
+}
+
+.booking-msg-error {
+  margin-top: 12px;
+  color: #fa8072;
 }
 
 /* Mobile tweaks */

@@ -54,65 +54,34 @@ function Login() {
   return (
     <div className="admin-login-wrapper">
       <div className="login-box">
-        <h2>
-          <Lock size={24} style={{ display: 'inline', marginBottom: -4 }} />{' '}
-          Admin Login
+        <h2 className="flex-center gap-8">
+          <Lock size={24} /> ADMIN LOGIN
         </h2>
         <form onSubmit={submit} className="login-form">
           <div className="form-group">
-            <label style={{ color: '#aaa' }}>Användarnamn</label>
+            <label className="text-muted">Användarnamn</label>
             <input
               value={user}
               onChange={(e) => setUser(e.target.value)}
-              style={{
-                width: '100%',
-                padding: 12,
-                marginTop: 8,
-                borderRadius: 4,
-                border: '1px solid #444',
-                background: '#111',
-                color: 'white',
-              }}
+              className="form-control"
             />
           </div>
-          <div className="form-group" style={{ marginTop: 20 }}>
-            <label style={{ color: '#aaa' }}>Lösenord</label>
+          <div className="form-group mt-20">
+            <label className="text-muted">Lösenord</label>
             <input
               type="password"
               value={pass}
               onChange={(e) => setPass(e.target.value)}
-              style={{
-                width: '100%',
-                padding: 12,
-                marginTop: 8,
-                borderRadius: 4,
-                border: '1px solid #444',
-                background: '#111',
-                color: 'white',
-              }}
+              className="form-control"
             />
           </div>
 
           {error && (
-            <div style={{ color: 'red', marginTop: 15, textAlign: 'center' }}>
-              {error}
-            </div>
+            <div className="text-danger mt-20 text-center">{error}</div>
           )}
 
-          <div style={{ marginTop: 30 }}>
-            <button
-              type="submit"
-              style={{
-                width: '100%',
-                padding: 14,
-                background: '#d4af37',
-                color: '#000',
-                fontWeight: 'bold',
-                border: 'none',
-                borderRadius: 4,
-                cursor: 'pointer',
-              }}
-            >
+          <div className="mt-20">
+            <button type="submit" className="btn-gold">
               Logga in
             </button>
           </div>
@@ -134,14 +103,7 @@ function DashboardLayout() {
     <div className="admin-layout">
       <aside className="admin-sidebar">
         <div className="sidebar-header">
-          <div
-            style={{
-              width: 24,
-              height: 24,
-              background: '#d4af37',
-              borderRadius: 4,
-            }}
-          ></div>
+          <div className="logo-square"></div>
           August Bistro
         </div>
         <nav className="sidebar-nav">

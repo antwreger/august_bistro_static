@@ -1,0 +1,13 @@
+.btn-add-item {
+  margin-top: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 2px dashed #0d0d0d;
+  background: #ca9e72;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
