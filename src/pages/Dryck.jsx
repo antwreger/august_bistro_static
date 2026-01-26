@@ -300,7 +300,7 @@ export default function App() {
           <div className="dryck-top-bar">
             <div className="controls-left">
               <button
-                className="filter-btn"
+                className={`filter-btn ${showFilter ? 'active' : ''}`}
                 onClick={() => setShowFilter(!showFilter)}
               >
                 Filter {selectedTags.length > 0 && `(${selectedTags.length})`}

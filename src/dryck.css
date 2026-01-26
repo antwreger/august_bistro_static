@@ -49,7 +49,8 @@
   font-size: 0.95rem;
   transition: all 0.3s ease;
 }
-.filter-btn:hover {
+.filter-btn:hover,
+.filter-btn.active {
   background-color: #000;
   color: #ca9e72;
   border-color: #ca9e72;
@@ -90,6 +91,33 @@
   margin-top: 10px;
   font-style: italic;
   font-family: 'Playfair Display', serif;
+}
+
+.clear-filter-btn {
+  background-color: transparent;
+  color: #888;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.3s ease;
+  margin-top: 10px;
+}
+
+.clear-filter-btn:hover:not(:disabled) {
+  background-color: #ca9e72;
+  color: #000;
+  border-color: #ca9e72;
+}
+
+.clear-filter-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: #222;
+  color: #444;
 }
 
 .tags-wrapper {
