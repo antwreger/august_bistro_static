@@ -165,6 +165,7 @@ nav ul {
   margin: 0;
   padding: 0;
   gap: 1.5rem;
+  align-items: center;
 }
 
 nav a {
@@ -783,4 +784,19 @@ section {
 .table-row.open {
   margin-block: 1rem;
   transition: margin-block 160ms ease;
+}
+
+.nav-link-btn {
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 10px 15px;
+  text-decoration: none;
+  color: white;
+  transition: opacity 0.3s ease;
+}
+
+.nav-link-btn:hover {
+  opacity: 0.7;
 }

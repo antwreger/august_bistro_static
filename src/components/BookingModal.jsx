@@ -49,12 +49,6 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
       <div className="booking-modal">
         <div className="booking-modal-header">
           <h3 className="booking-modal-title">Bokningsformulär</h3>
-          <button
-            onClick={() => onClose && onClose()}
-            className="btn booking-modal-close"
-          >
-            Stäng
-          </button>
         </div>
 
         <form

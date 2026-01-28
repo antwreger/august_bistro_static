@@ -2,9 +2,7 @@ import MobileNav from './components/MobileNav'
 import Menu from './components/Menu'
 import Header from './components/Header'
 import Hero from './components/Hero'
-import BookingHero from './components/BookingHero'
 import SpritSektion from './components/SpritSektion'
-import BookingSektion from './components/BookingSektion'
 import OmAugustBistro from './components/OmAugustBistro'
 import Footer from './components/Footer'
 import useFadeOnScroll from './hooks/useFadeOnScroll'
@@ -29,9 +27,6 @@ export default function App() {
       <OmAugustBistro />
 
       <SpritSektion />
-      <BookingSektion />
-
-      <BookingHero />
 
       <Footer />
     </div>

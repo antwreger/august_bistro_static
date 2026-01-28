@@ -202,6 +202,12 @@ export default function App() {
   const [showFilter, setShowFilter] = useState(false)
   const [categoryFilter, setCategoryFilter] = useState('all') // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
+  
+  // Collapsible state for <800px view
+  const [whiskeyOpen, setWhiskeyOpen] = useState(true)
+  const [rumOpen, setRumOpen] = useState(true)
+
+  const isMobile = window.innerWidth <= 800; // Initial check, dynamic toggle handled by CSS+User Interaction mainly
 
   const allTags = useMemo(() => {
     const allItems = [...(whiskey || []), ...(rums || [])]
@@ -298,6 +304,7 @@ export default function App() {
         <div className="dryck-content-container">
           {/* Top Bar inside content logic */}
           <div className="dryck-top-bar">
+            {/* ... controls ... */}
             <div className="controls-left">
               <button
                 className={`filter-btn ${showFilter ? 'active' : ''}`}
@@ -348,7 +355,7 @@ export default function App() {
           </div>
 
           <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>
-            <div className="filter-scroll-hint">
+             <div className="filter-scroll-hint">
               Scrolla för fler alternativ
             </div>
             {Object.entries(allTags).map(([category, tags]) => {
@@ -372,7 +379,7 @@ export default function App() {
                 </div>
               )
             })}
-            <div className="filter-actions-row">
+             <div className="filter-actions-row">
               <button
                 className="clear-filter-btn"
                 onClick={() => setSelectedTags([])}
@@ -387,24 +394,34 @@ export default function App() {
             {categoryFilter === 'all' && (
               <>
                 <div className="dryck-column">
-                  <h2 className="dryck-cat-title">
+                  <h2 
+                    className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`} 
+                    onClick={() => setWhiskeyOpen(!whiskeyOpen)}
+                  >
                     Whiskey ({filteredWhiskey.length})
                   </h2>
-                  <ul className="dryck-list">
-                    {filteredWhiskey.map((item) => (
-                      <DrinkCard key={item.id} item={item} />
-                    ))}
-                  </ul>
+                  <div className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}>
+                    <ul className="dryck-list">
+                      {filteredWhiskey.map((item) => (
+                        <DrinkCard key={item.id} item={item} />
+                      ))}
+                    </ul>
+                  </div>
                 </div>
                 <div className="dryck-column">
-                  <h2 className="dryck-cat-title">
+                  <h2 
+                    className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`} 
+                    onClick={() => setRumOpen(!rumOpen)}
+                  >
                     Rom ({filteredRums.length})
                   </h2>
-                  <ul className="dryck-list">
-                    {filteredRums.map((item) => (
-                      <DrinkCard key={item.id} item={item} />
-                    ))}
-                  </ul>
+                  <div className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}>
+                    <ul className="dryck-list">
+                      {filteredRums.map((item) => (
+                        <DrinkCard key={item.id} item={item} />
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </>
             )}

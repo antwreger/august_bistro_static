@@ -9,7 +9,6 @@ export default function useScrollToMiddle() {
       '#meny': { behavior: 'smooth', block: 'start', offset: 80 },
       '#about': { behavior: 'smooth', block: 'start', offset: 80 },
       '#findus': { behavior: 'smooth', block: 'start', offset: 80 },
-      '#booking-form': { behavior: 'smooth', block: 'start', offset: 80 },
     }
 
     function scrollToId(id) {

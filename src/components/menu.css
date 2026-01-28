@@ -104,3 +104,25 @@
   margin-top: 0.25rem;
   text-align: center;
 }
+
+@media (max-width: 600px) {
+  .menu-content {
+    padding-top: 2rem;
+    padding-inline: 1rem;
+  }
+  #dynamic-menu .dyn-item__row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: center;
+  }
+  #dynamic-menu .dyn-item__title {
+    font-size: 1.1rem;
+    text-align: center;
+  }
+  #dynamic-menu .dyn-item__price {
+    font-size: 1rem;
+    color: var(--CTA_Color);
+    text-align: center;
+  }
+}

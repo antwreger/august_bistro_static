@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom'
 import Logo from './Logo.jsx'
+import { useBooking } from '../context/BookingContext'
+
 function Header() {
+  const { openModal } = useBooking()
+
   return (
     <header>
       <Logo />
@@ -19,7 +23,9 @@ function Header() {
             <Link to="/dryckesprovningar">Dryckesprovning</Link>
           </li>
           <li>
-            <a href="#/#booking-form">Boka en upplevelse</a>
+            <button className="nav-link-btn" onClick={() => openModal()}>
+              Boka en upplevelse
+            </button>
           </li>
           <li>
             <Link to="/aktuellt">Aktuellt</Link>

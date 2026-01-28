@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { getMenu } from '../utils/dataProvider'
+import { useBooking } from '../context/BookingContext'
 import './menu.css'
 
 export default function Menu() {
+  const { openModal } = useBooking()
   const [sections] = useState(() => getMenu())
 
   return (
@@ -46,9 +48,9 @@ export default function Menu() {
             ))}
         </div>
 
-        <a href="#booking-form" className="btn CTA_btn">
+        <button onClick={openModal} className="btn CTA_btn">
           Boka ett bord
-        </a>
+        </button>
       </div>
     </section>
   )

@@ -8,9 +8,10 @@ export default function MobileNav() {
     overlay.className = 'nav-overlay'
     overlay.id = 'nav-overlay'
     overlay.hidden = true
-    document.body.appendChild(overlay)
 
     if (!burger || !nav) return
+
+    document.body.appendChild(overlay)
 
     function setOpen(isOpen) {
       nav.classList.toggle('open', isOpen)

@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { getTastings, getNews } from '../utils/dataProvider'
-import BookingModal from '../components/BookingModal'
+import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
 import '../index.css'
 import '../blob.css'
@@ -9,6 +9,7 @@ import '../blob.css'
 export default function Blob({ type }) {
   const { id } = useParams()
   const nid = Number(id)
+  const { openModal } = useBooking()
 
   const data = type === 'news' ? getNews() : getTastings()
   const item = data.find((n) => n.id === nid)
@@ -68,7 +69,13 @@ export default function Blob({ type }) {
         </div>
 
         <div className="blob-actions">
-          {type === 'tasting' && <TastingBooking item={item} />}
+          {type === 'tasting' ? (
+            <TastingBooking item={item} />
+          ) : (
+            <button className="btn" onClick={() => openModal()}>
+              Boka bord
+            </button>
+          )}
           <Link
             to={type === 'news' ? '/aktuellt' : '/dryckesprovningar'}
             className="btn"
@@ -81,15 +88,7 @@ export default function Blob({ type }) {
   )
 
   function TastingBooking({ item }) {
-    const [open, setOpen] = useState(false)
-
-    function openBooking() {
-      setOpen(true)
-    }
-
-    function closeBooking() {
-      setOpen(false)
-    }
+    const { openModal } = useBooking()
 
     const prefill = {
       booking_type: /rom/i.test(item.title) ? 'sprit-rom' : 'sprit-whiskey',
@@ -99,12 +98,9 @@ export default function Blob({ type }) {
     }
 
     return (
-      <>
-        <button className="btn CTA_btn" onClick={openBooking}>
-          Boka plats
-        </button>
-        <BookingModal open={open} onClose={closeBooking} prefill={prefill} />
-      </>
+      <button className="btn CTA_btn" onClick={() => openModal(prefill)}>
+        Boka plats
+      </button>
     )
   }
 }
