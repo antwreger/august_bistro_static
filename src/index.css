@@ -339,9 +339,15 @@ section {
 }
 
 .hero-logo {
+  width: 100%;
   max-width: 350px;
   height: auto;
   margin: 0 auto 20px auto;
+  display: block;
+}
+.hero-logo img {
+  width: 100%;
+  height: auto;
   display: block;
 }
 
@@ -372,6 +378,7 @@ section {
   padding: 4rem 0;
   gap: 1rem;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 /* ===== ABOUT SECTION ===== */
@@ -795,6 +802,11 @@ footer p {
     padding: 20px;
   }
 
+  .about-content,
+  .sprit-content {
+    padding: 0 20px;
+  }
+
   /* Sections spacing under fixed header */
   .about-content h2 {
     color: var(--CTA_Color);
@@ -843,6 +855,15 @@ section {
 
   .sprit-content {
     padding: 2rem;
+  }
+  .btn_row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 2.5rem 0;
+  }
+  .btn_row .btn {
+    width: 100%;
+    text-align: center;
   }
   .btn .sprit-content h2 {
     color: var(--CTA_Color);

@@ -28,7 +28,12 @@ import HoursManager from '../components/admin/HoursManager'
 import '../admin.css'
 
 function Protected({ children }) {
-  const isAdmin = localStorage.getItem('isAdmin') === '1'
+  // Legacy cleanup: ensure we don't accidentally use old localStorage
+  if (localStorage.getItem('isAdmin')) {
+    localStorage.removeItem('isAdmin')
+  }
+
+  const isAdmin = sessionStorage.getItem('isAdmin') === '1'
   return isAdmin ? children : <Navigate to="/ab-admin-portal/login" replace />
 }
 
@@ -44,7 +49,9 @@ function Login() {
   function submit(e) {
     e.preventDefault()
     if (user === ADMIN_USER && pass === ADMIN_PASS) {
-      localStorage.setItem('isAdmin', '1')
+      // Ensure local storage is clean
+      localStorage.removeItem('isAdmin')
+      sessionStorage.setItem('isAdmin', '1')
       navigate('/ab-admin-portal', { replace: true })
     } else {
       setError('Fel användarnamn eller lösenord')
@@ -95,7 +102,7 @@ function DashboardLayout() {
   const navigate = useNavigate()
 
   function logout() {
-    localStorage.removeItem('isAdmin')
+    sessionStorage.removeItem('isAdmin')
     navigate('/ab-admin-portal/login', { replace: true })
   }
 

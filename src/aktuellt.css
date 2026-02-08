@@ -19,7 +19,7 @@
 .news-section {
   padding: 60px 20px;
   margin: 0;
-  height: 100vh;
+  min-height: 100vh;
 }
 
 .news-header-content {
@@ -121,5 +121,19 @@ a {
 @media (max-width: 560px) {
   .news-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .news-grid-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
   }
 }

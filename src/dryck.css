@@ -497,6 +497,20 @@
     align-items: flex-start;
     gap: 12px;
   }
+  .search-wrap {
+    width: 100%;
+  }
+  .dryck-item-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .dryck-info-left {
+    padding-right: 0;
+  }
+  .dryck-details-grid {
+    grid-template-columns: 1fr;
+  }
   .view-mode-list .dryck-info-left {
     flex-direction: column;
     align-items: flex-start;

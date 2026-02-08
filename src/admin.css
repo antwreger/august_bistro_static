@@ -1093,3 +1093,151 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   border-top: 1px solid #333;
   margin-left: 0;
 }
+
+/* --- Responsive Admin Layout --- */
+@media (max-width: 900px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    width: 100%;
+  }
+
+  .sidebar-header {
+    padding: 16px;
+  }
+
+  .sidebar-nav {
+    padding: 12px 0;
+  }
+
+  .nav-item {
+    padding: 10px 16px;
+  }
+
+  .admin-content-area {
+    padding: 20px;
+    max-width: 100%;
+  }
+
+  .layout-row-between {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .search-bar-row {
+    flex-wrap: wrap;
+  }
+
+  .search-bar-row .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .tab-group {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .section-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .new-section-container {
+    flex-wrap: wrap;
+  }
+
+  .menu-item-row {
+    flex-wrap: wrap;
+  }
+
+  .card-actions-bottom {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .preview-footer {
+    flex-wrap: wrap;
+  }
+
+  .modal-content {
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+  }
+
+  .modal-content.large {
+    width: 100%;
+  }
+
+  .hours-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-content-area {
+    padding: 16px;
+  }
+
+  .manager-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .layout-row-between {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .section-header,
+  .new-section-container,
+  .menu-item-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .manager-grid.list-view .manager-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .manager-grid.list-view .manager-card .layout-row-between {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .manager-grid.list-view .manager-card h3 {
+    width: auto;
+  }
+
+  .manager-grid.list-view .text-color-muted,
+  .manager-grid.list-view .ticket-row-tags {
+    margin-left: 0;
+  }
+
+  .manager-grid.list-view .card-actions-bottom {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .detail-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .grid-form-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .span-2 {
+    grid-column: auto;
+  }
+
+  .extras {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
