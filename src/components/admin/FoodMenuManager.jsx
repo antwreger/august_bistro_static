@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { getMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
-  Edit,
+  Edit2,
   PlusCircle,
   ChevronUp,
   ChevronDown,
@@ -167,23 +167,6 @@ export default function FoodMenuManager() {
           <div className="padding-large">
             {section.items.map((item, itemIdx) => (
               <div key={itemIdx} className="menu-item-row">
-                <div className="layout-flex gap-small margin-top-tiny">
-                  <button
-                    onClick={() => openEditItem(secIdx, itemIdx, item)}
-                    className="btn-icon"
-                    title="Redigera"
-                  >
-                    <Edit size={16} />
-                  </button>
-                  <button
-                    onClick={() => deleteItem(secIdx, itemIdx)}
-                    className="btn-icon text-alert"
-                    title="Ta bort"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-
                 <div className="flex-grow-1">
                   <div className="menu-item-name">
                     <span className="text-color-white">{item.name}</span>{' '}
@@ -202,6 +185,23 @@ export default function FoodMenuManager() {
                         + {add}
                       </div>
                     ))}
+                </div>
+
+                <div className="layout-flex gap-small margin-top-tiny">
+                  <button
+                    onClick={() => openEditItem(secIdx, itemIdx, item)}
+                    className="btn-icon"
+                    title="Redigera"
+                  >
+                    <Edit2 size={18} />
+                  </button>
+                  <button
+                    onClick={() => deleteItem(secIdx, itemIdx)}
+                    className="btn-icon text-alert"
+                    title="Ta bort"
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </div>
               </div>
             ))}

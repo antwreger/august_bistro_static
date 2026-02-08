@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 import { getNews, saveNews } from '../../utils/dataProvider'
-import { Trash2, Edit, Plus, Save, X, Eye } from 'lucide-react'
+import { Trash2, Edit2, Plus, Save, X, Eye } from 'lucide-react'
 
 // Quill modules for image handling
 const modules = {
@@ -94,12 +94,11 @@ export default function NewsManager() {
           className="ql-editor"
           dangerouslySetInnerHTML={{ __html: previewItem.content }}
         />
-        <button
-          onClick={() => setPreviewItem(null)}
-          className="btn-primary margin-top-large"
-        >
-          Stäng
-        </button>
+        <div className="margin-top-large">
+          <button onClick={() => setPreviewItem(null)} className="btn-primary">
+            Stäng
+          </button>
+        </div>
       </div>
     )
   }
@@ -208,24 +207,24 @@ export default function NewsManager() {
             <div className="card-actions-bottom">
               <button
                 onClick={() => setPreviewItem(item)}
-                className="btn-action"
+                className="btn-icon"
                 title="Förhandsgranska"
               >
-                <Eye size={18} color="#ca9e72" />
+                <Eye size={18} />
               </button>
               <button
                 onClick={() => handleEdit(item)}
-                className="btn-action"
+                className="btn-icon"
                 title="Redigera"
               >
-                <Edit size={18} color="#ca9e72" />
+                <Edit2 size={18} />
               </button>
               <button
                 onClick={() => handleDelete(item.id)}
-                className="btn-action delete"
+                className="btn-icon text-alert"
                 title="Ta bort"
               >
-                <Trash2 size={18} color="#d32f2f" />
+                <Trash2 size={18} />
               </button>
             </div>
           </div>

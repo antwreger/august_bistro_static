@@ -4,14 +4,18 @@ export default function MobileNav() {
   useEffect(() => {
     const burger = document.getElementById('hamburger')
     const nav = document.getElementById('primary-nav')
-    const overlay = document.createElement('div')
+    const existingOverlay = document.getElementById('nav-overlay')
+    const overlay = existingOverlay || document.createElement('div')
+    const ownsOverlay = !existingOverlay
     overlay.className = 'nav-overlay'
     overlay.id = 'nav-overlay'
     overlay.hidden = true
 
     if (!burger || !nav) return
 
-    document.body.appendChild(overlay)
+    if (ownsOverlay) {
+      document.body.appendChild(overlay)
+    }
 
     function setOpen(isOpen) {
       nav.classList.toggle('open', isOpen)
@@ -48,7 +52,7 @@ export default function MobileNav() {
       overlay.removeEventListener('click', onOverlay)
       document.removeEventListener('keydown', onKey)
       nav.removeEventListener('click', onNavClick)
-      overlay.remove()
+      if (ownsOverlay) overlay.remove()
     }
   }, [])
 

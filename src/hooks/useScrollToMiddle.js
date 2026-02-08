@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 
+let scrollToMiddleSubscribers = 0
+let scrollToMiddleOnClick = null
+let scrollToMiddleOnHashChange = null
+
 export default function useScrollToMiddle() {
   useEffect(() => {
-    const links = Array.from(document.querySelectorAll('a[href^="#"]'))
-    if (!links.length) return
-
     const customScrollRules = {
       '#meny': { behavior: 'smooth', block: 'start', offset: 80 },
       '#about': { behavior: 'smooth', block: 'start', offset: 80 },
@@ -49,71 +50,82 @@ export default function useScrollToMiddle() {
       return href // "#meny"
     }
 
-    // We use event delegation on the document to avoid attaching
-    // listeners to individual links (which can cause leaks if nodes are replaced).
-    function onClick(event) {
-      // Find the closest anchor tag
-      const link = event.target.closest('a[href^="#"]')
-      if (!link) return
+    if (!scrollToMiddleOnClick) {
+      // We use event delegation on the document to avoid attaching
+      // listeners to individual links (which can cause leaks if nodes are replaced).
+      scrollToMiddleOnClick = (event) => {
+        // Find the closest anchor tag
+        const link = event.target.closest('a[href^="#"]')
+        if (!link) return
 
-      const href = link.getAttribute('href')
-      const targetId = parseHrefToAnchorId(href)
+        const href = link.getAttribute('href')
+        const targetId = parseHrefToAnchorId(href)
 
-      // Not an in-page anchor we manage => do nothing
-      if (!targetId) return
+        // Not an in-page anchor we manage => do nothing
+        if (!targetId) return
 
-      // If it's "#/#meny", we handle cross-route logic
-      if (href && href.startsWith('#/#')) {
-        event.preventDefault()
+        // If it's "#/#meny", we handle cross-route logic
+        if (href && href.startsWith('#/#')) {
+          event.preventDefault()
 
-        const currentHash = window.location.hash
-        // If we are already on the home root (e.g. "#/" or "#/#something")
-        // we can scroll immediately.
-        const isHomeRoute =
-          currentHash === '#/' ||
-          currentHash === '' ||
-          currentHash.startsWith('#/#')
+          const currentHash = window.location.hash
+          // If we are already on the home root (e.g. "#/" or "#/#something")
+          // we can scroll immediately.
+          const isHomeRoute =
+            currentHash === '#/' ||
+            currentHash === '' ||
+            currentHash.startsWith('#/#')
 
-        if (isHomeRoute) {
-          scrollToId(targetId)
-          // Update URL only if it changed, to avoid pushing duplicates or no-op
-          if (currentHash !== href) {
-            window.history.pushState(null, '', href)
+          if (isHomeRoute) {
+            scrollToId(targetId)
+            // Update URL only if it changed, to avoid pushing duplicates or no-op
+            if (currentHash !== href) {
+              window.history.pushState(null, '', href)
+            }
+          } else {
+            // We are on another route (e.g. #/dryckesprovningar), so navigate to home
+            // The onHashChange listener will pick this up after the router switches page
+            window.location.hash = href
           }
-        } else {
-          // We are on another route (e.g. #/dryckesprovningar), so navigate to home
-          // The onHashChange listener will pick this up after the router switches page
-          window.location.hash = href
+          return
         }
-        return
-      }
 
-      // Same-page anchor (traditional #id): smooth scroll now
-      event.preventDefault()
-      if (scrollToId(targetId)) {
-        window.history.pushState(null, '', targetId)
+        // Same-page anchor (traditional #id): smooth scroll now
+        event.preventDefault()
+        if (scrollToId(targetId)) {
+          window.history.pushState(null, '', targetId)
+        }
       }
     }
 
-    function onHashChange() {
-      const hash = window.location.hash
-      const id = parseHrefToAnchorId(hash)
-      if (!id) return
+    if (!scrollToMiddleOnHashChange) {
+      scrollToMiddleOnHashChange = () => {
+        const hash = window.location.hash
+        const id = parseHrefToAnchorId(hash)
+        if (!id) return
 
-      setTimeout(() => {
-        scrollToId(id)
-      }, 0)
+        setTimeout(() => {
+          scrollToId(id)
+        }, 0)
+      }
     }
 
-    document.addEventListener('click', onClick)
-    window.addEventListener('hashchange', onHashChange)
+    if (scrollToMiddleSubscribers === 0) {
+      document.addEventListener('click', scrollToMiddleOnClick)
+      window.addEventListener('hashchange', scrollToMiddleOnHashChange)
+    }
+
+    scrollToMiddleSubscribers += 1
 
     // Run once on load
-    onHashChange()
+    scrollToMiddleOnHashChange()
 
     return () => {
-      document.removeEventListener('click', onClick)
-      window.removeEventListener('hashchange', onHashChange)
+      scrollToMiddleSubscribers = Math.max(0, scrollToMiddleSubscribers - 1)
+      if (scrollToMiddleSubscribers === 0) {
+        document.removeEventListener('click', scrollToMiddleOnClick)
+        window.removeEventListener('hashchange', scrollToMiddleOnHashChange)
+      }
     }
   }, [])
 }

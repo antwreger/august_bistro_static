@@ -116,7 +116,7 @@
 
 .card-buttons {
   display: flex;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* Form Styles */
@@ -179,17 +179,18 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  background-color: #222;
-  border: 1px dashed #555;
-  border-radius: 4px;
-  color: #aaa;
+  background-color: #000;
+  border: 1px dashed var(--CTA_Color);
+  border-radius: var(--CTA_Border-Radius);
+  color: var(--CTA_Color);
   transition: all 0.2s;
 }
 
 .upload-btn:hover {
-  border-color: #ca9e72;
-  color: #ca9e72;
-  background-color: #2a2a2a;
+  border-color: var(--CTA_Color);
+  color: #000;
+  background-color: var(--CTA_Color);
+  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
 }
 
 /* Buttons */
@@ -198,32 +199,36 @@
   display: inline-flex;
   align-items: center;
   padding: 8px 16px;
-  border-radius: 4px;
+  border-radius: var(--CTA_Border-Radius);
   font-weight: 500;
   cursor: pointer;
-  border: none;
+  border: 1px solid var(--CTA_Color);
   font-size: 0.95rem;
   transition: opacity 0.2s;
 }
 
 .primary-btn {
-  background-color: #ca9e72;
-  color: #000;
+  background-color: #000;
+  color: var(--CTA_Color);
 }
 
 .primary-btn:hover {
-  opacity: 0.9;
+  background: var(--CTA_Color);
+  color: #000;
+  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
 }
 
 .secondary-btn {
-  background-color: transparent;
-  border: 1px solid #444;
-  color: #ccc;
+  background-color: #000;
+  border: 1px solid var(--CTA_Color);
+  color: var(--CTA_Color);
 }
 
 .secondary-btn:hover {
-  border-color: #888;
-  color: #fff;
+  background: var(--CTA_Color);
+  color: #000;
+  border-color: var(--CTA_Color);
+  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
 }
 
 .secondary-btn.small {
@@ -231,9 +236,16 @@
   font-size: 0.85rem;
 }
 
+.secondary-btn.danger {
+  border-color: #5f2a2a;
+  background: #2a1515;
+  color: #d32f2f;
+}
 .secondary-btn.danger:hover {
   border-color: #ff4444;
   color: #ff4444;
+  background: #2a1515;
+  box-shadow: none;
 }
 
 .icon-spacer {

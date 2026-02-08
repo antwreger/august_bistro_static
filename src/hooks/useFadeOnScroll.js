@@ -1,39 +1,67 @@
 import { useEffect } from 'react'
 
+let fadeOnScrollSubscribers = 0
+let fadeOnScrollElements = []
+let fadeOnScrollTicking = false
+let fadeOnScrollOnScroll = null
+let fadeOnScrollOnResize = null
+let fadeOnScrollUpdate = null
+
 export default function useFadeOnScroll(className = 'fade-on-scroll') {
   useEffect(() => {
-    const els = Array.from(document.querySelectorAll(`.${className}`));
-    if (!els.length) return;
+    fadeOnScrollElements = Array.from(
+      document.querySelectorAll(`.${className}`)
+    )
 
-    let ticking = false;
-    const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+    const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 
-    function update() {
-      const winH = window.innerHeight;
-      const center = winH / 2;
-      const fadeDist = winH / 2;
-      for (const el of els) {
-        const rect = el.getBoundingClientRect();
-        const distFromCenter = Math.abs(rect.top + rect.height / 2 - center);
-        const t = clamp(distFromCenter / fadeDist, 0, 1);
-        el.style.opacity = (1 - t).toFixed(3);
+    if (!fadeOnScrollUpdate) {
+      fadeOnScrollUpdate = () => {
+        const winH = window.innerHeight
+        const center = winH / 2
+        const fadeDist = winH / 2
+        for (const el of fadeOnScrollElements) {
+          const rect = el.getBoundingClientRect()
+          const distFromCenter = Math.abs(rect.top + rect.height / 2 - center)
+          const t = clamp(distFromCenter / fadeDist, 0, 1)
+          el.style.opacity = (1 - t).toFixed(3)
+        }
+        fadeOnScrollTicking = false
       }
-      ticking = false;
     }
 
-    function onScroll() {
-      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    if (!fadeOnScrollOnScroll) {
+      fadeOnScrollOnScroll = () => {
+        if (!fadeOnScrollTicking) {
+          fadeOnScrollTicking = true
+          requestAnimationFrame(fadeOnScrollUpdate)
+        }
+      }
     }
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', update, { passive: true });
-    update();
+    if (!fadeOnScrollOnResize) {
+      fadeOnScrollOnResize = () => {
+        fadeOnScrollUpdate()
+      }
+    }
+
+    if (fadeOnScrollSubscribers === 0) {
+      window.addEventListener('scroll', fadeOnScrollOnScroll, { passive: true })
+      window.addEventListener('resize', fadeOnScrollOnResize, { passive: true })
+    }
+
+    fadeOnScrollSubscribers += 1
+    fadeOnScrollUpdate()
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', update);
-      // reset inline opacity
-      for (const el of els) el.style.opacity = '';
-    };
-  }, [className]);
+      fadeOnScrollSubscribers = Math.max(0, fadeOnScrollSubscribers - 1)
+      if (fadeOnScrollSubscribers === 0) {
+        window.removeEventListener('scroll', fadeOnScrollOnScroll)
+        window.removeEventListener('resize', fadeOnScrollOnResize)
+        for (const el of fadeOnScrollElements) el.style.opacity = ''
+        fadeOnScrollElements = []
+        fadeOnScrollTicking = false
+      }
+    }
+  }, [className])
 }

@@ -42,7 +42,7 @@ export default function DryckesprovningarPage() {
               .map((t) => (
                 <Link to={`/tasting/${t.id}`} key={t.id}>
                   <article className="news-card">
-                    <div class="news-wrapper">
+                    <div className="news-wrapper">
                       <div className="news-meta">
                         <small className="news-date">{t.date}</small>
                       </div>

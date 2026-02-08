@@ -9,6 +9,7 @@ import {
   DollarSign,
   Users,
   Upload,
+  Eye,
 } from 'lucide-react'
 
 const INITIAL_FORM = {
@@ -346,28 +347,38 @@ export default function TastingManager() {
               )}
 
               <div className="card-actions-bottom">
-                <div className="layout-flex gap-small">
-                  <button
-                    className="btn-secondary small layout-row-center gap-small"
-                    onClick={(e) => startInlineEdit(e, item)}
-                  >
-                    <Edit2 size={14} />
-                  </button>
-                  <button
-                    className="btn-secondary small danger layout-row-center gap-small"
-                    onClick={(e) => handleDelete(e, item.id)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-
-                <div className="flex-grow-1 text-color-muted layout-flex align-items-center gap-regular dryck justify-content-end">
+                <div className="flex-grow-1 text-color-muted layout-flex align-items-center gap-regular dryck justify-content-start">
                   <span className="layout-row-center gap-small">
                     {item.price} kr
                   </span>
                   <span className="layout-row-center gap-small">
                     <Users size={14} /> {item.spots} platser
                   </span>
+                </div>
+
+                <div className="layout-flex gap-small">
+                  <button
+                    className="btn-icon"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleExpand(item.id)
+                    }}
+                    title="Förhandsgranska"
+                  >
+                    <Eye size={18} />
+                  </button>
+                  <button
+                    className="btn-icon"
+                    onClick={(e) => startInlineEdit(e, item)}
+                  >
+                    <Edit2 size={18} />
+                  </button>
+                  <button
+                    className="btn-icon text-alert"
+                    onClick={(e) => handleDelete(e, item.id)}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </div>
               </div>
             </div>

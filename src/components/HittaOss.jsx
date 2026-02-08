@@ -33,6 +33,15 @@ export function HittaOss() {
               <br />
               {hours.line3}
             </p>
+            {hours.extraLines && hours.extraLines.length > 0 && (
+              <div className="extra-hours">
+                {hours.extraLines.map((line, i) => (
+                  <p key={i} className="extra-line">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

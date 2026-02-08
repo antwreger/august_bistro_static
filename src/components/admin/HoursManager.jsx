@@ -1,18 +1,41 @@
 import React, { useState, useEffect } from 'react'
 import { getHours, saveHours } from '../../utils/dataProvider'
-import { Save, Clock } from 'lucide-react'
+import { Save, Trash2, Plus } from 'lucide-react'
 
 export default function HoursManager() {
-  const [data, setData] = useState({ line1: '', line2: '', line3: '' })
+  const [data, setData] = useState({
+    line1: '',
+    line2: '',
+    line3: '',
+    extraLines: [],
+  })
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    setData(getHours())
+    const loaded = getHours()
+    if (!loaded.extraLines) loaded.extraLines = []
+    setData(loaded)
   }, [])
 
   const handleChange = (key, val) => {
     setData((prev) => ({ ...prev, [key]: val }))
     setMsg('')
+  }
+
+  const handleExtraLineChange = (index, value) => {
+    const newLines = [...(data.extraLines || [])]
+    newLines[index] = value
+    setData({ ...data, extraLines: newLines })
+  }
+
+  const addExtraLine = () => {
+    setData({ ...data, extraLines: [...(data.extraLines || []), ''] })
+  }
+
+  const removeExtraLine = (index) => {
+    const newLines = [...(data.extraLines || [])]
+    newLines.splice(index, 1)
+    setData({ ...data, extraLines: newLines })
   }
 
   const handleSave = (e) => {
@@ -67,6 +90,45 @@ export default function HoursManager() {
               />
             </div>
 
+            {/* Extra Info Section */}
+            <div className="margin-top-large border-top-dark padding-top-large">
+              <label className="form-label margin-bottom-medium info">
+                Extra Information (t.ex. Helgdagar)
+              </label>
+              {data.extraLines &&
+                data.extraLines.map((line, idx) => (
+                  <div
+                    key={idx}
+                    className="layout-flex gap-small margin-bottom-small extras"
+                  >
+                    <input
+                      value={line}
+                      onChange={(e) =>
+                        handleExtraLineChange(idx, e.target.value)
+                      }
+                      placeholder="Extra information..."
+                      className="form-control"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeExtraLine(idx)}
+                      className="btn-icon text-alert"
+                      title="Ta bort rad"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                ))}
+
+              <button
+                type="button"
+                onClick={addExtraLine}
+                className="btn-secondary btn-small margin-top-small layout-row-center gap-small"
+              >
+                <Plus size={16} /> Lägg till rad
+              </button>
+            </div>
+
             <div className="form-actions width-full margin-top-large">
               <button
                 type="submit"
@@ -92,6 +154,15 @@ export default function HoursManager() {
               <br />
               {data.line3 || 'Rad 3...'}
             </p>
+            {data.extraLines && data.extraLines.length > 0 && (
+              <div className="margin-top-medium">
+                {data.extraLines.map((l, i) => (
+                  <p key={i} className="preview-box-content text-color-brand">
+                    {l}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

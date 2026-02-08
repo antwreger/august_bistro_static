@@ -1,15 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getBottles, saveBottles } from '../../utils/dataProvider'
-import {
-  Plus,
-  Search,
-  Edit2,
-  Trash2,
-  X,
-  Tag,
-  LayoutGrid,
-  List,
-} from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, X, Tag, Eye } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
@@ -32,7 +23,6 @@ export default function BottleManager() {
   const [data, setData] = useState({ whiskey: [], rums: [] })
   const [activeTab, setActiveTab] = useState('whiskey')
   const [searchTerm, setSearchTerm] = useState('')
-  const [viewMode, setViewMode] = useState('card') // 'card' | 'list'
 
   // UI State
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -180,22 +170,6 @@ export default function BottleManager() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <div className="view-toggle margin-right-small">
-          <button
-            className={`view-btn ${viewMode === 'card' ? 'active' : ''}`}
-            onClick={() => setViewMode('card')}
-            title="Kortvy"
-          >
-            <LayoutGrid size={18} />
-          </button>
-          <button
-            className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
-            onClick={() => setViewMode('list')}
-            title="Listvy"
-          >
-            <List size={18} />
-          </button>
-        </div>
         <button
           className="btn-primary layout-row-center gap-small"
           onClick={openAddModal}
@@ -205,7 +179,7 @@ export default function BottleManager() {
         </button>
       </div>
 
-      <div className={`manager-grid ${viewMode === 'list' ? 'list-view' : ''}`}>
+      <div className="manager-grid list-view">
         {filteredItems.map((item) => {
           const isExpanded = expandedId === item.id
           return (
@@ -283,6 +257,16 @@ export default function BottleManager() {
               )}
 
               <div className="card-actions-bottom">
+                <button
+                  className="btn-icon"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    toggleExpand(item.id)
+                  }}
+                  title="Förhandsgrandska"
+                >
+                  <Eye size={18} />
+                </button>
                 <button
                   className="btn-icon"
                   onClick={(e) => openEditModal(e, item)}

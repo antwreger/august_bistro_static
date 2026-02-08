@@ -9,7 +9,7 @@
   --secondary-color: #555555;
   --CTA_Color: #ca9f72;
   --CTA_Hover_Color: #000000;
-  --CTA_Border-Radius: 30px;
+  --CTA_Border-Radius: 32px;
   --CTA_Border: 1px solid #ca9f72;
   --CTA_Border_Hover: 2px solid #ca9f72;
   --CTA_Padding: 14px 28px;
@@ -107,6 +107,19 @@ header.is-fading::after {
 
   /* for debug purposes: */
   /* border: 1px solid red; */
+}
+
+.extras {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.info {
+  padding-top: 42px;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 /* ===== HEADER & NAVIGATION ===== */

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 const images = [
   new URL('../images/carousel/2.jpg', import.meta.url).href,
@@ -15,18 +15,51 @@ export default function HeroCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [prevIndex, setPrevIndex] = useState(-1)
   const [isLoaded, setIsLoaded] = useState(false)
+  const intervalRef = useRef(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const img = new Image()
+    img.src = images[0]
+
+    const markLoaded = () => {
+      if (!cancelled) setIsLoaded(true)
+    }
+
+    if (img.decode) {
+      img.decode().then(markLoaded).catch(markLoaded)
+    } else {
+      img.onload = markLoaded
+      img.onerror = markLoaded
+    }
+
+    return () => {
+      cancelled = true
+      img.onload = null
+      img.onerror = null
+    }
+  }, [])
 
   useEffect(() => {
     if (!isLoaded) return
 
-    const interval = setInterval(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current)
+    }
+
+    intervalRef.current = setInterval(() => {
       setCurrentIndex((curr) => {
         setPrevIndex(curr)
         return (curr + 1) % images.length
       })
     }, 6000)
 
-    return () => clearInterval(interval)
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current)
+        intervalRef.current = null
+      }
+    }
   }, [isLoaded])
 
   return (
@@ -43,15 +76,7 @@ export default function HeroCarousel() {
         if (isActive) classes += ' is-visible'
         if (shouldZoom) classes += ' is-zooming'
 
-        return (
-          <img
-            key={src}
-            src={src}
-            alt=""
-            className={classes}
-            onLoad={index === 0 ? () => setIsLoaded(true) : undefined}
-          />
-        )
+        return <img key={src} src={src} alt="" className={classes} />
       })}
     </div>
   )
