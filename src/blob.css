@@ -74,6 +74,7 @@
   color: rgba(255, 255, 255, 0.95);
   line-height: 1.8;
   font-size: 1.1rem;
+  overflow-x: hidden;
 }
 
 /* Ensure content from HTML (dangerouslySetInnerHTML) is styled */

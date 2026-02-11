@@ -24,7 +24,7 @@ function Header() {
           </li>
           <li>
             <button className="nav-link-btn" onClick={() => openModal()}>
-              Boka en upplevelse
+              Boka
             </button>
           </li>
           <li>

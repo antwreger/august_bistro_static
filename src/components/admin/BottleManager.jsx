@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getBottles, saveBottles } from '../../utils/dataProvider'
-import { Plus, Search, Edit2, Trash2, X, Tag, Eye } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, X, Eye } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
@@ -14,9 +14,28 @@ const INITIAL_FORM_STATE = {
   region: '',
   land: '',
   importör: '',
+  fritext: '',
   buteljerare: '',
   stil: '',
-  tags: [],
+}
+
+function buildFormData(item = {}) {
+  return {
+    ...INITIAL_FORM_STATE,
+    namn: item.namn || '',
+    pris: item.pris ?? '',
+    ålder: item.ålder || '',
+    procent: item.procent || '',
+    fat: item.fat || '',
+    rökighet: item.rökighet || '',
+    destilleri: item.destilleri || '',
+    region: item.region || '',
+    land: item.land || '',
+    importör: item.importör || '',
+    fritext: item.fritext || '',
+    buteljerare: item.buteljerare || '',
+    stil: item.stil || '',
+  }
 }
 
 export default function BottleManager() {
@@ -33,7 +52,6 @@ export default function BottleManager() {
 
   // Form State
   const [formData, setFormData] = useState(INITIAL_FORM_STATE)
-  const [tagInput, setTagInput] = useState('')
 
   useEffect(() => {
     loadData()
@@ -57,7 +75,7 @@ export default function BottleManager() {
       item.destilleri?.toLowerCase().includes(term) ||
       item.region?.toLowerCase().includes(term) ||
       item.fat?.toLowerCase().includes(term) ||
-      item.tags?.some((t) => t.toLowerCase().includes(term))
+      item.fritext?.toLowerCase().includes(term)
     )
   })
 
@@ -76,20 +94,14 @@ export default function BottleManager() {
 
   const openAddModal = () => {
     setEditingId(null)
-    setFormData(INITIAL_FORM_STATE)
-    setTagInput('')
+    setFormData(buildFormData())
     setIsModalOpen(true)
   }
 
   const openEditModal = (e, item) => {
     e.stopPropagation()
     setEditingId(item.id)
-    setFormData({
-      ...INITIAL_FORM_STATE,
-      ...item,
-      tags: item.tags || [],
-    })
-    setTagInput('')
+    setFormData(buildFormData(item))
     setIsModalOpen(true)
   }
 
@@ -101,8 +113,19 @@ export default function BottleManager() {
     e.preventDefault()
 
     const itemToSave = {
-      ...formData,
+      namn: formData.namn,
       pris: Number(formData.pris),
+      ålder: formData.ålder,
+      procent: formData.procent,
+      fat: formData.fat,
+      rökighet: formData.rökighet,
+      destilleri: formData.destilleri,
+      region: formData.region,
+      land: formData.land,
+      importör: formData.importör,
+      fritext: formData.fritext,
+      buteljerare: formData.buteljerare,
+      stil: formData.stil,
       id: editingId || Date.now(),
     }
 
@@ -120,25 +143,6 @@ export default function BottleManager() {
       [activeTab]: updatedList,
     })
     setIsModalOpen(false)
-  }
-
-  // Tag Handling
-  const handleAddTag = (e) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault()
-      const val = tagInput.trim().replace(',', '')
-      if (val && !formData.tags.includes(val)) {
-        setFormData({ ...formData, tags: [...formData.tags, val] })
-      }
-      setTagInput('')
-    }
-  }
-
-  const removeTag = (tagToRemove) => {
-    setFormData({
-      ...formData,
-      tags: formData.tags.filter((t) => t !== tagToRemove),
-    })
   }
 
   return (
@@ -166,7 +170,7 @@ export default function BottleManager() {
         <input
           type="text"
           className="search-input-field"
-          placeholder="Sök på namn, destilleri, taggar..."
+          placeholder="Sök på namn, destilleri, extra info..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -198,16 +202,6 @@ export default function BottleManager() {
                 {item.ålder && <span> • {item.ålder}</span>}
                 {item.procent && <span> • {item.procent}</span>}
               </div>
-
-              {item.tags && item.tags.length > 0 && (
-                <div className="ticket-row-tags">
-                  {item.tags.map((t) => (
-                    <span key={t} className="tag-pill small">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
 
               {isExpanded && (
                 <div className="detail-grid-2">
@@ -245,6 +239,12 @@ export default function BottleManager() {
                     <div>
                       <strong className="text-color-brand">Importör:</strong>{' '}
                       {item.importör}
+                    </div>
+                  )}
+                  {item.fritext && (
+                    <div>
+                      <strong className="text-color-brand">Mer info:</strong>{' '}
+                      {item.fritext}
                     </div>
                   )}
                   {item.buteljerare && (
@@ -440,6 +440,17 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
+                <label className="form-label">Fritext</label>
+                <input
+                  className="form-control"
+                  value={formData.fritext}
+                  onChange={(e) =>
+                    setFormData({ ...formData, fritext: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-group">
                 <label className="form-label">Buteljerare</label>
                 <input
                   className="form-control"
@@ -448,30 +459,6 @@ export default function BottleManager() {
                     setFormData({ ...formData, buteljerare: e.target.value })
                   }
                 />
-              </div>
-
-              <div className="form-group span-2">
-                <label className="form-label layout-row-center align-items-start gap-small justify-content-start">
-                  <Tag size={16} /> Taggar (Tryck Enter för att lägga till)
-                </label>
-                <div className="tag-input-wrapper">
-                  {formData.tags?.map((tag) => (
-                    <span key={tag} className="tag-chip">
-                      {tag}
-                      <button type="button" onClick={() => removeTag(tag)}>
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    type="text"
-                    className="tag-input-field"
-                    placeholder="Lägg till tagg..."
-                    value={tagInput}
-                    onChange={(e) => setTagInput(e.target.value)}
-                    onKeyDown={handleAddTag}
-                  />
-                </div>
               </div>
 
               <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">

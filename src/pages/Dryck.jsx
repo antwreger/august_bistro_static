@@ -87,6 +87,12 @@ function DrinkCard({ item }) {
                 <span className="detail-value">{item.importör}</span>
               </div>
             )}
+            {item.fritext && (
+              <div className="detail-row">
+                <span className="detail-label">Mer info:</span>
+                <span className="detail-value">{item.fritext}</span>
+              </div>
+            )}
             {item.buteljerare && (
               <div className="detail-row">
                 <span className="detail-label">Buteljerare:</span>
@@ -111,10 +117,10 @@ function getItemSearchString(item) {
     item.region,
     item.land,
     item.importör,
+    item.fritext,
     item.buteljerare,
     item.stil,
     item.pris,
-    ...(item.tags || []),
   ]
     .map((val) => (val || '').toString().toLowerCase())
     .join(' ')
@@ -202,12 +208,12 @@ export default function App() {
   const [showFilter, setShowFilter] = useState(false)
   const [categoryFilter, setCategoryFilter] = useState('all') // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
-  
+
   // Collapsible state for <800px view
   const [whiskeyOpen, setWhiskeyOpen] = useState(true)
   const [rumOpen, setRumOpen] = useState(true)
 
-  const isMobile = window.innerWidth <= 800; // Initial check, dynamic toggle handled by CSS+User Interaction mainly
+  const isMobile = window.innerWidth <= 800 // Initial check, dynamic toggle handled by CSS+User Interaction mainly
 
   const allTags = useMemo(() => {
     const allItems = [...(whiskey || []), ...(rums || [])]
@@ -222,6 +228,7 @@ export default function App() {
 
   const matchTags = (item) => {
     if (selectedTags.length === 0) return true
+
     return selectedTags.every((tag) => {
       // Age Range Logic
       if (tag.includes('år') && (tag.includes('-') || tag.includes('+'))) {
@@ -234,9 +241,6 @@ export default function App() {
         // Fallback if tag format matches but logic missed
         return false
       }
-
-      // Check explicit tags
-      if (item.tags && item.tags.includes(tag)) return true
 
       // Check standard properties (Exact Match)
       const exactProps = [
@@ -351,13 +355,17 @@ export default function App() {
                 />
                 <span className="search-icon">🔍</span>
               </div>
+              <button
+                className="clear-filter-btn"
+                onClick={() => setSelectedTags([])}
+                disabled={selectedTags.length === 0}
+              >
+                Rensa alla filter
+              </button>
             </div>
           </div>
 
           <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>
-             <div className="filter-scroll-hint">
-              Scrolla för fler alternativ
-            </div>
             {Object.entries(allTags).map(([category, tags]) => {
               if (tags.length === 0) return null
               return (
@@ -379,28 +387,22 @@ export default function App() {
                 </div>
               )
             })}
-             <div className="filter-actions-row">
-              <button
-                className="clear-filter-btn"
-                onClick={() => setSelectedTags([])}
-                disabled={selectedTags.length === 0}
-              >
-                Rensa alla filter
-              </button>
-            </div>
+            <div className="filter-actions-row"></div>
           </div>
 
           <div className="dryck-container-flex view-mode-list">
             {categoryFilter === 'all' && (
               <>
                 <div className="dryck-column">
-                  <h2 
-                    className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`} 
+                  <h2
+                    className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`}
                     onClick={() => setWhiskeyOpen(!whiskeyOpen)}
                   >
                     Whiskey ({filteredWhiskey.length})
                   </h2>
-                  <div className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}>
+                  <div
+                    className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}
+                  >
                     <ul className="dryck-list">
                       {filteredWhiskey.map((item) => (
                         <DrinkCard key={item.id} item={item} />
@@ -409,13 +411,15 @@ export default function App() {
                   </div>
                 </div>
                 <div className="dryck-column">
-                  <h2 
-                    className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`} 
+                  <h2
+                    className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`}
                     onClick={() => setRumOpen(!rumOpen)}
                   >
                     Rom ({filteredRums.length})
                   </h2>
-                  <div className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}>
+                  <div
+                    className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}
+                  >
                     <ul className="dryck-list">
                       {filteredRums.map((item) => (
                         <DrinkCard key={item.id} item={item} />

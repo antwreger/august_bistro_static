@@ -785,25 +785,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   border-color: #ca9e72;
 }
 
-/* Tags */
-.ticket-row-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.tag-pill {
-  background: #333;
-  color: #ccc;
-  font-size: 0.85rem;
-  margin-top: 4px;
-  padding: 4px 8px;
-  border-radius: 12px;
-}
-.tag-pill.small {
-}
-
 /* Edit Layout Split */
 .split-layout {
   display: grid;
@@ -864,45 +845,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   background: var(--CTA_Color);
   color: #000;
   font-weight: bold;
-}
-
-/* Tag Input */
-.tag-input-wrapper {
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 4px;
-  padding: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tag-chip {
-  background: #ca9e72;
-  color: #000;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.tag-chip button {
-  background: none;
-  border: none;
-  color: #000;
-  padding: 0;
-  cursor: pointer;
-  display: flex;
-  margin-left: 4px;
-}
-.tag-input-field {
-  background: transparent;
-  border: none;
-  color: #fff;
-  flex: 1;
-  min-width: 100px;
-  outline: none;
-  font-family: inherit;
 }
 
 /* Card details/preview specific to managers */
@@ -1057,13 +999,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   gap: 12px;
 }
 
-/* Hide tags in list view unless expanded? Or just smaller */
-.manager-grid.list-view .ticket-row-tags {
-  margin-top: 0;
-  margin-left: 20px;
-  display: none; /* Hide tags in compact list view by default to save space */
-}
-
 .manager-grid.list-view .card-actions-bottom {
   margin-top: 0;
   padding-top: 0;
@@ -1077,10 +1012,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   align-items: stretch;
 }
 .manager-grid.list-view .manager-card.card-active .layout-row-between {
-  margin-bottom: 12px;
-}
-.manager-grid.list-view .manager-card.card-active .ticket-row-tags {
-  display: flex;
   margin-bottom: 12px;
 }
 .manager-grid.list-view .manager-card.card-active .detail-grid-2 {
@@ -1214,8 +1145,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
     width: auto;
   }
 
-  .manager-grid.list-view .text-color-muted,
-  .manager-grid.list-view .ticket-row-tags {
+  .manager-grid.list-view .text-color-muted {
     margin-left: 0;
   }
 

@@ -34,6 +34,10 @@
   z-index: 999999999;
 }
 
+.filter-category-title {
+  color: #ca9e72;
+}
+
 .filter-btn {
   background-color: #ca9e72;
   color: #000;
@@ -91,6 +95,10 @@
   margin-top: 10px;
   font-style: italic;
   font-family: 'Playfair Display', serif;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding-right: 14px;
 }
 
 .clear-filter-btn {
@@ -104,7 +112,6 @@
   cursor: pointer;
   font-size: 0.9rem;
   transition: all 0.3s ease;
-  margin-top: 10px;
 }
 
 .clear-filter-btn:hover:not(:disabled) {
