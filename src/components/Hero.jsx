@@ -17,14 +17,13 @@ export function Hero() {
         <span className="description">
           Liten intim krog med stort utbud i utkanten av Göteborg
         </span>
-        <div className="main-btn-row">
-          <a href="#meny" className="btn CTA_btn">
-            Meny
-          </a>
-          <Link to="/dryck" className="btn">
-            Whiskey & Rom
-          </Link>
-        </div>
+
+        <Link to="/meny" className="btn">
+          Meny
+        </Link>
+        <Link to="/dryck" className="btn">
+          Whiskey & Rom
+        </Link>
       </div>
     </section>
   )

@@ -19,8 +19,9 @@
 
 .dryck-top-bar {
   display: flex;
+  flex-direction: column;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 50px;
   position: sticky;
   top: 36px;
@@ -366,6 +367,14 @@
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  justify-content: space-between;
 }
 
 /* Category Toggles (Pill style, joined) */

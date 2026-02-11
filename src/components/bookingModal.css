@@ -66,7 +66,8 @@
 
 /* Slightly tighten inputs in modal */
 .booking-modal .form-group input,
-.booking-modal .form-group select {
+.booking-modal .form-group select,
+.booking-modal .form-group textarea {
   padding: 10px 12px;
 }
 
@@ -76,8 +77,30 @@
 
 #booking-name,
 #booking-email,
-#booking-date {
+#booking-date,
+#booking-guests,
+#booking-time,
+#booking-special-needs {
   background: #111111;
+}
+
+.booking-modal .form-group textarea {
+  width: 100%;
+  border: transparent;
+  border-radius: 8px;
+  color: var(--CTA_Color);
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+  min-height: 90px;
+  box-sizing: border-box;
+}
+
+.booking-modal .form-group textarea:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.5);
+  background-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
 }
 
 /* Modal action row */
@@ -93,6 +116,38 @@
   padding: 10px 12px;
   background: rgba(255, 255, 255, 0.02);
   border-radius: 6px;
+}
+
+.booking-hours-box {
+  margin-top: -4px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.booking-hours-title {
+  margin: 0 0 8px 0;
+  color: var(--CTA_Color);
+}
+
+.booking-hours-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.booking-hours-list li {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.booking-disclaimer {
+  margin: -6px 0 0 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.95rem;
+  line-height: 1.45;
 }
 
 .booking-msg-success {

@@ -6,6 +6,7 @@ import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { getBottles } from '../utils/dataProvider'
+import { Link } from 'react-router-dom'
 import '../dryck.css'
 import '../aktuellt.css'
 
@@ -309,60 +310,66 @@ export default function App() {
           {/* Top Bar inside content logic */}
           <div className="dryck-top-bar">
             {/* ... controls ... */}
-            <div className="controls-left">
-              <button
-                className={`filter-btn ${showFilter ? 'active' : ''}`}
-                onClick={() => setShowFilter(!showFilter)}
-              >
-                Filter {selectedTags.length > 0 && `(${selectedTags.length})`}
-              </button>
+            <div className="control-row">
+              <div className="controls-left">
+                <button
+                  className={`filter-btn ${showFilter ? 'active' : ''}`}
+                  onClick={() => setShowFilter(!showFilter)}
+                >
+                  Filter {selectedTags.length > 0 && `(${selectedTags.length})`}
+                </button>
 
-              <div className="category-toggles">
+                <div className="category-toggles">
+                  <button
+                    className={`cat-btn ${
+                      categoryFilter === 'all' ? 'active' : ''
+                    }`}
+                    onClick={() => setCategoryFilter('all')}
+                  >
+                    Alla
+                  </button>
+                  <button
+                    className={`cat-btn ${
+                      categoryFilter === 'whiskey' ? 'active' : ''
+                    }`}
+                    onClick={() => setCategoryFilter('whiskey')}
+                  >
+                    Whiskey
+                  </button>
+                  <button
+                    className={`cat-btn ${
+                      categoryFilter === 'rom' ? 'active' : ''
+                    }`}
+                    onClick={() => setCategoryFilter('rom')}
+                  >
+                    Rom
+                  </button>
+                </div>
+              </div>
+
+              <div className="controls-right">
+                <div className="search-wrap">
+                  <input
+                    type="text"
+                    placeholder="Sök dryck..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                  <span className="search-icon">🔍</span>
+                </div>
                 <button
-                  className={`cat-btn ${
-                    categoryFilter === 'all' ? 'active' : ''
-                  }`}
-                  onClick={() => setCategoryFilter('all')}
+                  className="clear-filter-btn"
+                  onClick={() => setSelectedTags([])}
+                  disabled={selectedTags.length === 0}
                 >
-                  Alla
-                </button>
-                <button
-                  className={`cat-btn ${
-                    categoryFilter === 'whiskey' ? 'active' : ''
-                  }`}
-                  onClick={() => setCategoryFilter('whiskey')}
-                >
-                  Whiskey
-                </button>
-                <button
-                  className={`cat-btn ${
-                    categoryFilter === 'rom' ? 'active' : ''
-                  }`}
-                  onClick={() => setCategoryFilter('rom')}
-                >
-                  Rom
+                  Rensa alla filter
                 </button>
               </div>
             </div>
 
-            <div className="controls-right">
-              <div className="search-wrap">
-                <input
-                  type="text"
-                  placeholder="Sök dryck..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <span className="search-icon">🔍</span>
-              </div>
-              <button
-                className="clear-filter-btn"
-                onClick={() => setSelectedTags([])}
-                disabled={selectedTags.length === 0}
-              >
-                Rensa alla filter
-              </button>
-            </div>
+            <Link to="/dryckesprovningar" className="btn">
+              Boka dryckesprovning
+            </Link>
           </div>
 
           <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>

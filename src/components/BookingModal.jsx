@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import './bookingModal.css'
 import submitToWeb3Forms from '../utils/web3forms'
+import { getHours } from '../utils/dataProvider'
 
 export default function BookingModal({ open, onClose, prefill = {} }) {
   const [form, setForm] = useState({
@@ -10,14 +11,22 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     date: '',
     time: '',
     guests: '',
+    special_needs: '',
     subject: 'Bokningsförfrågan',
   })
+  const [hours] = useState(() => getHours())
 
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(null)
   const [error, setError] = useState(null)
 
   const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'your_default_key'
+  const hoursLines = [
+    hours?.line1,
+    hours?.line2,
+    hours?.line3,
+    ...(Array.isArray(hours?.extraLines) ? hours.extraLines : []),
+  ].filter(Boolean)
 
   useEffect(() => {
     if (open) {
@@ -48,7 +57,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     <div className="booking-modal-overlay" onClick={handleOverlayClick}>
       <div className="booking-modal">
         <div className="booking-modal-header">
-          <h3 className="booking-modal-title">Bokningsformulär</h3>
+          <h3 className="booking-modal-title">Boka bord</h3>
         </div>
 
         <form
@@ -64,37 +73,6 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
             name="subject"
             value={form.subject}
           />
-
-          <div className="form-group">
-            <label htmlFor="booking-type">Vad vill du boka?</label>
-            {prefill && prefill.tastingTitle ? (
-              <div className="booking-prefill-box">
-                <strong>{prefill.tastingTitle}</strong>
-                <input
-                  type="hidden"
-                  name="booking_type"
-                  value={form.booking_type}
-                />
-                <input
-                  type="hidden"
-                  name="tasting_title"
-                  value={prefill.tastingTitle}
-                />
-              </div>
-            ) : (
-              <select
-                id="booking-type"
-                name="booking_type"
-                required
-                value={form.booking_type}
-                onChange={handleChange}
-              >
-                <option value="middag">Middag (Boka bord)</option>
-                <option value="sprit-whiskey">Dryckesprovning – Whiskey</option>
-                <option value="sprit-rom">Dryckesprovning – Rom</option>
-              </select>
-            )}
-          </div>
 
           <div className="form-group">
             <label htmlFor="booking-name">Namn:</label>
@@ -134,24 +112,63 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
             </div>
 
             <div className="form-group">
-              <label htmlFor="booking-guests">Personer:</label>
-              <select
-                id="booking-guests"
-                name="guests"
+              <label htmlFor="booking-time">Tid:</label>
+              <input
+                type="text"
+                id="booking-time"
+                name="time"
                 required
-                value={form.guests}
+                value={form.time}
                 onChange={handleChange}
-              >
-                <option value="">Antal</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-              </select>
+                placeholder="t.ex. 18:30"
+              />
             </div>
           </div>
+
+          <div className="form-group">
+            <label htmlFor="booking-guests">Antal personer:</label>
+            <input
+              type="text"
+              id="booking-guests"
+              name="guests"
+              required
+              value={form.guests}
+              onChange={handleChange}
+              placeholder="t.ex. 6 (inkl. barnstol)"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="booking-special-needs">
+              Särskilda behov/allergier:
+            </label>
+            <textarea
+              id="booking-special-needs"
+              name="special_needs"
+              rows="3"
+              value={form.special_needs}
+              onChange={handleChange}
+              placeholder="Ange allergier eller andra önskemål (valfritt)"
+            />
+          </div>
+
+          <div className="booking-hours-box">
+            <p className="booking-hours-title">Öppettider</p>
+            <ul className="booking-hours-list">
+              {hoursLines.length > 0 ? (
+                hoursLines.map((line, idx) => (
+                  <li key={`${line}-${idx}`}>{line}</li>
+                ))
+              ) : (
+                <li>Öppettider uppdateras inom kort.</li>
+              )}
+            </ul>
+          </div>
+
+          <p className="booking-disclaimer">
+            Detta är en bokningsförfrågan. Vi bekräftar din bokning via e-post
+            så snart vi kan.
+          </p>
 
           <div className="booking-modal-actions">
             <button type="submit" className="btn" disabled={loading}>

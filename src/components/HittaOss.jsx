@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getHours } from '../utils/dataProvider'
+import './hittaOss.css'
 
 export function HittaOss() {
   const [hours] = useState(() => getHours())
