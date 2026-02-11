@@ -22,7 +22,6 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 50px;
   position: sticky;
   top: 36px;
   background: linear-gradient(
@@ -375,6 +374,7 @@
   gap: 16px;
   width: 100%;
   justify-content: space-between;
+  margin-bottom: 20px;
 }
 
 /* Category Toggles (Pill style, joined) */
