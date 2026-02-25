@@ -5,6 +5,7 @@
   background-image: url('../src/images/intebrakvalle.jpg');
   background-size: cover;
   background-position: center;
+  background-attachment: fixed;
 }
 
 .dryck-content-wrapper {

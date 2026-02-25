@@ -33,12 +33,12 @@ export default function DryckesprovningarPage() {
           dim={0.65}
           style={{ borderRadius: 0, minHeight: 480 }}
         >
-          <div className="news-content">
-            <div className="news-header-content">
+          <div className="news-content aktuellt-content">
+            <div className="news-text-content">
               <div className="news-header" role="banner">
                 <h1>Kommande dryckesprovningar</h1>
               </div>
-              <p className="description">
+              <p>
                 Våra kommande dryckesprovningar — boka plats och läs mer om
                 varje event.
               </p>

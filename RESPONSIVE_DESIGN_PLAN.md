@@ -35,6 +35,7 @@ The goal is to ensure a seamless experience across all devices (Mobile, Tablet, 
 ### Dryckesprovningar.jsx (Tastings)
 
 - **Cards**: News/Event cards are currently grid-based. Ensure they stack 1 per row on mobile.
+- **Header spacing**: Use the same top spacing wrapper as `Aktuellt` (`.news-content.aktuellt-content` + `.news-text-content`) so card grid spacing stays consistent between pages.
 
 ### Aktuellt.jsx (News)
 
