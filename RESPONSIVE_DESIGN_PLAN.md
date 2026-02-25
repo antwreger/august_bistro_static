@@ -29,11 +29,17 @@ The goal is to ensure a seamless experience across all devices (Mobile, Tablet, 
 ### Dryck.jsx (Drink List)
 
 - **Filters**: The sidebar filter should be accessible. on Mobile, it might need to change to a top-bar horizontal scroll or a collapsible "Filter" button to save screen real estate.
+- **Header spacing**: Keep top whitespace under the fixed header on `.dryck-content-wrapper` (padding), not on the first card margin, to avoid nested margin-collapse issues.
 - **List Items**: Verify the new list view renders well on narrow screens.
 
 ### Dryckesprovningar.jsx (Tastings)
 
 - **Cards**: News/Event cards are currently grid-based. Ensure they stack 1 per row on mobile.
+
+### Aktuellt.jsx (News)
+
+- **Header spacing**: Keep top whitespace under the fixed header on `.aktuellt-content` using `padding-top: 6.5rem`.
+- **Background image**: Use `BackgroundImage` with `src/images/august2.avif`; for composition, scale `.aktuellt-section .background-image-img` and offset it left so the face is less centered.
 
 ### Admin Dashboard (Protected)
 

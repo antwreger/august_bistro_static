@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+import BackgroundImage from '../components/BackgroundImage'
+import tableImg from '../images/table.jpg'
 import MobileNav from '../components/MobileNav'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
@@ -306,201 +308,206 @@ export default function App() {
       <MobileNav />
 
       <section className="dryck-page-section" id="dryck-section">
-        <div className="dryck-content-container">
-          {/* Top Bar inside content logic */}
-          <div className="dryck-top-bar">
-            {/* ... controls ... */}
-            <div className="control-row">
-              <div className="controls-left">
-                <button
-                  className={`filter-btn ${showFilter ? 'active' : ''}`}
-                  onClick={() => setShowFilter(!showFilter)}
-                >
-                  Filter {selectedTags.length > 0 && `(${selectedTags.length})`}
-                </button>
+        <div className="dryck-content-wrapper">
+          <div className="dryck-content-container">
+            {/* Top Bar inside content logic */}
+            <div className="dryck-top-bar">
+              {/* ... controls ... */}
+              <div className="control-row">
+                <div className="controls-left">
+                  <button
+                    className={`filter-btn ${showFilter ? 'active' : ''}`}
+                    onClick={() => setShowFilter(!showFilter)}
+                  >
+                    Filter{' '}
+                    {selectedTags.length > 0 && `(${selectedTags.length})`}
+                  </button>
 
-                <div className="category-toggles">
+                  <div className="category-toggles">
+                    <button
+                      className={`cat-btn ${
+                        categoryFilter === 'all' ? 'active' : ''
+                      }`}
+                      onClick={() => setCategoryFilter('all')}
+                    >
+                      Alla
+                    </button>
+                    <button
+                      className={`cat-btn ${
+                        categoryFilter === 'whiskey' ? 'active' : ''
+                      }`}
+                      onClick={() => setCategoryFilter('whiskey')}
+                    >
+                      Whiskey
+                    </button>
+                    <button
+                      className={`cat-btn ${
+                        categoryFilter === 'rom' ? 'active' : ''
+                      }`}
+                      onClick={() => setCategoryFilter('rom')}
+                    >
+                      Rom
+                    </button>
+                  </div>
+                </div>
+
+                <div className="controls-right">
+                  <div className="search-wrap">
+                    <input
+                      type="text"
+                      placeholder="Sök dryck..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <span className="search-icon">🔍</span>
+                  </div>
                   <button
-                    className={`cat-btn ${
-                      categoryFilter === 'all' ? 'active' : ''
-                    }`}
-                    onClick={() => setCategoryFilter('all')}
+                    className="clear-filter-btn"
+                    onClick={() => setSelectedTags([])}
+                    disabled={selectedTags.length === 0}
                   >
-                    Alla
-                  </button>
-                  <button
-                    className={`cat-btn ${
-                      categoryFilter === 'whiskey' ? 'active' : ''
-                    }`}
-                    onClick={() => setCategoryFilter('whiskey')}
-                  >
-                    Whiskey
-                  </button>
-                  <button
-                    className={`cat-btn ${
-                      categoryFilter === 'rom' ? 'active' : ''
-                    }`}
-                    onClick={() => setCategoryFilter('rom')}
-                  >
-                    Rom
+                    Rensa alla filter
                   </button>
                 </div>
               </div>
 
-              <div className="controls-right">
-                <div className="search-wrap">
-                  <input
-                    type="text"
-                    placeholder="Sök dryck..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                  <span className="search-icon">🔍</span>
-                </div>
-                <button
-                  className="clear-filter-btn"
-                  onClick={() => setSelectedTags([])}
-                  disabled={selectedTags.length === 0}
-                >
-                  Rensa alla filter
-                </button>
-              </div>
+              <Link to="/dryckesprovningar" className="btn">
+                Boka dryckesprovning
+              </Link>
             </div>
 
-            <Link to="/dryckesprovningar" className="btn">
-              Boka dryckesprovning
-            </Link>
-          </div>
-
-          <div className={`filter-tags-container ${showFilter ? 'open' : ''}`}>
-            {Object.entries(allTags).map(([category, tags]) => {
-              if (tags.length === 0) return null
-              return (
-                <div key={category} className="filter-category-group">
-                  <h4 className="filter-category-title">{category}</h4>
-                  <div className="tags-wrapper">
-                    {tags.map((tag) => (
-                      <button
-                        key={tag}
-                        className={`filter-tag ${
-                          selectedTags.includes(tag) ? 'active' : ''
-                        }`}
-                        onClick={() => toggleTag(tag)}
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )
-            })}
-            <div className="filter-actions-row"></div>
-          </div>
-
-          <div className="dryck-container-flex view-mode-list">
-            {categoryFilter === 'all' && (
-              <>
-                <div className="dryck-column">
-                  <h2
-                    className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`}
-                    onClick={() => setWhiskeyOpen(!whiskeyOpen)}
-                  >
-                    Whiskey ({filteredWhiskey.length})
-                  </h2>
-                  <div
-                    className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}
-                  >
-                    <ul className="dryck-list">
-                      {filteredWhiskey.map((item) => (
-                        <DrinkCard key={item.id} item={item} />
+            <div
+              className={`filter-tags-container ${showFilter ? 'open' : ''}`}
+            >
+              {Object.entries(allTags).map(([category, tags]) => {
+                if (tags.length === 0) return null
+                return (
+                  <div key={category} className="filter-category-group">
+                    <h4 className="filter-category-title">{category}</h4>
+                    <div className="tags-wrapper">
+                      {tags.map((tag) => (
+                        <button
+                          key={tag}
+                          className={`filter-tag ${
+                            selectedTags.includes(tag) ? 'active' : ''
+                          }`}
+                          onClick={() => toggleTag(tag)}
+                        >
+                          {tag}
+                        </button>
                       ))}
+                    </div>
+                  </div>
+                )
+              })}
+              <div className="filter-actions-row"></div>
+            </div>
+
+            <div className="dryck-container-flex view-mode-list">
+              {categoryFilter === 'all' && (
+                <>
+                  <div className="dryck-column">
+                    <h2
+                      className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`}
+                      onClick={() => setWhiskeyOpen(!whiskeyOpen)}
+                    >
+                      Whiskey ({filteredWhiskey.length})
+                    </h2>
+                    <div
+                      className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}
+                    >
+                      <ul className="dryck-list">
+                        {filteredWhiskey.map((item) => (
+                          <DrinkCard key={item.id} item={item} />
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <div className="dryck-column">
+                    <h2
+                      className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`}
+                      onClick={() => setRumOpen(!rumOpen)}
+                    >
+                      Rom ({filteredRums.length})
+                    </h2>
+                    <div
+                      className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}
+                    >
+                      <ul className="dryck-list">
+                        {filteredRums.map((item) => (
+                          <DrinkCard key={item.id} item={item} />
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {categoryFilter === 'whiskey' && (
+                <>
+                  <div className="dryck-column">
+                    <h2 className="dryck-cat-title">
+                      Whiskey ({filteredWhiskey.length})
+                    </h2>
+                    <ul className="dryck-list">
+                      {filteredWhiskey
+                        .slice(0, Math.ceil(filteredWhiskey.length / 2))
+                        .map((item) => (
+                          <DrinkCard key={item.id} item={item} />
+                        ))}
                     </ul>
                   </div>
-                </div>
-                <div className="dryck-column">
-                  <h2
-                    className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`}
-                    onClick={() => setRumOpen(!rumOpen)}
-                  >
-                    Rom ({filteredRums.length})
-                  </h2>
-                  <div
-                    className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}
-                  >
+                  <div className="dryck-column">
+                    {/* Keep spacing aligned with hidden header */}
+                    <h2
+                      className="dryck-cat-title"
+                      style={{ visibility: 'hidden' }}
+                    >
+                      Whiskey ({filteredWhiskey.length})
+                    </h2>
                     <ul className="dryck-list">
-                      {filteredRums.map((item) => (
-                        <DrinkCard key={item.id} item={item} />
-                      ))}
+                      {filteredWhiskey
+                        .slice(Math.ceil(filteredWhiskey.length / 2))
+                        .map((item) => (
+                          <DrinkCard key={item.id} item={item} />
+                        ))}
                     </ul>
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              )}
 
-            {categoryFilter === 'whiskey' && (
-              <>
-                <div className="dryck-column">
-                  <h2 className="dryck-cat-title">
-                    Whiskey ({filteredWhiskey.length})
-                  </h2>
-                  <ul className="dryck-list">
-                    {filteredWhiskey
-                      .slice(0, Math.ceil(filteredWhiskey.length / 2))
-                      .map((item) => (
-                        <DrinkCard key={item.id} item={item} />
-                      ))}
-                  </ul>
-                </div>
-                <div className="dryck-column">
-                  {/* Keep spacing aligned with hidden header */}
-                  <h2
-                    className="dryck-cat-title"
-                    style={{ visibility: 'hidden' }}
-                  >
-                    Whiskey ({filteredWhiskey.length})
-                  </h2>
-                  <ul className="dryck-list">
-                    {filteredWhiskey
-                      .slice(Math.ceil(filteredWhiskey.length / 2))
-                      .map((item) => (
-                        <DrinkCard key={item.id} item={item} />
-                      ))}
-                  </ul>
-                </div>
-              </>
-            )}
-
-            {categoryFilter === 'rom' && (
-              <>
-                <div className="dryck-column">
-                  <h2 className="dryck-cat-title">
-                    Rom ({filteredRums.length})
-                  </h2>
-                  <ul className="dryck-list">
-                    {filteredRums
-                      .slice(0, Math.ceil(filteredRums.length / 2))
-                      .map((item) => (
-                        <DrinkCard key={item.id} item={item} />
-                      ))}
-                  </ul>
-                </div>
-                <div className="dryck-column">
-                  <h2
-                    className="dryck-cat-title"
-                    style={{ visibility: 'hidden' }}
-                  >
-                    Rom ({filteredRums.length})
-                  </h2>
-                  <ul className="dryck-list">
-                    {filteredRums
-                      .slice(Math.ceil(filteredRums.length / 2))
-                      .map((item) => (
-                        <DrinkCard key={item.id} item={item} />
-                      ))}
-                  </ul>
-                </div>
-              </>
-            )}
+              {categoryFilter === 'rom' && (
+                <>
+                  <div className="dryck-column">
+                    <h2 className="dryck-cat-title">
+                      Rom ({filteredRums.length})
+                    </h2>
+                    <ul className="dryck-list">
+                      {filteredRums
+                        .slice(0, Math.ceil(filteredRums.length / 2))
+                        .map((item) => (
+                          <DrinkCard key={item.id} item={item} />
+                        ))}
+                    </ul>
+                  </div>
+                  <div className="dryck-column">
+                    <h2
+                      className="dryck-cat-title"
+                      style={{ visibility: 'hidden' }}
+                    >
+                      Rom ({filteredRums.length})
+                    </h2>
+                    <ul className="dryck-list">
+                      {filteredRums
+                        .slice(Math.ceil(filteredRums.length / 2))
+                        .map((item) => (
+                          <DrinkCard key={item.id} item={item} />
+                        ))}
+                    </ul>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </section>

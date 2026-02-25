@@ -987,10 +987,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   width: 250px; /* specific width for alignment */
 }
 
-.manager-grid.list-view .text-color-brand {
-  /* Price needs to be prominent but aligned */
-}
-
 .manager-grid.list-view .text-color-muted {
   margin-bottom: 0;
   margin-left: 20px;

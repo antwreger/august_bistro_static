@@ -118,14 +118,6 @@
   border-radius: 6px;
 }
 
-.booking-hours-box {
-  margin-top: -4px;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.02);
-}
-
 .booking-hours-title {
   margin: 0 0 8px 0;
   color: var(--CTA_Color);

@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom'
 import { getTastings } from '../utils/dataProvider'
 import HittaOss from '../components/HittaOss'
 import React, { useState } from 'react'
+import BackgroundImage from '../components/BackgroundImage'
+import intebrakvalleImg from '../images/enhalvaugsut.png'
 import { useBooking } from '../context/BookingContext'
 import '../aktuellt.css'
 
@@ -25,72 +27,79 @@ export default function DryckesprovningarPage() {
       <MobileNav />
 
       <section className="news-section" id="news">
-        <div className="news-content">
-          <div className="news-header-content">
-            <div className="news-header" role="banner">
-              <h1>Kommande dryckesprovningar</h1>
+        <BackgroundImage
+          src={intebrakvalleImg}
+          alt="August Bistro dryckesprovningar background"
+          dim={0.65}
+          style={{ borderRadius: 0, minHeight: 480 }}
+        >
+          <div className="news-content">
+            <div className="news-header-content">
+              <div className="news-header" role="banner">
+                <h1>Kommande dryckesprovningar</h1>
+              </div>
+              <p className="description">
+                Våra kommande dryckesprovningar — boka plats och läs mer om
+                varje event.
+              </p>
             </div>
-            <p className="description">
-              Våra kommande dryckesprovningar — boka plats och läs mer om varje
-              event.
-            </p>
-          </div>
 
-          <div className="news-grid">
-            {tastings
-              .slice((currentPage - 1) * perPage, currentPage * perPage)
-              .map((t) => (
-                <Link to={`/tasting/${t.id}`} key={t.id}>
-                  <article className="news-card">
-                    <div className="news-wrapper">
-                      <div className="news-meta">
-                        <small className="news-date">{t.date}</small>
+            <div className="news-grid">
+              {tastings
+                .slice((currentPage - 1) * perPage, currentPage * perPage)
+                .map((t) => (
+                  <Link to={`/tasting/${t.id}`} key={t.id}>
+                    <article className="news-card">
+                      <div className="news-wrapper">
+                        <div className="news-meta">
+                          <small className="news-date">{t.date}</small>
+                        </div>
+                        <h3 className="news-title">{t.title}</h3>
+                        <p className="news-excerpt">{t.excerpt}</p>
+                        <p className="more-info">Läs mer</p>
                       </div>
-                      <h3 className="news-title">{t.title}</h3>
-                      <p className="news-excerpt">{t.excerpt}</p>
-                      <p className="more-info">Läs mer</p>
-                    </div>
-                  </article>
-                </Link>
-              ))}
-          </div>
+                    </article>
+                  </Link>
+                ))}
+            </div>
 
-          <div className="news-grid-footer">
-            <div className="news-grid-info">
-              <small>{tastings.length} provningar</small>
-            </div>
-            <div className="pagination">
-              <button
-                className="page-btn"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-              >
-                ‹
-              </button>
-              {Array.from({ length: totalPages }).map((_, idx) => {
-                const page = idx + 1
-                return (
-                  <button
-                    key={page}
-                    className={`page-btn ${page === currentPage ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </button>
-                )
-              })}
-              <button
-                className="page-btn"
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                disabled={currentPage === totalPages}
-              >
-                ›
-              </button>
+            <div className="news-grid-footer">
+              <div className="news-grid-info">
+                <small>{tastings.length} provningar</small>
+              </div>
+              <div className="pagination">
+                <button
+                  className="page-btn"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  ‹
+                </button>
+                {Array.from({ length: totalPages }).map((_, idx) => {
+                  const page = idx + 1
+                  return (
+                    <button
+                      key={page}
+                      className={`page-btn ${page === currentPage ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  )
+                })}
+                <button
+                  className="page-btn"
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                >
+                  ›
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </BackgroundImage>
       </section>
       <section className="booking-section" id="booking">
         <div className="booking-content fade-near-header-text">
