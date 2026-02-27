@@ -1,6 +1,4 @@
-import { useState, useMemo } from 'react'
-import BackgroundImage from '../components/BackgroundImage'
-import tableImg from '../images/table.jpg'
+import { useState, useMemo, useEffect } from 'react'
 import MobileNav from '../components/MobileNav'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
@@ -205,7 +203,12 @@ export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
-  const [data] = useState(() => getBottles())
+  const [data, setData] = useState({})
+
+  useEffect(() => {
+    getBottles().then(setData)
+  }, [])
+
   const { whiskey = [], rums = [] } = data || {}
   const [search, setSearch] = useState('')
   const [showFilter, setShowFilter] = useState(false)
