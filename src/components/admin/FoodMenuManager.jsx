@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getMenu, saveMenu } from '../../utils/dataProvider'
+import { getMenu, loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
   Edit2,
@@ -15,7 +15,19 @@ export default function FoodMenuManager() {
   const [newSectionTitle, setNewSectionTitle] = useState('')
 
   useEffect(() => {
-    setSections(getMenu())
+    let active = true
+
+    loadMenu()
+      .then((rows) => {
+        if (active) setSections(rows)
+      })
+      .catch(() => {
+        if (active) setSections(getMenu())
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   function saveAndExit(newSections) {

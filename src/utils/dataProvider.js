@@ -125,13 +125,67 @@ function normalizeHoursData(value) {
   }
 }
 
+function normalizeArrayData(value, fallback) {
+  if (Array.isArray(value)) return value
+  return fallback
+}
+
+async function fetchContentFromApi(key) {
+  return fetchJson(buildPublicApiUrl(`content/${encodeURIComponent(key)}`))
+}
+
+async function loadArrayContent({ contentKey, localKey, fallback }) {
+  const localData = get(localKey, fallback)
+
+  try {
+    const payload = await fetchContentFromApi(contentKey)
+    const remoteData = normalizeArrayData(payload?.value, localData)
+
+    if (hasDataMismatch(remoteData, localData)) {
+      save(localKey, remoteData)
+    }
+
+    return remoteData
+  } catch (err) {
+    console.warn(`Failed to load ${contentKey} from API`, err)
+    return localData
+  }
+}
+
+async function persistContentToApi(contentKey, value) {
+  if (!API_URL) return
+  await putJson(buildPublicApiUrl(`content/${encodeURIComponent(contentKey)}`), {
+    value,
+  })
+}
+
 // --- Exports ---
 
 export function getNews() {
   return get(KEYS.NEWS, NEWS_DATA)
 }
+export async function loadNews() {
+  return loadArrayContent({
+    contentKey: 'news',
+    localKey: KEYS.NEWS,
+    fallback: NEWS_DATA,
+  })
+}
 export function saveNews(data) {
-  save(KEYS.NEWS, data)
+  if (!API_URL) {
+    save(KEYS.NEWS, data)
+    return
+  }
+
+  // DB-first persistence, then local cache update.
+  void persistContentToApi('news', data)
+    .then(() => {
+      save(KEYS.NEWS, data)
+    })
+    .catch((err) => {
+      console.warn('Failed to persist news to API', err)
+      save(KEYS.NEWS, data)
+    })
 }
 
 /**
@@ -354,15 +408,55 @@ export function saveBottles(data) {
 export function getTastings() {
   return get(KEYS.TASTINGS, TASTINGS_DATA)
 }
+export async function loadTastings() {
+  return loadArrayContent({
+    contentKey: 'tastings',
+    localKey: KEYS.TASTINGS,
+    fallback: TASTINGS_DATA,
+  })
+}
 export function saveTastings(data) {
-  save(KEYS.TASTINGS, data)
+  if (!API_URL) {
+    save(KEYS.TASTINGS, data)
+    return
+  }
+
+  // DB-first persistence, then local cache update.
+  void persistContentToApi('tastings', data)
+    .then(() => {
+      save(KEYS.TASTINGS, data)
+    })
+    .catch((err) => {
+      console.warn('Failed to persist tastings to API', err)
+      save(KEYS.TASTINGS, data)
+    })
 }
 
 export function getMenu() {
   return get(KEYS.MENU, MENU_DATA)
 }
+export async function loadMenu() {
+  return loadArrayContent({
+    contentKey: 'menu',
+    localKey: KEYS.MENU,
+    fallback: MENU_DATA,
+  })
+}
 export function saveMenu(data) {
-  save(KEYS.MENU, data)
+  if (!API_URL) {
+    save(KEYS.MENU, data)
+    return
+  }
+
+  // DB-first persistence, then local cache update.
+  void persistContentToApi('menu', data)
+    .then(() => {
+      save(KEYS.MENU, data)
+    })
+    .catch((err) => {
+      console.warn('Failed to persist menu to API', err)
+      save(KEYS.MENU, data)
+    })
 }
 
 export function getHours() {

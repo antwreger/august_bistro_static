@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getHours, saveHours } from '../../utils/dataProvider'
+import { getHours, getPublicHours, saveHours } from '../../utils/dataProvider'
 import { Save, Trash2, Plus } from 'lucide-react'
 
 export default function HoursManager() {
@@ -12,9 +12,24 @@ export default function HoursManager() {
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    const loaded = getHours()
-    if (!loaded.extraLines) loaded.extraLines = []
-    setData(loaded)
+    let active = true
+
+    getPublicHours()
+      .then((loaded) => {
+        if (!active) return
+        if (!loaded.extraLines) loaded.extraLines = []
+        setData(loaded)
+      })
+      .catch(() => {
+        if (!active) return
+        const loaded = getHours()
+        if (!loaded.extraLines) loaded.extraLines = []
+        setData(loaded)
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleChange = (key, val) => {

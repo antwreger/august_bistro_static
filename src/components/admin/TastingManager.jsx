@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getTastings, saveTastings } from '../../utils/dataProvider'
+import { getTastings, loadTastings, saveTastings } from '../../utils/dataProvider'
 import {
   Plus,
   Edit2,
@@ -37,7 +37,19 @@ export default function TastingManager() {
   const [formData, setFormData] = useState(INITIAL_FORM)
 
   useEffect(() => {
-    setItems(getTastings())
+    let active = true
+
+    loadTastings()
+      .then((rows) => {
+        if (active) setItems(rows)
+      })
+      .catch(() => {
+        if (active) setItems(getTastings())
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleSave = (newData) => {

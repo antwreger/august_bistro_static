@@ -148,6 +148,14 @@ Notes:
   - LocalStorage is used as cache and updated after DB save succeeds
   - Reads are DB-first and refresh local cache only when DB/local data differ
   - On API failure, localStorage fallback is used and a warning is logged
+- Dashboard save behavior for news/menu/tastings:
+  - Persistence is DB-first via tenant content keys:
+    - `news` -> `PUT /api/public/:tenant/content/news`
+    - `menu` -> `PUT /api/public/:tenant/content/menu`
+    - `tastings` -> `PUT /api/public/:tenant/content/tastings`
+  - LocalStorage is used as cache and updated after DB save succeeds
+  - Reads are DB-first and refresh local cache only when DB/local data differ
+  - On API failure, localStorage fallback is used and a warning is logged
 - If bottle API fetch/mapping fails, frontend falls back to localStorage/seed data from:
   - `src/data/bottlesData.js`
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
-import { getNews, saveNews } from '../../utils/dataProvider'
+import { getNews, loadNews, saveNews } from '../../utils/dataProvider'
 import { Trash2, Edit2, Plus, Save, X, Eye } from 'lucide-react'
 
 // Quill modules for image handling
@@ -27,8 +27,20 @@ export default function NewsManager() {
   const [formData, setFormData] = useState(initialFormState())
 
   useEffect(() => {
-    // Load data on mount
-    setNews(getNews())
+    let active = true
+
+    // Load data on mount (DB-first with local fallback)
+    loadNews()
+      .then((rows) => {
+        if (active) setNews(rows)
+      })
+      .catch(() => {
+        if (active) setNews(getNews())
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   function initialFormState() {

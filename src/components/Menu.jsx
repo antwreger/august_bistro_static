@@ -1,11 +1,27 @@
-import { useState } from 'react'
-import { getMenu } from '../utils/dataProvider'
+import { useEffect, useState } from 'react'
+import { getMenu, loadMenu } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import './menu.css'
 
 export default function Menu() {
   const { openModal } = useBooking()
-  const [sections] = useState(() => getMenu())
+  const [sections, setSections] = useState(() => getMenu())
+
+  useEffect(() => {
+    let active = true
+
+    loadMenu()
+      .then((rows) => {
+        if (active) setSections(rows)
+      })
+      .catch(() => {
+        if (active) setSections(getMenu())
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <section className="menu-section fade-near-header-text" id="meny">
