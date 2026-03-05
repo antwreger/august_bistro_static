@@ -98,6 +98,14 @@ Configured in `src/main.jsx` (HashRouter):
     - `{ "key": "...", "value": { ... }, "updated_at": "..." }`
 - `GET /api/public/:tenant/hours`
   - Alias for `GET /api/public/:tenant/content/hours`
+- `PUT /api/public/:tenant/items/replace`
+  - Replaces items for categories present in request payload:
+    - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
+- `PUT /api/public/:tenant/content/:key`
+  - Upserts tenant content blob:
+    - `{ "value": <any-json> }`
+- `PUT /api/public/:tenant/hours`
+  - Alias write endpoint for hours content (`key = "hours"`)
 - `GET /api/public/:tenant/bottles`
   - Legacy compatibility endpoint, mapped from generic items
   - Response header includes deprecation warning
@@ -111,6 +119,7 @@ Apply migrations in this order:
 2. `platform-api/migrations/002_categories_items.sql`
 3. `platform-api/migrations/003_tenant_content.sql`
 4. `platform-api/migrations/004_backfill_bottles_to_items.sql`
+5. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
 
 Notes:
 
@@ -119,15 +128,26 @@ Notes:
 - `004` is idempotent and handles both legacy bottle variants:
   - `bottles.tenant_id`
   - `bottles.tenant_slug`
+- `005` seeds `dev_tenant` with:
+  - categories: `Whiskey`, `Rum`
+  - sample items in each category
+  - content key `hours`
 
 ## Frontend data behavior
 
 - Tenant public fetches use:
   - `${VITE_API_URL}/api/public/${VITE_TENANT_SLUG || 'a3d_dev'}/*`
+- For local seeded testing, set:
+  - `VITE_TENANT_SLUG=dev_tenant`
 - `getBottles()` fetches generic `/items` and maps them to current `{ whiskey, rums }` UI shape.
 - Opening hours (`Hitta Oss`, booking modal) fetch from:
   - `GET /api/public/:tenant/hours`
   - If unavailable, frontend falls back to localStorage/default hours.
+- Dashboard save behavior for bottles + hours:
+  - Persistence is DB-first (`PUT /items/replace`, `PUT /content/hours`)
+  - LocalStorage is used as cache and updated after DB save succeeds
+  - Reads are DB-first and refresh local cache only when DB/local data differ
+  - On API failure, localStorage fallback is used and a warning is logged
 - If bottle API fetch/mapping fails, frontend falls back to localStorage/seed data from:
   - `src/data/bottlesData.js`
 

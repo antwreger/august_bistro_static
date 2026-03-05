@@ -5,6 +5,8 @@ import {
   getItemsByTenant,
   getLegacyBottlesByTenant,
   getTenantContent,
+  replaceItemsByTenant,
+  upsertTenantContent,
 } from '../helpers/bottles.js'
 
 const router = Router()
@@ -93,6 +95,52 @@ router.get('/:tenant/hours', async (req, res) => {
     res.json(row)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load hours')
+  }
+})
+
+router.put('/:tenant/items/replace', async (req, res) => {
+  const { tenant } = req.params
+  const { items } = req.body || {}
+
+  if (!Array.isArray(items)) {
+    return res.status(400).json({ error: 'Request body must contain items[]' })
+  }
+
+  try {
+    const result = await replaceItemsByTenant(pool, tenant, items)
+    return res.json({ ok: true, ...result })
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to save items')
+  }
+})
+
+router.put('/:tenant/content/:key', async (req, res) => {
+  const { tenant, key } = req.params
+
+  if (!Object.prototype.hasOwnProperty.call(req.body || {}, 'value')) {
+    return res.status(400).json({ error: 'Request body must contain value' })
+  }
+
+  try {
+    const row = await upsertTenantContent(pool, tenant, key, req.body.value)
+    return res.json(row)
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to save content')
+  }
+})
+
+router.put('/:tenant/hours', async (req, res) => {
+  const { tenant } = req.params
+  const value =
+    Object.prototype.hasOwnProperty.call(req.body || {}, 'value')
+      ? req.body.value
+      : req.body
+
+  try {
+    const row = await upsertTenantContent(pool, tenant, 'hours', value)
+    return res.json(row)
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to save hours')
   }
 })
 

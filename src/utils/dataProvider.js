@@ -34,6 +34,18 @@ async function fetchJson(url) {
   return res.json()
 }
 
+async function putJson(url, payload) {
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) throw new Error(`API error ${res.status}`)
+  return res.json()
+}
+
 // Helper: Get or Default
 function get(key, defaultData) {
   try {
@@ -55,6 +67,29 @@ function save(key, data) {
   } catch (err) {
     console.error(`Error saving ${key}`, err)
   }
+}
+
+function normalizeForCompare(value) {
+  if (Array.isArray(value)) {
+    return value.map((entry) => normalizeForCompare(entry))
+  }
+
+  if (value && typeof value === 'object') {
+    const sorted = {}
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = normalizeForCompare(value[key])
+    }
+    return sorted
+  }
+
+  return value
+}
+
+function hasDataMismatch(left, right) {
+  return (
+    JSON.stringify(normalizeForCompare(left)) !==
+    JSON.stringify(normalizeForCompare(right))
+  )
 }
 
 function normalizeHoursData(value) {
@@ -131,6 +166,67 @@ function apiItemToBottleUi(row) {
   }
 }
 
+function bottleUiToApiItem(item, category, sortOrder) {
+  const priceRaw =
+    item?.pris !== undefined && item?.pris !== null && item?.pris !== ''
+      ? item.pris
+      : ''
+
+  const metadata = {
+    namn: item?.namn || '',
+    alder: item?.ålder || item?.alder || '',
+    procent: item?.procent || '',
+    fat: item?.fat || '',
+    rokighet: item?.rökighet || item?.rokighet || '',
+    destilleri: item?.destilleri || '',
+    region: item?.region || '',
+    land: item?.land || '',
+    stil: item?.stil || '',
+    importor: item?.importör || item?.importor || '',
+    buteljerare: item?.buteljerare || '',
+    fritext: item?.fritext || '',
+    pris: priceRaw.toString(),
+  }
+
+  return {
+    category,
+    name: item?.namn || '',
+    description: item?.fritext || '',
+    price_text: priceRaw.toString(),
+    sort_order: sortOrder,
+    metadata,
+  }
+}
+
+async function persistBottlesToApi(data) {
+  if (!API_URL) return
+
+  const whiskeyItems = (data?.whiskey || []).map((item, index) =>
+    bottleUiToApiItem(item, 'Whiskey', (index + 1) * 10)
+  )
+  const rumItems = (data?.rums || []).map((item, index) =>
+    bottleUiToApiItem(item, 'Rum', (index + 1) * 10)
+  )
+
+  await putJson(buildPublicApiUrl('items/replace'), {
+    items: [...whiskeyItems, ...rumItems],
+  })
+}
+
+async function persistHoursToApi(data) {
+  if (!API_URL) return
+  const normalized = normalizeHoursData(data)
+  const value = {
+    line1: normalized.line1,
+    line2: normalized.line2,
+    line3: normalized.line3,
+    extraLines: normalized.extraLines,
+    lines: normalized.lines,
+  }
+
+  await putJson(buildPublicApiUrl('content/hours'), { value })
+}
+
 async function fetchTenantItemsRaw(options = {}) {
   const params = new URLSearchParams()
 
@@ -180,17 +276,22 @@ export async function getTenantContent(key) {
 }
 
 export async function getPublicHours() {
+  const localHours = normalizeHoursData(getHours())
+
   try {
     const payload = await fetchJson(buildPublicApiUrl('hours'))
     const normalized = normalizeHoursData(payload?.value)
     if (normalized.lines.length > 0) {
+      if (hasDataMismatch(normalized, localHours)) {
+        save(KEYS.HOURS, normalized)
+      }
       return normalized
     }
   } catch (err) {
     console.warn('Failed to load public hours', err)
   }
 
-  return normalizeHoursData(getHours())
+  return localHours
 }
 
 /**
@@ -198,6 +299,8 @@ export async function getPublicHours() {
  * so Dryck.jsx doesn't need a refactor tonight.
  */
 export async function getBottles() {
+  const localData = get(KEYS.BOTTLES, BOTTLES_DATA)
+
   try {
     const rows = await fetchTenantItemsRaw({ activeOnly: true })
 
@@ -218,15 +321,34 @@ export async function getBottles() {
       }
     }
 
-    return { whiskey, rums }
+    const remoteData = { whiskey, rums }
+
+    if (hasDataMismatch(remoteData, localData)) {
+      save(KEYS.BOTTLES, remoteData)
+    }
+
+    return remoteData
   } catch (err) {
     console.warn('API failed, falling back to localStorage', err)
-    return get(KEYS.BOTTLES, BOTTLES_DATA)
+    return localData
   }
 }
 
 export function saveBottles(data) {
-  save(KEYS.BOTTLES, data)
+  if (!API_URL) {
+    save(KEYS.BOTTLES, data)
+    return
+  }
+
+  // DB-first persistence, then local cache update.
+  void persistBottlesToApi(data)
+    .then(() => {
+      save(KEYS.BOTTLES, data)
+    })
+    .catch((err) => {
+      console.warn('Failed to persist bottles to API', err)
+      save(KEYS.BOTTLES, data)
+    })
 }
 
 export function getTastings() {
@@ -247,5 +369,18 @@ export function getHours() {
   return get(KEYS.HOURS, DEFAULT_HOURS)
 }
 export function saveHours(data) {
-  save(KEYS.HOURS, data)
+  if (!API_URL) {
+    save(KEYS.HOURS, data)
+    return
+  }
+
+  // DB-first persistence, then local cache update.
+  void persistHoursToApi(data)
+    .then(() => {
+      save(KEYS.HOURS, data)
+    })
+    .catch((err) => {
+      console.warn('Failed to persist hours to API', err)
+      save(KEYS.HOURS, data)
+    })
 }
