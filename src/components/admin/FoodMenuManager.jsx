@@ -12,6 +12,8 @@ import {
 export default function FoodMenuManager() {
   const [sections, setSections] = useState([])
   const [editingItem, setEditingItem] = useState(null)
+  const [editingSectionIndex, setEditingSectionIndex] = useState(null)
+  const [editingSectionTitle, setEditingSectionTitle] = useState('')
   const [newSectionTitle, setNewSectionTitle] = useState('')
 
   useEffect(() => {
@@ -34,6 +36,8 @@ export default function FoodMenuManager() {
     setSections(newSections)
     saveMenu(newSections)
     setEditingItem(null)
+    setEditingSectionIndex(null)
+    setEditingSectionTitle('')
   }
 
   function addSection() {
@@ -73,6 +77,22 @@ export default function FoodMenuManager() {
     const updated = [...sections]
     updated[index].title = newTitle
     saveAndExit(updated)
+  }
+
+  function startEditSectionTitle(index) {
+    setEditingSectionIndex(index)
+    setEditingSectionTitle(sections[index]?.title || '')
+  }
+
+  function cancelEditSectionTitle() {
+    setEditingSectionIndex(null)
+    setEditingSectionTitle('')
+  }
+
+  function saveSectionTitle(index) {
+    const title = editingSectionTitle.trim()
+    if (!title) return
+    updateSectionTitle(index, title)
   }
 
   function deleteItem(sectionIndex, itemIndex) {
@@ -144,15 +164,51 @@ export default function FoodMenuManager() {
           className="manager-card margin-bottom-xxl padding-none overflow-clip"
         >
           <div className="section-header layout-row-between">
-            <div className="layout-row-center gap-medium-small">
-              <input
-                value={section.title}
-                onChange={(e) => updateSectionTitle(secIdx, e.target.value)}
-                className="section-title-input"
-              />
-            </div>
+            {editingSectionIndex === secIdx ? (
+              <div className="layout-row-center gap-medium-small">
+                <input
+                  value={editingSectionTitle}
+                  onChange={(e) => setEditingSectionTitle(e.target.value)}
+                  className="section-title-input section-title-input-editing"
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      saveSectionTitle(secIdx)
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault()
+                      cancelEditSectionTitle()
+                    }
+                  }}
+                />
+                <button
+                  onClick={() => saveSectionTitle(secIdx)}
+                  className="btn-secondary small"
+                  disabled={!editingSectionTitle.trim()}
+                >
+                  Spara
+                </button>
+                <button
+                  onClick={cancelEditSectionTitle}
+                  className="btn-secondary small"
+                >
+                  Avbryt
+                </button>
+              </div>
+            ) : (
+              <h3 className="margin-none font-title">{section.title}</h3>
+            )}
 
             <div className="layout-row-center gap-medium-small">
+              <button
+                onClick={() => startEditSectionTitle(secIdx)}
+                className="btn-icon"
+                title="Redigera sektionsrubrik"
+                disabled={editingSectionIndex !== null}
+              >
+                <Edit2 size={18} />
+              </button>
               <button
                 onClick={() => moveSection(secIdx, -1)}
                 disabled={secIdx === 0}

@@ -695,6 +695,14 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   color: #ca9e72;
 }
 
+.section-title-input-editing {
+  min-width: 240px;
+  padding: 8px 10px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  background: #111;
+}
+
 .menu-item-row {
   display: flex;
   justify-content: flex-start;

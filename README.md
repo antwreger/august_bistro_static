@@ -82,6 +82,13 @@ Configured in `src/main.jsx` (HashRouter):
 - `/news/:id`
 - `/tasting/:id`
 
+## Admin behavior
+
+- In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
+  - Click the section edit icon (`pencil`) to start editing.
+  - `Spara` commits the new title, `Avbryt` discards it.
+  - Keyboard shortcuts: `Enter` = save, `Escape` = cancel.
+
 ## Backend API routes
 
 - `GET /health`
