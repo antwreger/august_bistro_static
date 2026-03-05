@@ -116,8 +116,8 @@ export default function TastingManager() {
     }
   }
 
-  // Form Component (Left side of Edit View or inside Modal)
-  const TastingForm = ({ onCancel, isModal }) => {
+  // Form rendering (left side of edit view or inside modal)
+  const renderTastingForm = (onCancel) => {
     const handleImageUpload = (e) => {
       const file = e.target.files[0]
       if (file) {
@@ -235,8 +235,8 @@ export default function TastingManager() {
     )
   }
 
-  // Live Preview Component
-  const LivePreview = () => (
+  // Live preview rendering
+  const renderLivePreview = () => (
     <div className="h-100 flex-column">
       <h3 className="preview-heading">Live Preview</h3>
 
@@ -300,12 +300,10 @@ export default function TastingManager() {
                 <div className="split-layout">
                   {/* Left: Form */}
                   <div>
-                    <TastingForm onCancel={cancelInlineEdit} />
+                    {renderTastingForm(cancelInlineEdit)}
                   </div>
                   {/* Right: Preview */}
-                  <div>
-                    <LivePreview />
-                  </div>
+                  <div>{renderLivePreview()}</div>
                 </div>
               </div>
             )
@@ -421,7 +419,7 @@ export default function TastingManager() {
               </button>
             </div>
             {/* For modal add, we might not need split view, keeping standard */}
-            <TastingForm onCancel={() => setIsAddModalOpen(false)} isModal />
+            {renderTastingForm(() => setIsAddModalOpen(false))}
           </div>
         </div>
       )}
