@@ -5,6 +5,7 @@ import {
   getItemsByTenant,
   getLegacyBottlesByTenant,
   getTenantContent,
+  getTenantContents,
   replaceItemsByTenant,
   upsertTenantContent,
 } from '../helpers/bottles.js'
@@ -73,6 +74,17 @@ router.get('/:tenant/categories', async (req, res) => {
     res.json(rows)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load categories')
+  }
+})
+
+router.get('/:tenant/content', async (req, res) => {
+  const { tenant } = req.params
+
+  try {
+    const rows = await getTenantContents(pool, tenant)
+    res.json(rows)
+  } catch (err) {
+    handleRouteError(res, err, 'Failed to load content')
   }
 })
 

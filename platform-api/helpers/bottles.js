@@ -30,6 +30,16 @@ const CONTENT_BY_TENANT_AND_KEY_QUERY = `
   LIMIT 1
 `
 
+const CONTENT_BY_TENANT_QUERY = `
+  SELECT
+    tc.key,
+    tc.value,
+    tc.updated_at
+  FROM public.tenant_content tc
+  WHERE tc.tenant_id = $1
+  ORDER BY tc.key ASC
+`
+
 const ITEMS_BASE_QUERY = `
   SELECT
     i.id,
@@ -176,6 +186,12 @@ export async function getTenantContent(pool, tenantSlug, key) {
   }
 
   return rows[0]
+}
+
+export async function getTenantContents(pool, tenantSlug) {
+  const tenant = await requireTenant(pool, tenantSlug)
+  const { rows } = await pool.query(CONTENT_BY_TENANT_QUERY, [tenant.id])
+  return rows
 }
 
 export async function getLegacyBottlesByTenant(pool, tenantSlug) {

@@ -78,6 +78,7 @@ Configured in `src/main.jsx` (HashRouter):
 - `/meny`
 - `/dryckesprovningar`
 - `/dryck`
+- `/tenant-test` (dev utility page comparing tenant `categories`, `items`, and all `content` keys)
 - `/news/:id`
 - `/tasting/:id`
 
@@ -96,6 +97,9 @@ Configured in `src/main.jsx` (HashRouter):
 - `GET /api/public/:tenant/content/:key`
   - Returns tenant content blob:
     - `{ "key": "...", "value": { ... }, "updated_at": "..." }`
+- `GET /api/public/:tenant/content`
+  - Returns all tenant content entries:
+    - `[{ "key": "...", "value": <json>, "updated_at": "..." }]`
 - `GET /api/public/:tenant/hours`
   - Alias for `GET /api/public/:tenant/content/hours`
 - `PUT /api/public/:tenant/items/replace`
