@@ -1,9 +1,44 @@
-import { useState } from 'react'
-import { getHours } from '../utils/dataProvider'
+import { useEffect, useMemo, useState } from 'react'
+import { getHours, getPublicHours } from '../utils/dataProvider'
 import './hittaOss.css'
 
 export function HittaOss() {
-  const [hours] = useState(() => getHours())
+  const [hours, setHours] = useState(() => getHours())
+
+  useEffect(() => {
+    let active = true
+
+    getPublicHours()
+      .then((nextHours) => {
+        if (active) {
+          setHours(nextHours)
+        }
+      })
+      .catch(() => {
+        // Intentionally ignored: component keeps local fallback hours.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const hoursLines = useMemo(() => {
+    if (Array.isArray(hours?.lines) && hours.lines.length > 0) {
+      return hours.lines
+    }
+
+    return [
+      hours?.line1,
+      hours?.line2,
+      hours?.line3,
+      ...(Array.isArray(hours?.extraLines) ? hours.extraLines : []),
+    ].filter(Boolean)
+  }, [hours])
+
+  const primaryLines = hoursLines.slice(0, 3)
+  const extraLines = hoursLines.slice(3)
+
   return (
     <section className="findus-section" id="findus">
       <div className="findus-content">
@@ -28,15 +63,15 @@ export function HittaOss() {
           <div className="hours">
             <h3>Öppettider</h3>
             <p>
-              {hours.line1}
+              {primaryLines[0] || ''}
               <br />
-              {hours.line2}
+              {primaryLines[1] || ''}
               <br />
-              {hours.line3}
+              {primaryLines[2] || ''}
             </p>
-            {hours.extraLines && hours.extraLines.length > 0 && (
+            {extraLines.length > 0 && (
               <div className="extra-hours">
-                {hours.extraLines.map((line, i) => (
+                {extraLines.map((line, i) => (
                   <p key={i} className="extra-line">
                     {line}
                   </p>
