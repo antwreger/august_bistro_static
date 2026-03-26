@@ -4,9 +4,9 @@ import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
 import { Link } from 'react-router-dom'
-import { getTastings } from '../utils/dataProvider'
+import { getTastings, loadTastings } from '../utils/dataProvider'
 import HittaOss from '../components/HittaOss'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import BackgroundImage from '../components/BackgroundImage'
 import intebrakvalleImg from '../images/enhalvaugsut.png'
 import { useBooking } from '../context/BookingContext'
@@ -17,10 +17,26 @@ export default function DryckesprovningarPage() {
   useFadeNearHeader()
   useScrollToMiddle()
   const { openModal } = useBooking()
-  const [tastings] = useState(() => getTastings())
+  const [tastings, setTastings] = useState(() => getTastings())
   const perPage = 6
   const [currentPage, setCurrentPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(tastings.length / perPage))
+
+  useEffect(() => {
+    let active = true
+
+    loadTastings()
+      .then((rows) => {
+        if (active) setTastings(rows)
+      })
+      .catch(() => {
+        if (active) setTastings(getTastings())
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
   return (
     <div className="app-root">
       <Header />

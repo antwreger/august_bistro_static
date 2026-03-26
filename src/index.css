@@ -191,7 +191,14 @@ header.is-fading::after {
 }
 
 .insta-link {
-  transform: translateY(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.insta-link svg {
   display: block;
   width: 26px;
   height: 26px;
@@ -201,11 +208,37 @@ header.is-fading::after {
 .lang-select {
   font: inherit;
   border: none;
-  background: black;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: black;
+  background-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20shape-rendering%3D%22geometricPrecision%22%20text-rendering%3D%22geometricPrecision%22%20image-rendering%3D%22optimizeQuality%22%20fill-rule%3D%22evenodd%22%20clip-rule%3D%22evenodd%22%20viewBox%3D%220%200%20203.55%20141.6%22%3E%3Cg%20fill-rule%3D%22nonzero%22%3E%3Cpath%20fill%3D%22%23006AA7%22%20d%3D%22M11.19%200h181.17c6.15%200%2011.19%205.03%2011.19%2011.19v119.22c0%206.16-5.04%2011.19-11.19%2011.19H11.19C5.03%20141.6%200%20136.57%200%20130.41V11.19C0%205.03%205.03%200%2011.19%200z%22%2F%3E%3Cpath%20fill%3D%22%23FECC00%22%20d%3D%22M0%2056.51h58.9V0h28.58v56.51h116.07v28.58H87.48v56.51H58.9V85.09H0z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23ca9f72'%3E%3Cpath d='M5.516 7.548l4.484 4.484 4.484-4.484a.75.75 0 011.06 1.06l-5.014 5.015a.75.75 0 01-1.06 0L4.456 8.608a.75.75 0 011.06-1.06z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat;
+  background-position:
+    left 6px center,
+    right 6px center;
+  background-size:
+    26px auto,
+    12px 12px;
   color: var(--CTA_Color);
-  padding: 0.25rem;
-  font-size: 1.5rem;
+  height: 26px;
+  padding: 0 1.65rem 0 2.25rem;
+  font-size: 0.9rem;
+  line-height: 1;
   cursor: pointer;
+}
+
+.lang-select[data-lang='en'] {
+  background-image:
+    url("data:image/svg+xml,%3C%3Fxml%20version%3D%221.0%22%20encoding%3D%22utf-8%22%3F%3E%3Csvg%20version%3D%221.1%22%20id%3D%22Layer_1%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3Axlink%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink%22%20x%3D%220px%22%20y%3D%220px%22%20viewBox%3D%220%200%2055.2%2038.4%22%20style%3D%22enable-background%3Anew%200%200%2055.2%2038.4%22%20xml%3Aspace%3D%22preserve%22%3E%3Cstyle%20type%3D%22text%2Fcss%22%3E.st0%7Bfill%3A%23FEFEFE%3B%7D%20.st1%7Bfill%3A%23C8102E%3B%7D%20.st2%7Bfill%3A%23012169%3B%7D%3C%2Fstyle%3E%3Cg%3E%3Cpath%20class%3D%22st0%22%20d%3D%22M2.87%2C38.4h49.46c1.59-0.09%2C2.87-1.42%2C2.87-3.03V3.03c0-1.66-1.35-3.02-3.01-3.03H3.01%20C1.35%2C0.01%2C0%2C1.37%2C0%2C3.03v32.33C0%2C36.98%2C1.28%2C38.31%2C2.87%2C38.4L2.87%2C38.4z%22%2F%3E%3Cpolygon%20class%3D%22st1%22%20points%3D%2223.74%2C23.03%2023.74%2C38.4%2031.42%2C38.4%2031.42%2C23.03%2055.2%2C23.03%2055.2%2C15.35%2031.42%2C15.35%2031.42%2C0%2023.74%2C0%2023.74%2C15.35%200%2C15.35%200%2C23.03%2023.74%2C23.03%22%2F%3E%3Cpath%20class%3D%22st2%22%20d%3D%22M33.98%2C12.43V0h18.23c1.26%2C0.02%2C2.34%2C0.81%2C2.78%2C1.92L33.98%2C12.43L33.98%2C12.43z%22%2F%3E%3Cpath%20class%3D%22st2%22%20d%3D%22M33.98%2C25.97V38.4h18.35c1.21-0.07%2C2.23-0.85%2C2.66-1.92L33.98%2C25.97L33.98%2C25.97z%22%2F%3E%3Cpath%20class%3D%22st2%22%20d%3D%22M21.18%2C25.97V38.4H2.87c-1.21-0.07-2.24-0.85-2.66-1.94L21.18%2C25.97L21.18%2C25.97z%22%2F%3E%3Cpath%20class%3D%22st2%22%20d%3D%22M21.18%2C12.43V0H2.99C1.73%2C0.02%2C0.64%2C0.82%2C0.21%2C1.94L21.18%2C12.43L21.18%2C12.43z%22%2F%3E%3Cpolygon%20class%3D%22st2%22%20points%3D%220%2C12.8%207.65%2C12.8%200%2C8.97%200%2C12.8%22%2F%3E%3Cpolygon%20class%3D%22st2%22%20points%3D%2255.2%2C12.8%2047.51%2C12.8%2055.2%2C8.95%2055.2%2C12.8%22%2F%3E%3Cpolygon%20class%3D%22st2%22%20points%3D%2255.2%2C25.6%2047.51%2C25.6%2055.2%2C29.45%2055.2%2C25.6%22%2F%3E%3Cpolygon%20class%3D%22st2%22%20points%3D%220%2C25.6%207.65%2C25.6%200%2C29.43%200%2C25.6%22%2F%3E%3Cpolygon%20class%3D%22st1%22%20points%3D%2255.2%2C3.25%2036.15%2C12.8%2040.41%2C12.8%2055.2%2C5.4%2055.2%2C3.25%22%2F%3E%3Cpolygon%20class%3D%22st1%22%20points%3D%2219.01%2C25.6%2014.75%2C25.6%200%2C32.98%200%2C35.13%2019.05%2C25.6%2019.01%2C25.6%22%2F%3E%3Cpolygon%20class%3D%22st1%22%20points%3D%2210.52%2C12.81%2014.78%2C12.81%200%2C5.41%200%2C7.55%2010.52%2C12.81%22%2F%3E%3Cpolygon%20class%3D%22st1%22%20points%3D%2244.63%2C25.59%2040.37%2C25.59%2055.2%2C33.02%2055.2%2C30.88%2044.63%2C25.59%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23ca9f72'%3E%3Cpath d='M5.516 7.548l4.484 4.484 4.484-4.484a.75.75 0 011.06 1.06l-5.014 5.015a.75.75 0 01-1.06 0L4.456 8.608a.75.75 0 011.06-1.06z'/%3E%3C/svg%3E");
+}
+
+.lang-select option {
+  background: black;
+  color: white;
 }
 
 .lang-select:active,
@@ -743,12 +776,17 @@ footer p {
     align-items: center;
   }
   .lang-select {
-    padding: 0.75rem;
-    font-size: 1rem;
+    height: 24px;
+    padding: 0 1.45rem 0 2.05rem;
+    background-size:
+      24px auto,
+      12px 12px;
+    font-size: 0.85rem;
   }
-  .insta-link img {
-    width: 20px;
-    height: 20px;
+  .insta-link,
+  .insta-link svg {
+    width: 24px;
+    height: 24px;
   }
 
   /* Turn nav into a slide-down panel */

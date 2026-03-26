@@ -1,6 +1,11 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { getTastings, getNews } from '../utils/dataProvider'
+import {
+  getTastings,
+  getNews,
+  loadNews,
+  loadTastings,
+} from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
 import '../index.css'
@@ -10,8 +15,45 @@ export default function Blob({ type }) {
   const { id } = useParams()
   const nid = Number(id)
   const { openModal } = useBooking()
+  const [data, setData] = useState(() =>
+    type === 'news' ? getNews() : getTastings()
+  )
+  const [isLoaded, setIsLoaded] = useState(false)
 
-  const data = type === 'news' ? getNews() : getTastings()
+  useEffect(() => {
+    let active = true
+    const loader = type === 'news' ? loadNews : loadTastings
+
+    loader()
+      .then((rows) => {
+        if (active) {
+          setData(rows)
+          setIsLoaded(true)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setData(type === 'news' ? getNews() : getTastings())
+          setIsLoaded(true)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [type])
+
+  if (!isLoaded) {
+    return (
+      <>
+        <Header />
+        <div className="blob-not-found">
+          <h2>Laddar...</h2>
+        </div>
+      </>
+    )
+  }
+
   const item = data.find((n) => n.id === nid)
 
   if (!item) {

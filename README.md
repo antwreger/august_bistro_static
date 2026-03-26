@@ -1,78 +1,199 @@
-# React + TypeScript + Vite
+# August Bistro
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This repository contains:
 
-Currently, two official plugins are available:
+- A Vite + React frontend (`/`)
+- A Node.js + Express + PostgreSQL API (`/platform-api`)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Repository structure
 
-## Seed Data
-
-- Bottle seed data lives in `src/data/bottlesData.js`.
-- Current default bottle count: `150` (`42` whiskey + `108` rum).
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```text
+.
+├── src/                    # Frontend source
+├── platform-api/           # Backend API
+│   ├── server.js
+│   ├── db.js
+│   ├── routes/
+│   ├── helpers/
+│   ├── package.json
+│   └── .env.example
+├── docs/                   # Build output (GitHub Pages)
+└── vite.config.ts
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Prerequisites
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- Node.js + npm
+- PostgreSQL (for `platform-api`)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Local development
+
+### 1) Start backend API
+
+```bash
+cd platform-api
+cp .env.example .env
+npm install
+npm run start
 ```
+
+`platform-api/.env.example`:
+
+```env
+PORT=3001
+
+PGHOST=localhost
+PGPORT=5432
+PGDATABASE=platform
+PGUSER=postgres
+PGPASSWORD=changeme
+
+CORS_ORIGINS=http://localhost:5174,http://localhost:5173
+```
+
+### 2) Start frontend
+
+In the repo root, create/update `.env` with:
+
+```env
+VITE_API_URL=http://localhost:3001
+VITE_TENANT_SLUG=a3d_dev
+VITE_WEB3FORMS_KEY=your_web3forms_key
+```
+
+Then run:
+
+```bash
+npm install
+npm run dev
+```
+
+## Frontend routes
+
+Configured in `src/main.jsx` (HashRouter):
+
+- `/`
+- `/ab-admin-portal/*`
+- `/aktuellt`
+- `/meny`
+- `/dryckesprovningar`
+- `/dryck`
+- `/tenant-test` (dev utility page comparing tenant `categories`, `items`, and all `content` keys)
+- `/news/:id`
+- `/tasting/:id`
+
+## Header UI
+
+- The header language dropdown (`src/components/Header.jsx`) uses `SV`/`EN` option labels and custom SVG flag icons for Sweden (`sv`) and UK (`en`) rendered from CSS in `src/index.css`.
+- The Instagram icon link and language dropdown are aligned with shared fixed control heights in `src/index.css`.
+- The language flag graphics are sized to match the Instagram icon size for consistent header icon scale.
+
+## Admin behavior
+
+- In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
+  - Click the section edit icon (`pencil`) to start editing.
+  - `Spara` commits the new title, `Avbryt` discards it.
+  - Keyboard shortcuts: `Enter` = save, `Escape` = cancel.
+
+## Backend API routes
+
+- `GET /health`
+  - Healthy DB: `200` with `{ "ok": true, "db": true }`
+  - Unhealthy DB: `500` with `{ "ok": true, "db": false }`
+- `GET /api/public/:tenant/items`
+  - Returns tenant-scoped items joined with category data
+  - Optional query params:
+    - `category=<category-name-or-slug>`
+    - `activeOnly=true|false` (default: `true`)
+- `GET /api/public/:tenant/categories`
+  - Returns category rows from `public.categories`
+- `GET /api/public/:tenant/content/:key`
+  - Returns tenant content blob:
+    - `{ "key": "...", "value": { ... }, "updated_at": "..." }`
+- `GET /api/public/:tenant/content`
+  - Returns all tenant content entries:
+    - `[{ "key": "...", "value": <json>, "updated_at": "..." }]`
+- `GET /api/public/:tenant/hours`
+  - Alias for `GET /api/public/:tenant/content/hours`
+- `PUT /api/public/:tenant/items/replace`
+  - Replaces items for categories present in request payload:
+    - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
+- `PUT /api/public/:tenant/content/:key`
+  - Upserts tenant content blob:
+    - `{ "value": <any-json> }`
+- `PUT /api/public/:tenant/hours`
+  - Alias write endpoint for hours content (`key = "hours"`)
+- `GET /api/public/:tenant/bottles`
+  - Legacy compatibility endpoint, mapped from generic items
+  - Response header includes deprecation warning
+  - Use `GET /api/public/:tenant/items` for new integrations
+
+## Database migrations
+
+Apply migrations in this order:
+
+1. `platform-api/migrations/001_init.sql`
+2. `platform-api/migrations/002_categories_items.sql`
+3. `platform-api/migrations/003_tenant_content.sql`
+4. `platform-api/migrations/004_backfill_bottles_to_items.sql`
+5. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
+
+Notes:
+
+- `003` adds generic tenant-scoped JSON content (`tenant_content`), including support for `hours` under key `"hours"`.
+- `004` backfills legacy `public.bottles` data into `public.categories` and `public.items`.
+- `004` is idempotent and handles both legacy bottle variants:
+  - `bottles.tenant_id`
+  - `bottles.tenant_slug`
+- `005` seeds `dev_tenant` with:
+  - categories: `Whiskey`, `Rum`
+  - sample items in each category
+  - content key `hours`
+
+## Frontend data behavior
+
+- Tenant public fetches use:
+  - `${VITE_API_URL}/api/public/${VITE_TENANT_SLUG || 'a3d_dev'}/*`
+- For local seeded testing, set:
+  - `VITE_TENANT_SLUG=dev_tenant`
+- `getBottles()` fetches generic `/items` and maps them to current `{ whiskey, rums }` UI shape.
+- Opening hours (`Hitta Oss`, booking modal) fetch from:
+  - `GET /api/public/:tenant/hours`
+  - If unavailable, frontend falls back to localStorage/default hours.
+- Dashboard save behavior for bottles + hours:
+  - Persistence is DB-first (`PUT /items/replace`, `PUT /content/hours`)
+  - LocalStorage is used as cache and updated after DB save succeeds
+  - Reads are DB-first and refresh local cache only when DB/local data differ
+  - On API failure, localStorage fallback is used and a warning is logged
+- Dashboard save behavior for news/menu/tastings:
+  - Persistence is DB-first via tenant content keys:
+    - `news` -> `PUT /api/public/:tenant/content/news`
+    - `menu` -> `PUT /api/public/:tenant/content/menu`
+    - `tastings` -> `PUT /api/public/:tenant/content/tastings`
+  - LocalStorage is used as cache and updated after DB save succeeds
+  - Reads are DB-first and refresh local cache only when DB/local data differ
+  - On API failure, localStorage fallback is used and a warning is logged
+- If bottle API fetch/mapping fails, frontend falls back to localStorage/seed data from:
+  - `src/data/bottlesData.js`
+
+## Scripts
+
+Repo root (`package.json`):
+
+- `npm run dev` -> start Vite dev server
+- `npm run build` -> production build to `docs/`
+- `npm run preview` -> preview build
+- `npm run lint` -> run ESLint
+- `npm run deploy` -> deploy `docs/` via `gh-pages`
+
+Backend (`platform-api/package.json`):
+
+- `npm run start` -> start API (`node server.js`)
+- `npm run dev` -> start API (`node server.js`)
+
+## Deployment notes
+
+- Frontend build uses:
+  - `base: '/august_bistro_react/'`
+  - `outDir: 'docs'`
+- Nginx and PM2 are not managed in this repository.

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import './bookingModal.css'
 import submitToWeb3Forms from '../utils/web3forms'
-import { getHours } from '../utils/dataProvider'
+import { getHours, getPublicHours } from '../utils/dataProvider'
 
 export default function BookingModal({ open, onClose, prefill = {} }) {
   const [form, setForm] = useState({
@@ -14,7 +14,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     special_needs: '',
     subject: 'Bokningsförfrågan',
   })
-  const [hours] = useState(() => getHours())
+  const [hours, setHours] = useState(() => getHours())
 
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(null)
@@ -22,10 +22,15 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
 
   const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'your_default_key'
   const hoursLines = [
-    hours?.line1,
-    hours?.line2,
-    hours?.line3,
-    ...(Array.isArray(hours?.extraLines) ? hours.extraLines : []),
+    ...(Array.isArray(hours?.lines) ? hours.lines : []),
+    ...(Array.isArray(hours?.lines)
+      ? []
+      : [
+          hours?.line1,
+          hours?.line2,
+          hours?.line3,
+          ...(Array.isArray(hours?.extraLines) ? hours.extraLines : []),
+        ]),
   ].filter(Boolean)
 
   useEffect(() => {
@@ -41,6 +46,24 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     if (open) window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
+
+  useEffect(() => {
+    let active = true
+
+    getPublicHours()
+      .then((nextHours) => {
+        if (active) {
+          setHours(nextHours)
+        }
+      })
+      .catch(() => {
+        // Intentionally ignored: component keeps local fallback hours.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   if (!open) return null
 

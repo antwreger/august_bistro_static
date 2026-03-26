@@ -57,8 +57,13 @@ export default function BottleManager() {
     loadData()
   }, [])
 
-  const loadData = () => {
-    setData(getBottles())
+  const loadData = async () => {
+    try {
+      const loaded = await getBottles()
+      setData(loaded)
+    } catch (_err) {
+      setData({ whiskey: [], rums: [] })
+    }
   }
 
   const handleSaveData = (newData) => {

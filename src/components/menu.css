@@ -89,7 +89,7 @@
 #dynamic-menu .dyn-item__ingredients {
   font-family: 'Lato', system-ui, sans-serif;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.65);
+  color: #666;
   margin-top: 0.25rem;
   text-align: center;
   font-style: italic;
