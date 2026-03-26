@@ -82,6 +82,12 @@ Configured in `src/main.jsx` (HashRouter):
 - `/news/:id`
 - `/tasting/:id`
 
+## Header UI
+
+- The header language dropdown (`src/components/Header.jsx`) uses `SV`/`EN` option labels and custom SVG flag icons for Sweden (`sv`) and UK (`en`) rendered from CSS in `src/index.css`.
+- The Instagram icon link and language dropdown are aligned with shared fixed control heights in `src/index.css`.
+- The language flag graphics are sized to match the Instagram icon size for consistent header icon scale.
+
 ## Admin behavior
 
 - In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:

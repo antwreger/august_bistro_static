@@ -79,9 +79,13 @@ function Header() {
           className="lang-select"
           aria-label="Välj språk"
           defaultValue="sv"
+          data-lang="sv"
+          onChange={(event) => {
+            event.currentTarget.dataset.lang = event.currentTarget.value
+          }}
         >
-          <option value="sv">🇸🇪</option>
-          <option value="en">🇬🇧</option>
+          <option value="sv">SV</option>
+          <option value="en">EN</option>
         </select>
       </div>
     </header>
