@@ -18,7 +18,7 @@ export function Hero() {
           Liten intim krog med stort utbud i utkanten av Göteborg
         </span>
 
-        <Link to="/meny" className="btn">
+        <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} className="btn">
           Meny
         </Link>
         <Link to="/dryck" className="btn">

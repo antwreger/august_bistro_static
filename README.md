@@ -17,7 +17,7 @@ This repository contains:
 │   ├── helpers/
 │   ├── package.json
 │   └── .env.example
-├── docs/                   # Build output (GitHub Pages)
+├── docs/                   # Build output
 └── vite.config.ts
 ```
 
@@ -70,7 +70,7 @@ npm run dev
 
 ## Frontend routes
 
-Configured in `src/main.jsx` (HashRouter):
+Configured in `src/main.jsx` (BrowserRouter):
 
 - `/`
 - `/ab-admin-portal/*`
@@ -194,6 +194,7 @@ Backend (`platform-api/package.json`):
 ## Deployment notes
 
 - Frontend build uses:
-  - `base: '/august_bistro_react/'`
   - `outDir: 'docs'`
+- Frontend routing uses `BrowserRouter`, so production hosting must rewrite app routes to `index.html`.
+- If the frontend is served from a subpath instead of `/`, set Vite `base` to that subpath.
 - Nginx and PM2 are not managed in this repository.

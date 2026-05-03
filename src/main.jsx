@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import App from './App'
 import AdminRoutes from './pages/Admin'
 import Aktuellt from './pages/Aktuellt'
@@ -15,7 +15,7 @@ import './index.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <HashRouter>
+    <BrowserRouter>
       <ScrollToTop />
       <BookingProvider>
         <Routes>
@@ -30,6 +30,6 @@ createRoot(document.getElementById('root')).render(
           <Route path="/tasting/:id" element={<Blob type="tasting" />} />
         </Routes>
       </BookingProvider>
-    </HashRouter>
+    </BrowserRouter>
   </React.StrictMode>
 )

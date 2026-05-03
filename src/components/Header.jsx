@@ -11,10 +11,10 @@ function Header() {
       <nav id="primary-nav">
         <ul>
           <li>
-            <Link to="/meny">Meny</Link>
+            <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }}>Meny</Link>
           </li>
           <li>
-            <a href="#/#about">Om Oss</a>
+            <Link to={{ pathname: '/', hash: '#about' }}>Om Oss</Link>
           </li>
           <li>
             <Link to="/dryck">Whiskey & Rom</Link>
@@ -31,7 +31,7 @@ function Header() {
             <Link to="/aktuellt">Aktuellt</Link>
           </li>
           <li>
-            <a href="#/#findus">Hitta Oss</a>
+            <Link to={{ pathname: '/', hash: '#findus' }}>Hitta Oss</Link>
           </li>
         </ul>
       </nav>
