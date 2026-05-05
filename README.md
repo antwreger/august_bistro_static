@@ -121,10 +121,6 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Deletes one tenant content blob by key
 - `DELETE /api/public/:tenant/hours`
   - Alias delete endpoint for hours content (`key = "hours"`)
-- `GET /api/public/:tenant/bottles`
-  - Legacy compatibility endpoint, mapped from generic items
-  - Response header includes deprecation warning
-  - Use `GET /api/public/:tenant/items` for new integrations
 
 ## Database migrations
 
@@ -133,16 +129,13 @@ Apply migrations in this order:
 1. `platform-api/migrations/001_init.sql`
 2. `platform-api/migrations/002_categories_items.sql`
 3. `platform-api/migrations/003_tenant_content.sql`
-4. `platform-api/migrations/004_backfill_bottles_to_items.sql`
+4. `platform-api/migrations/006_drop_legacy_bottles.sql` (existing databases upgrading from the old legacy bottles schema only)
 5. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
 
 Notes:
 
 - `003` adds generic tenant-scoped JSON content (`tenant_content`), including support for `hours` under key `"hours"`.
-- `004` backfills legacy `public.bottles` data into `public.categories` and `public.items`.
-- `004` is idempotent and handles both legacy bottle variants:
-  - `bottles.tenant_id`
-  - `bottles.tenant_slug`
+- `006` removes the legacy `public.bottles` table after you have moved fully to the tenant/category/item model.
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
   - sample items in each category
@@ -154,11 +147,11 @@ Notes:
   - `${VITE_API_URL}/api/public/${VITE_TENANT_SLUG || 'a3d_dev'}/*`
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
-- Frontend runtime content is DB-backed API only. News, menu, tastings, bottles, and hours are read from the API and are not cached in `localStorage`.
+- Frontend runtime content is DB-backed API only. News, menu, tastings, drink items, and hours are read from the API and are not cached in `localStorage`.
 - Public API read responses are cached in-process inside `platform-api/routes/public.js` for `PUBLIC_CACHE_TTL_MS` milliseconds (default `30000`).
-- Public API cache entries are invalidated immediately on API writes for the affected tenant/scope (`items`, `bottles`, `categories`, `content`, `hours`).
+- Public API cache entries are invalidated immediately on API writes for the affected tenant/scope (`items`, `categories`, `content`, `hours`).
 - TTL remains as a fallback for out-of-band DB writes that bypass the API process.
-- `getBottles()` fetches generic `/items` and maps them to current `{ whiskey, rums }` UI shape.
+- `getBottles()` fetches generic `/items` and maps them to the current `{ whiskey, rums }` UI shape used by the drink list editor and frontend pages.
 - Opening hours (`Hitta Oss`, booking modal) fetch from:
   - `GET /api/public/:tenant/hours`
 - Booking requests post to:

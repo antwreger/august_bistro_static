@@ -9,7 +9,6 @@ import {
   deleteTenantContent,
   getCategoriesByTenant,
   getItemsByTenant,
-  getLegacyBottlesByTenant,
   getTenantContent,
   getTenantContents,
   requireTenant,
@@ -18,15 +17,12 @@ import {
 } from '../helpers/bottles.js'
 
 const router = Router()
-const LEGACY_BOTTLES_WARNING =
-  '299 - "GET /api/public/:tenant/bottles is deprecated; use /api/public/:tenant/items"'
 const parsedPublicCacheTtlMs = Number(process.env.PUBLIC_CACHE_TTL_MS)
 const PUBLIC_CACHE_TTL_MS =
   Number.isFinite(parsedPublicCacheTtlMs) && parsedPublicCacheTtlMs >= 0
     ? parsedPublicCacheTtlMs
     : 30000
 
-let hasLoggedBottlesDeprecation = false
 const publicCache = new Map()
 const publicCacheLoads = new Map()
 const publicCacheGenerations = new Map()
@@ -172,29 +168,6 @@ function handleRouteError(res, err, defaultMessage) {
   return res.status(500).json({ error: defaultMessage })
 }
 
-router.get('/:tenant/bottles', async (req, res) => {
-  const { tenant } = req.params
-
-  try {
-    if (!hasLoggedBottlesDeprecation) {
-      hasLoggedBottlesDeprecation = true
-      console.warn(
-        'Deprecated endpoint used: GET /api/public/:tenant/bottles. Use /api/public/:tenant/items instead.'
-      )
-    }
-
-    res.set('Warning', LEGACY_BOTTLES_WARNING)
-    const rows = await loadPublicCachedValue(
-      tenant,
-      buildPublicCacheKey(tenant, 'bottles', 'activeOnly=true'),
-      () => getLegacyBottlesByTenant(pool, tenant)
-    )
-    res.json(rows)
-  } catch (err) {
-    handleRouteError(res, err, 'Failed to load bottles')
-  }
-})
-
 router.get('/:tenant/items', async (req, res) => {
   const { tenant } = req.params
   const { category } = req.query
@@ -306,7 +279,7 @@ router.put('/:tenant/items/replace', async (req, res) => {
 
   try {
     const result = await replaceItemsByTenant(pool, tenant, items)
-    invalidateTenantPublicCache(tenant, ['items', 'bottles', 'categories'])
+    invalidateTenantPublicCache(tenant, ['items', 'categories'])
     return res.json({ ok: true, ...result })
   } catch (err) {
     return handleRouteError(res, err, 'Failed to save items')
@@ -353,7 +326,7 @@ router.delete('/:tenant/items/:itemId', async (req, res) => {
 
   try {
     const result = await deleteItemByTenant(pool, tenant, itemId)
-    invalidateTenantPublicCache(tenant, ['items', 'bottles', 'categories'])
+    invalidateTenantPublicCache(tenant, ['items', 'categories'])
     return res.json(result)
   } catch (err) {
     return handleRouteError(res, err, 'Failed to delete item')

@@ -43,10 +43,10 @@ Contents should include placeholders for:
 
 PORT=3001
 
-PGHOST=localhost
+PGHOST=127.0.0.1
 PGPORT=5432
 PGDATABASE=platform
-PGUSER=postgres
+PGUSER=platform_app
 PGPASSWORD=changeme
 
 CORS_ORIGINS=http://localhost:5174,http://localhost:5173
@@ -95,12 +95,12 @@ Expected response:
 "db": true
 }
 
-7. Confirm bottle endpoint
+7. Confirm item endpoint
    Endpoint must exist:
 
-GET /api/public/:tenant/bottles
+GET /api/public/:tenant/items
 
-Should return rows from public.bottles filtered by tenant slug.
+Should return tenant-scoped rows from public.items joined to categories.
 
 8. Do NOT modify nginx
    Nginx config stays on droplet only.

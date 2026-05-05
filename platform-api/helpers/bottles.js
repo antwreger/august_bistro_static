@@ -111,34 +111,6 @@ export async function requireTenant(pool, tenantSlug) {
   return tenant
 }
 
-function mapItemToLegacyBottleRow(item) {
-  const meta = item.metadata || {}
-  const alder = meta['ålder'] ?? meta.alder ?? ''
-  const rokighet = meta['rökighet'] ?? meta.rokighet ?? ''
-  const importor = meta['importör'] ?? meta.importor ?? ''
-
-  return {
-    id: item.id,
-    tenant_id: item.tenant_id,
-    category: item.category,
-    namn: item.name ?? meta.namn ?? '',
-    alder,
-    procent: meta.procent ?? '',
-    fat: meta.fat ?? '',
-    rokighet,
-    destilleri: meta.destilleri ?? '',
-    region: meta.region ?? '',
-    land: meta.land ?? '',
-    stil: meta.stil ?? '',
-    importor,
-    buteljerare: meta.buteljerare ?? '',
-    fritext: item.description ?? meta.fritext ?? '',
-    pris: item.price_text ?? meta.pris ?? '',
-    created_at: item.created_at,
-    updated_at: item.updated_at,
-  }
-}
-
 export async function getItemsByTenant(pool, tenantSlug, options = {}) {
   const tenant = await requireTenant(pool, tenantSlug)
   const { category, activeOnly = true } = options
@@ -203,11 +175,6 @@ export async function getTenantContents(pool, tenantSlug) {
   const tenant = await requireTenant(pool, tenantSlug)
   const { rows } = await pool.query(CONTENT_BY_TENANT_QUERY, [tenant.id])
   return rows
-}
-
-export async function getLegacyBottlesByTenant(pool, tenantSlug) {
-  const rows = await getItemsByTenant(pool, tenantSlug, { activeOnly: true })
-  return rows.map(mapItemToLegacyBottleRow)
 }
 
 export async function replaceItemsByTenant(pool, tenantSlug, items) {
