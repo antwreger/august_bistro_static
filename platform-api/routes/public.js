@@ -272,9 +272,7 @@ router.post('/:tenant/bookings', async (req, res) => {
     const result = await sendBookingNotification({ tenant, booking })
     console.log('Booking notification sent', {
       tenant,
-      messageId: result?.messageId || null,
-      accepted: Array.isArray(result?.accepted) ? result.accepted : [],
-      rejected: Array.isArray(result?.rejected) ? result.rejected : [],
+      messageId: result?.id || null,
     })
     return res.status(202).json({ ok: true })
   } catch (err) {

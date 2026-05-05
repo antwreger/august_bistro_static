@@ -39,6 +39,18 @@ npm run start
 
 The backend loads `platform-api/.env` by default via `dotenv/config`. Keep [platform-api/.env.example](/Users/andershofsten/_dev/A3B/_dev/august_bistro/platform-api/.env.example:1) as the template and put real runtime values in `platform-api/.env`.
 
+For booking emails, configure Resend with:
+
+```env
+RESEND_API_KEY=changeme
+RESEND_REQUEST_TIMEOUT_MS=10000
+BOOKING_FROM_NAME=August Bistro
+BOOKING_FROM_EMAIL=mailer@example.com
+BOOKING_ADMIN_EMAIL=admin@example.com
+```
+
+`BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
+
 ### 2) Start frontend
 
 In the repo root, create/update `.env` with:
@@ -156,7 +168,7 @@ Notes:
   - `GET /api/public/:tenant/hours`
 - Booking requests post to:
   - `POST /api/public/:tenant/bookings`
-  - The API sends the notification email using the configured SMTP credentials.
+  - The API sends the notification email using the configured Resend API key over HTTPS.
 - Admin writes go directly to the API:
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
   - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`
