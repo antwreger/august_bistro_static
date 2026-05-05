@@ -20,10 +20,10 @@ export function SpritSektion() {
           varje flaska.
         </p>
         <div className="btn_row" aria-label="Knapprad">
-          <Link to="/dryckesprovningar/whiskey" className="btn">
+          <Link to="/dryck?category=whiskey" className="btn">
             Whiskeysortiment
           </Link>
-          <Link to="/dryckesprovningar/rom" className="btn">
+          <Link to="/dryck?category=rom" className="btn">
             Romsortiment
           </Link>
           <button onClick={() => openModal()} className="btn CTA_btn">

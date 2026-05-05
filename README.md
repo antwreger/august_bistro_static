@@ -77,7 +77,7 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `/aktuellt`
 - `/meny`
 - `/dryckesprovningar`
-- `/dryck`
+- `/dryck` (supports `?category=whiskey` and `?category=rom`)
 - `/tenant-test` (dev utility page comparing tenant `categories`, `items`, and all `content` keys)
 - `/news/:id`
 - `/tasting/:id`

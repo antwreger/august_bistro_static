@@ -73,20 +73,6 @@ function Header() {
             <line x1="17.5" y1="6.5" x2="17.5" y2="6.5"></line>
           </svg>
         </a>
-
-        <select
-          id="lang-select"
-          className="lang-select"
-          aria-label="Välj språk"
-          defaultValue="sv"
-          data-lang="sv"
-          onChange={(event) => {
-            event.currentTarget.dataset.lang = event.currentTarget.value
-          }}
-        >
-          <option value="sv">SV</option>
-          <option value="en">EN</option>
-        </select>
       </div>
     </header>
   )

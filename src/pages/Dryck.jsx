@@ -6,7 +6,7 @@ import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { getBottles } from '../utils/dataProvider'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import '../dryck.css'
 import '../aktuellt.css'
 
@@ -203,6 +203,7 @@ export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
+  const [searchParams] = useSearchParams()
   const [data, setData] = useState({ whiskey: [], rums: [] })
 
   useEffect(() => {
@@ -216,7 +217,12 @@ export default function App() {
   const { whiskey = [], rums = [] } = data || {}
   const [search, setSearch] = useState('')
   const [showFilter, setShowFilter] = useState(false)
-  const [categoryFilter, setCategoryFilter] = useState('all') // 'all' | 'whiskey' | 'rom'
+  const requestedCategory = searchParams.get('category')
+  const validCategoryFilter =
+    requestedCategory === 'whiskey' || requestedCategory === 'rom'
+      ? requestedCategory
+      : 'all'
+  const [categoryFilter, setCategoryFilter] = useState(validCategoryFilter) // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
 
   // Collapsible state for <800px view
@@ -224,6 +230,10 @@ export default function App() {
   const [rumOpen, setRumOpen] = useState(true)
 
   const isMobile = window.innerWidth <= 800 // Initial check, dynamic toggle handled by CSS+User Interaction mainly
+
+  useEffect(() => {
+    setCategoryFilter(validCategoryFilter)
+  }, [validCategoryFilter])
 
   const allTags = useMemo(() => {
     const allItems = [...(whiskey || []), ...(rums || [])]

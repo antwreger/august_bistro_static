@@ -24,7 +24,7 @@ export default function MobileNav() {
       burger.setAttribute('aria-expanded', String(isOpen))
       overlay.hidden = !isOpen
       if (isOpen) {
-        const first = nav.querySelector('a, button, select')
+        const first = nav.querySelector('a, button')
         if (first) first.focus()
       }
     }

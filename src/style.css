@@ -133,30 +133,13 @@ header.is-fading::after {
   gap: 1rem;
 }
 
-/* lang-selectgram icon */
+/* Instagram icon */
 
 .insta-link {
   transform: translateY(3px);
   display: block;
   width: 26px;
   height: 26px;
-}
-
-/* Language dropdown */
-.lang-select {
-  font: inherit;
-  border: none;
-  background: black;
-  color: var(--CTA_Color);
-  padding: 0.25rem;
-  font-size: 1.5rem;
-  cursor: pointer;
-}
-
-.lang-select:active,
-.lang-select:focus {
-  outline: none;
-  box-shadow: 0 0 5px rgba(202, 159, 114, 0.7);
 }
 
 nav ul {
@@ -648,10 +631,6 @@ footer p {
     right: 0.75rem;
     gap: 0rem;
     align-items: center;
-  }
-  .lang-select {
-    padding: 0.75rem;
-    font-size: 1rem;
   }
   .insta-link img {
     width: 20px;
