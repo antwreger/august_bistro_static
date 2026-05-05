@@ -56,8 +56,14 @@ export default function HoursManager() {
   const handleSave = (e) => {
     e.preventDefault()
     saveHours(data)
-    setMsg('Öppettider sparade!')
-    setTimeout(() => setMsg(''), 3000)
+      .then(() => {
+        setMsg('Öppettider sparade!')
+        setTimeout(() => setMsg(''), 3000)
+      })
+      .catch((err) => {
+        console.error('Failed to save hours', err)
+        setMsg('Kunde inte spara öppettiderna.')
+      })
   }
 
   return (

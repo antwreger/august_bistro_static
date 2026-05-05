@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getMenu, loadMenu, saveMenu } from '../../utils/dataProvider'
+import { loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
   Edit2,
@@ -24,7 +24,7 @@ export default function FoodMenuManager() {
         if (active) setSections(rows)
       })
       .catch(() => {
-        if (active) setSections(getMenu())
+        if (active) setSections([])
       })
 
     return () => {
@@ -32,23 +32,32 @@ export default function FoodMenuManager() {
     }
   }, [])
 
-  function saveAndExit(newSections) {
-    setSections(newSections)
-    saveMenu(newSections)
-    setEditingItem(null)
-    setEditingSectionIndex(null)
-    setEditingSectionTitle('')
+  async function saveAndExit(newSections) {
+    try {
+      await saveMenu(newSections)
+      setSections(newSections)
+      setEditingItem(null)
+      setEditingSectionIndex(null)
+      setEditingSectionTitle('')
+      return true
+    } catch (err) {
+      console.error('Failed to save menu', err)
+      window.alert('Kunde inte spara ändringen i databasen.')
+      return false
+    }
   }
 
-  function addSection() {
+  async function addSection() {
     if (!newSectionTitle.trim()) return
     const newSec = {
       title: newSectionTitle,
       items: [],
     }
     const updated = [...sections, newSec]
-    saveAndExit(updated)
-    setNewSectionTitle('')
+    const didSave = await saveAndExit(updated)
+    if (didSave) {
+      setNewSectionTitle('')
+    }
   }
 
   function deleteSection(index) {
@@ -59,7 +68,7 @@ export default function FoodMenuManager() {
     )
       return
     const updated = sections.filter((_, i) => i !== index)
-    saveAndExit(updated)
+    void saveAndExit(updated)
   }
 
   function moveSection(index, direction) {
@@ -70,13 +79,13 @@ export default function FoodMenuManager() {
       updated[targetIndex],
       updated[index],
     ]
-    saveAndExit(updated)
+    void saveAndExit(updated)
   }
 
   function updateSectionTitle(index, newTitle) {
     const updated = [...sections]
     updated[index].title = newTitle
-    saveAndExit(updated)
+    void saveAndExit(updated)
   }
 
   function startEditSectionTitle(index) {
@@ -99,7 +108,7 @@ export default function FoodMenuManager() {
     if (!confirm('Ta bort rätt?')) return
     const updated = [...sections]
     updated[sectionIndex].items.splice(itemIndex, 1)
-    saveAndExit(updated)
+    void saveAndExit(updated)
   }
 
   function openEditItem(sectionIndex, itemIndex, item = null) {
@@ -146,7 +155,7 @@ export default function FoodMenuManager() {
       updated[secIdx].items[editingItem.itemIndex] = newItem
     }
 
-    saveAndExit(updated)
+    void saveAndExit(updated)
   }
 
   return (

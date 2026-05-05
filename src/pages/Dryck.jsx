@@ -203,10 +203,14 @@ export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
-  const [data, setData] = useState({})
+  const [data, setData] = useState({ whiskey: [], rums: [] })
 
   useEffect(() => {
-    getBottles().then(setData)
+    getBottles()
+      .then(setData)
+      .catch(() => {
+        setData({ whiskey: [], rums: [] })
+      })
   }, [])
 
   const { whiskey = [], rums = [] } = data || {}

@@ -1,24 +1,5 @@
-import NEWS_DATA from '../data/newsData'
-import BOTTLES_DATA from '../data/bottlesData'
-import TASTINGS_DATA from '../data/tastingsData'
-import MENU_DATA from '../data/foodMenuData'
-
 const API_URL = import.meta.env.VITE_API_URL
 const TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
-
-const KEYS = {
-  NEWS: 'august_news_v1',
-  BOTTLES: 'august_bottles_v1',
-  TASTINGS: 'august_tastings_v1',
-  MENU: 'august_menu_v1',
-  HOURS: 'august_hours_v1',
-}
-
-const DEFAULT_HOURS = {
-  line1: 'Tisdag - Torsdag: 16:00 - 22:00',
-  line2: 'Fredag - Lördag: 16:00 - 23:00',
-  line3: 'Söndag - Måndag: Stängt',
-}
 
 function buildPublicApiUrl(path) {
   if (!API_URL) {
@@ -30,7 +11,11 @@ function buildPublicApiUrl(path) {
 // --- fetch helper ---
 async function fetchJson(url) {
   const res = await fetch(url)
-  if (!res.ok) throw new Error(`API error ${res.status}`)
+  if (!res.ok) {
+    const err = new Error(`API error ${res.status}`)
+    err.status = res.status
+    throw err
+  }
   return res.json()
 }
 
@@ -42,57 +27,54 @@ async function putJson(url, payload) {
     },
     body: JSON.stringify(payload),
   })
-  if (!res.ok) throw new Error(`API error ${res.status}`)
+  if (!res.ok) {
+    const err = new Error(`API error ${res.status}`)
+    err.status = res.status
+    throw err
+  }
   return res.json()
 }
 
-// Helper: Get or Default
-function get(key, defaultData) {
+async function deleteJson(url) {
+  const res = await fetch(url, {
+    method: 'DELETE',
+  })
+  if (!res.ok) {
+    const err = new Error(`API error ${res.status}`)
+    err.status = res.status
+    throw err
+  }
+  return res.json()
+}
+
+function createEmptyHours() {
+  return {
+    line1: '',
+    line2: '',
+    line3: '',
+    extraLines: [],
+    lines: [],
+  }
+}
+
+function tryParseJsonString(value) {
+  if (typeof value !== 'string') {
+    return undefined
+  }
+
   try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return defaultData
-    return JSON.parse(raw)
-  } catch (err) {
-    console.error(`Error loading ${key}`, err)
-    return defaultData
+    return JSON.parse(value)
+  } catch {
+    return undefined
   }
-}
-
-// Helper: Save
-function save(key, data) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data))
-    // Dispatch event so other components can react if needed (simple pub/sub)
-    window.dispatchEvent(new Event('storage-update-' + key))
-  } catch (err) {
-    console.error(`Error saving ${key}`, err)
-  }
-}
-
-function normalizeForCompare(value) {
-  if (Array.isArray(value)) {
-    return value.map((entry) => normalizeForCompare(entry))
-  }
-
-  if (value && typeof value === 'object') {
-    const sorted = {}
-    for (const key of Object.keys(value).sort()) {
-      sorted[key] = normalizeForCompare(value[key])
-    }
-    return sorted
-  }
-
-  return value
-}
-
-function hasDataMismatch(left, right) {
-  return (
-    JSON.stringify(normalizeForCompare(left)) !==
-    JSON.stringify(normalizeForCompare(right))
-  )
 }
 
 function normalizeHoursData(value) {
+  const parsedJson = tryParseJsonString(value)
+  if (parsedJson !== undefined) {
+    return normalizeHoursData(parsedJson)
+  }
+
   let lines = []
 
   if (Array.isArray(value)) {
@@ -100,15 +82,21 @@ function normalizeHoursData(value) {
   } else if (typeof value === 'string') {
     lines = [value]
   } else if (value && typeof value === 'object') {
-    if (Array.isArray(value.lines)) {
-      lines = value.lines
-    } else {
+    const hasExplicitLineFields =
+      Object.prototype.hasOwnProperty.call(value, 'line1') ||
+      Object.prototype.hasOwnProperty.call(value, 'line2') ||
+      Object.prototype.hasOwnProperty.call(value, 'line3') ||
+      Object.prototype.hasOwnProperty.call(value, 'extraLines')
+
+    if (hasExplicitLineFields) {
       lines = [
         value.line1,
         value.line2,
         value.line3,
         ...(Array.isArray(value.extraLines) ? value.extraLines : []),
       ]
+    } else if (Array.isArray(value.lines)) {
+      lines = value.lines
     }
   }
 
@@ -125,35 +113,34 @@ function normalizeHoursData(value) {
   }
 }
 
-function normalizeArrayData(value, fallback) {
+function normalizeArrayData(value) {
   if (Array.isArray(value)) return value
-  return fallback
+
+  const parsedJson = tryParseJsonString(value)
+  if (parsedJson !== undefined) {
+    return Array.isArray(parsedJson) ? parsedJson : []
+  }
+
+  return []
 }
 
 async function fetchContentFromApi(key) {
   return fetchJson(buildPublicApiUrl(`content/${encodeURIComponent(key)}`))
 }
 
-async function loadArrayContent({ contentKey, localKey, fallback }) {
-  const localData = get(localKey, fallback)
-
+async function loadArrayContent(contentKey) {
   try {
     const payload = await fetchContentFromApi(contentKey)
-    const remoteData = normalizeArrayData(payload?.value, localData)
-
-    if (hasDataMismatch(remoteData, localData)) {
-      save(localKey, remoteData)
-    }
-
-    return remoteData
+    return normalizeArrayData(payload?.value)
   } catch (err) {
-    console.warn(`Failed to load ${contentKey} from API`, err)
-    return localData
+    if (err?.status === 404) {
+      return []
+    }
+    throw err
   }
 }
 
 async function persistContentToApi(contentKey, value) {
-  if (!API_URL) return
   await putJson(buildPublicApiUrl(`content/${encodeURIComponent(contentKey)}`), {
     value,
   })
@@ -162,30 +149,14 @@ async function persistContentToApi(contentKey, value) {
 // --- Exports ---
 
 export function getNews() {
-  return get(KEYS.NEWS, NEWS_DATA)
+  return []
 }
 export async function loadNews() {
-  return loadArrayContent({
-    contentKey: 'news',
-    localKey: KEYS.NEWS,
-    fallback: NEWS_DATA,
-  })
+  return loadArrayContent('news')
 }
-export function saveNews(data) {
-  if (!API_URL) {
-    save(KEYS.NEWS, data)
-    return
-  }
-
-  // DB-first persistence, then local cache update.
-  void persistContentToApi('news', data)
-    .then(() => {
-      save(KEYS.NEWS, data)
-    })
-    .catch((err) => {
-      console.warn('Failed to persist news to API', err)
-      save(KEYS.NEWS, data)
-    })
+export async function saveNews(data) {
+  await persistContentToApi('news', data)
+  return data
 }
 
 /**
@@ -204,6 +175,7 @@ function apiItemToBottleUi(row) {
 
   return {
     id: row.id,
+    isActive: row.is_active !== false,
     namn: row.name ?? meta.namn ?? '',
     ålder: alder,
     procent: meta.procent ?? '',
@@ -247,19 +219,18 @@ function bottleUiToApiItem(item, category, sortOrder) {
     name: item?.namn || '',
     description: item?.fritext || '',
     price_text: priceRaw.toString(),
+    is_active: item?.isActive !== false,
     sort_order: sortOrder,
     metadata,
   }
 }
 
 async function persistBottlesToApi(data) {
-  if (!API_URL) return
-
   const whiskeyItems = (data?.whiskey || []).map((item, index) =>
-    bottleUiToApiItem(item, 'Whiskey', (index + 1) * 10)
+    bottleUiToApiItem(item, 'whiskey', (index + 1) * 10)
   )
   const rumItems = (data?.rums || []).map((item, index) =>
-    bottleUiToApiItem(item, 'Rum', (index + 1) * 10)
+    bottleUiToApiItem(item, 'rum', (index + 1) * 10)
   )
 
   await putJson(buildPublicApiUrl('items/replace'), {
@@ -268,7 +239,6 @@ async function persistBottlesToApi(data) {
 }
 
 async function persistHoursToApi(data) {
-  if (!API_URL) return
   const normalized = normalizeHoursData(data)
   const value = {
     line1: normalized.line1,
@@ -307,6 +277,10 @@ export async function getTenantItems(options = {}) {
   }
 }
 
+export async function deleteTenantItem(itemId) {
+  return deleteJson(buildPublicApiUrl(`items/${encodeURIComponent(itemId)}`))
+}
+
 export async function getTenantCategories() {
   try {
     const rows = await fetchJson(buildPublicApiUrl('categories'))
@@ -324,157 +298,87 @@ export async function getTenantContent(key) {
     )
     return payload?.value ?? null
   } catch (err) {
+    if (err?.status === 404) {
+      return null
+    }
     console.warn(`Failed to load tenant content (${key})`, err)
     return null
   }
 }
 
 export async function getPublicHours() {
-  const localHours = normalizeHoursData(getHours())
-
   try {
     const payload = await fetchJson(buildPublicApiUrl('hours'))
     const normalized = normalizeHoursData(payload?.value)
-    if (normalized.lines.length > 0) {
-      if (hasDataMismatch(normalized, localHours)) {
-        save(KEYS.HOURS, normalized)
-      }
-      return normalized
-    }
+    return normalized
   } catch (err) {
-    console.warn('Failed to load public hours', err)
+    if (err?.status === 404) {
+      return createEmptyHours()
+    }
+    throw err
   }
-
-  return localHours
 }
 
 /**
  * Keeps return shape: { whiskey, rums }
  * so Dryck.jsx doesn't need a refactor tonight.
  */
-export async function getBottles() {
-  const localData = get(KEYS.BOTTLES, BOTTLES_DATA)
+export async function getBottles(options = {}) {
+  const rows = await fetchTenantItemsRaw({
+    activeOnly: options.activeOnly ?? true,
+  })
 
-  try {
-    const rows = await fetchTenantItemsRaw({ activeOnly: true })
+  const whiskey = []
+  const rums = []
 
-    const whiskey = []
-    const rums = []
+  for (const raw of rows) {
+    const item = apiItemToBottleUi(raw)
+    const c = (raw.category || raw.category_slug || '')
+      .toString()
+      .trim()
+      .toLowerCase()
 
-    for (const raw of rows) {
-      const item = apiItemToBottleUi(raw)
-      const c = (raw.category || raw.category_slug || '')
-        .toString()
-        .trim()
-        .toLowerCase()
-
-      if (c === 'whiskey' || c === 'whisky') {
-        whiskey.push(item)
-      } else if (c === 'rum' || c === 'rom' || c === 'rums') {
-        rums.push(item)
-      }
+    if (c === 'whiskey' || c === 'whisky') {
+      whiskey.push(item)
+    } else if (c === 'rum' || c === 'rom' || c === 'rums') {
+      rums.push(item)
     }
-
-    const remoteData = { whiskey, rums }
-
-    if (hasDataMismatch(remoteData, localData)) {
-      save(KEYS.BOTTLES, remoteData)
-    }
-
-    return remoteData
-  } catch (err) {
-    console.warn('API failed, falling back to localStorage', err)
-    return localData
   }
+
+  return { whiskey, rums }
 }
 
-export function saveBottles(data) {
-  if (!API_URL) {
-    save(KEYS.BOTTLES, data)
-    return
-  }
-
-  // DB-first persistence, then local cache update.
-  void persistBottlesToApi(data)
-    .then(() => {
-      save(KEYS.BOTTLES, data)
-    })
-    .catch((err) => {
-      console.warn('Failed to persist bottles to API', err)
-      save(KEYS.BOTTLES, data)
-    })
+export async function saveBottles(data) {
+  await persistBottlesToApi(data)
+  return data
 }
 
 export function getTastings() {
-  return get(KEYS.TASTINGS, TASTINGS_DATA)
+  return []
 }
 export async function loadTastings() {
-  return loadArrayContent({
-    contentKey: 'tastings',
-    localKey: KEYS.TASTINGS,
-    fallback: TASTINGS_DATA,
-  })
+  return loadArrayContent('tastings')
 }
-export function saveTastings(data) {
-  if (!API_URL) {
-    save(KEYS.TASTINGS, data)
-    return
-  }
-
-  // DB-first persistence, then local cache update.
-  void persistContentToApi('tastings', data)
-    .then(() => {
-      save(KEYS.TASTINGS, data)
-    })
-    .catch((err) => {
-      console.warn('Failed to persist tastings to API', err)
-      save(KEYS.TASTINGS, data)
-    })
+export async function saveTastings(data) {
+  await persistContentToApi('tastings', data)
+  return data
 }
 
 export function getMenu() {
-  return get(KEYS.MENU, MENU_DATA)
+  return []
 }
 export async function loadMenu() {
-  return loadArrayContent({
-    contentKey: 'menu',
-    localKey: KEYS.MENU,
-    fallback: MENU_DATA,
-  })
+  return loadArrayContent('menu')
 }
-export function saveMenu(data) {
-  if (!API_URL) {
-    save(KEYS.MENU, data)
-    return
-  }
-
-  // DB-first persistence, then local cache update.
-  void persistContentToApi('menu', data)
-    .then(() => {
-      save(KEYS.MENU, data)
-    })
-    .catch((err) => {
-      console.warn('Failed to persist menu to API', err)
-      save(KEYS.MENU, data)
-    })
+export async function saveMenu(data) {
+  await persistContentToApi('menu', data)
+  return data
 }
 
 export function getHours() {
-  return get(KEYS.HOURS, DEFAULT_HOURS)
+  return createEmptyHours()
 }
-export function saveHours(data) {
-  if (!API_URL) {
-    save(KEYS.HOURS, data)
-    return
-  }
-
-  // DB-first persistence, then local cache update.
-  void persistHoursToApi(data)
-    .then(() => {
-      save(KEYS.HOURS, data)
-    })
-    .catch((err) => {
-      console.warn('Failed to persist hours to API', err)
-      save(KEYS.HOURS, data)
-    })
+export async function saveHours(data) {
+  await persistHoursToApi(data)
+  return data
 }

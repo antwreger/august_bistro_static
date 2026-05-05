@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
-import { getNews, loadNews, saveNews } from '../../utils/dataProvider'
+import { loadNews, saveNews } from '../../utils/dataProvider'
 import { Trash2, Edit2, Plus, Save, X, Eye } from 'lucide-react'
 
 // Quill modules for image handling
@@ -29,13 +29,12 @@ export default function NewsManager() {
   useEffect(() => {
     let active = true
 
-    // Load data on mount (DB-first with local fallback)
     loadNews()
       .then((rows) => {
         if (active) setNews(rows)
       })
       .catch(() => {
-        if (active) setNews(getNews())
+        if (active) setNews([])
       })
 
     return () => {
@@ -63,17 +62,26 @@ export default function NewsManager() {
     setIsEditing(true)
   }
 
-  function handleDelete(id) {
-    if (!confirm('Är du säker på att du vill ta bort denna nyhet?')) return
-    const updated = news.filter((n) => n.id !== id)
-    setNews(updated)
-    saveNews(updated)
+  function hasItemId(value) {
+    return value !== null && value !== undefined && value !== ''
   }
 
-  function handleSave(e) {
+  async function handleDelete(id) {
+    if (!confirm('Är du säker på att du vill ta bort denna nyhet?')) return
+    const updated = news.filter((n) => n.id !== id)
+    try {
+      await saveNews(updated)
+      setNews(updated)
+    } catch (err) {
+      console.error('Failed to delete news item', err)
+      window.alert('Kunde inte spara ändringen i databasen.')
+    }
+  }
+
+  async function handleSave(e) {
     e.preventDefault()
     let updatedNews
-    if (formData.id) {
+    if (hasItemId(formData.id)) {
       // Update existing
       updatedNews = news.map((n) => (n.id === formData.id ? formData : n))
     } else {
@@ -82,9 +90,14 @@ export default function NewsManager() {
       updatedNews = [newArticle, ...news]
     }
 
-    setNews(updatedNews)
-    saveNews(updatedNews)
-    setIsEditing(false)
+    try {
+      await saveNews(updatedNews)
+      setNews(updatedNews)
+      setIsEditing(false)
+    } catch (err) {
+      console.error('Failed to save news', err)
+      window.alert('Kunde inte spara ändringen i databasen.')
+    }
   }
 
   // --- PREVIEW MODAL ---
@@ -120,7 +133,7 @@ export default function NewsManager() {
     return (
       <div className="manager-card">
         <div className="admin-page-header layout-row-between">
-          <h2>{formData.id ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
+          <h2>{hasItemId(formData.id) ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
           <button className="btn-icon" onClick={() => setIsEditing(false)}>
             <X size={24} />
           </button>

@@ -15,7 +15,9 @@ export function HittaOss() {
         }
       })
       .catch(() => {
-        // Intentionally ignored: component keeps local fallback hours.
+        if (active) {
+          setHours(getHours())
+        }
       })
 
     return () => {

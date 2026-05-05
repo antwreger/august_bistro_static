@@ -57,7 +57,9 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
         }
       })
       .catch(() => {
-        // Intentionally ignored: component keeps local fallback hours.
+        if (active) {
+          setHours(getHours())
+        }
       })
 
     return () => {

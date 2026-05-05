@@ -74,6 +74,17 @@ function normalizeCategoryName(value) {
   return (value || '').toString().trim()
 }
 
+function isUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    (value || '').toString().trim()
+  )
+}
+
+function getCategoryLookupKey(value) {
+  const name = normalizeCategoryName(value)
+  return slugify(name) || name.toLowerCase()
+}
+
 function slugify(value) {
   return (value || '')
     .toString()
@@ -204,10 +215,12 @@ export async function replaceItemsByTenant(pool, tenantSlug, items) {
   const normalized = (Array.isArray(items) ? items : [])
     .map((item) => {
       const category = normalizeCategoryName(item?.category)
+      const categoryKey = getCategoryLookupKey(category)
       const name = (item?.name || '').toString().trim()
 
       return {
         category,
+        categoryKey,
         name,
         description:
           typeof item?.description === 'string'
@@ -228,66 +241,134 @@ export async function replaceItemsByTenant(pool, tenantSlug, items) {
             : {},
       }
     })
-    .filter((item) => item.category && item.name)
+    .filter((item) => item.category && item.categoryKey && item.name)
 
-  const categoryNames = Array.from(
-    new Set(normalized.map((item) => item.category))
+  const categoryDescriptors = Array.from(
+    normalized
+      .reduce((map, item) => {
+        if (!map.has(item.categoryKey)) {
+          map.set(item.categoryKey, {
+            key: item.categoryKey,
+            name: item.category,
+            normalizedName: item.category.toLowerCase(),
+            slug: slugify(item.category) || null,
+          })
+        }
+        return map
+      }, new Map())
+      .values()
   )
   const client = await pool.connect()
 
   try {
     await client.query('BEGIN')
 
-    for (let index = 0; index < categoryNames.length; index += 1) {
-      const name = categoryNames[index]
-      const slug = slugify(name) || null
-      const sortOrder = (index + 1) * 10
+    const categoryIdsByKey = new Map()
+    const categoryIdsToReset = new Set()
+    const duplicateCategoryIdsToDelete = new Set()
 
+    if (categoryDescriptors.length > 0) {
+      const incomingNames = categoryDescriptors.map((category) => category.normalizedName)
+      const incomingSlugs = categoryDescriptors
+        .map((category) => category.slug)
+        .filter(Boolean)
+
+      const { rows: existingCategoryRows } = await client.query(
+        `
+          SELECT id, name, slug, sort_order
+          FROM public.categories
+          WHERE tenant_id = $1
+            AND (
+              lower(name) = ANY($2::text[])
+              OR lower(coalesce(slug, '')) = ANY($3::text[])
+            )
+          ORDER BY sort_order ASC, name ASC
+        `,
+        [tenant.id, incomingNames, incomingSlugs]
+      )
+
+      const existingRowsByKey = new Map()
+      for (const row of existingCategoryRows) {
+        const key = getCategoryLookupKey(row.slug || row.name)
+        const rows = existingRowsByKey.get(key) || []
+        rows.push(row)
+        existingRowsByKey.set(key, rows)
+      }
+
+      for (let index = 0; index < categoryDescriptors.length; index += 1) {
+        const descriptor = categoryDescriptors[index]
+        const sortOrder = (index + 1) * 10
+        const matchingRows = existingRowsByKey.get(descriptor.key) || []
+        const canonicalRow = matchingRows[0]
+
+        if (canonicalRow) {
+          await client.query(
+            `
+              UPDATE public.categories
+              SET
+                slug = $3,
+                sort_order = $4,
+                updated_at = now()
+              WHERE tenant_id = $1
+                AND id = $2
+            `,
+            [tenant.id, canonicalRow.id, descriptor.slug, sortOrder]
+          )
+
+          categoryIdsByKey.set(descriptor.key, canonicalRow.id)
+
+          for (const row of matchingRows) {
+            categoryIdsToReset.add(row.id)
+            if (row.id !== canonicalRow.id) {
+              duplicateCategoryIdsToDelete.add(row.id)
+            }
+          }
+        } else {
+          const { rows } = await client.query(
+            `
+              INSERT INTO public.categories (tenant_id, name, slug, sort_order)
+              VALUES ($1, $2, $3, $4)
+              RETURNING id
+            `,
+            [tenant.id, descriptor.name, descriptor.slug, sortOrder]
+          )
+
+          const insertedId = rows[0]?.id
+          if (insertedId) {
+            categoryIdsByKey.set(descriptor.key, insertedId)
+            categoryIdsToReset.add(insertedId)
+          }
+        }
+      }
+    }
+
+    const categoryIds = Array.from(categoryIdsToReset)
+    if (categoryIds.length > 0) {
       await client.query(
         `
-          INSERT INTO public.categories (tenant_id, name, slug, sort_order)
-          VALUES ($1, $2, $3, $4)
-          ON CONFLICT (tenant_id, name)
-          DO UPDATE SET
-            slug = EXCLUDED.slug,
-            updated_at = now()
+          DELETE FROM public.items
+          WHERE tenant_id = $1
+            AND category_id = ANY($2::uuid[])
         `,
-        [tenant.id, name, slug, sortOrder]
+        [tenant.id, categoryIds]
       )
     }
 
-    const categoryIdsByName = new Map()
-    if (categoryNames.length > 0) {
-      const { rows: categoryRows } = await client.query(
+    const duplicateCategoryIds = Array.from(duplicateCategoryIdsToDelete)
+    if (duplicateCategoryIds.length > 0) {
+      await client.query(
         `
-          SELECT id, name
-          FROM public.categories
+          DELETE FROM public.categories
           WHERE tenant_id = $1
-            AND name = ANY($2::text[])
+            AND id = ANY($2::uuid[])
         `,
-        [tenant.id, categoryNames]
+        [tenant.id, duplicateCategoryIds]
       )
-
-      for (const row of categoryRows) {
-        categoryIdsByName.set(row.name, row.id)
-      }
-
-      const categoryIds = categoryRows.map((row) => row.id)
-      if (categoryIds.length > 0) {
-        await client.query(
-          `
-            DELETE FROM public.items
-            WHERE tenant_id = $1
-              AND category_id = ANY($2::uuid[])
-          `,
-          [tenant.id, categoryIds]
-        )
-      }
     }
 
     for (let index = 0; index < normalized.length; index += 1) {
       const item = normalized[index]
-      const categoryId = categoryIdsByName.get(item.category)
+      const categoryId = categoryIdsByKey.get(item.categoryKey)
 
       if (!categoryId) {
         continue
@@ -323,7 +404,10 @@ export async function replaceItemsByTenant(pool, tenantSlug, items) {
     }
 
     await client.query('COMMIT')
-    return { itemCount: normalized.length, categoryCount: categoryNames.length }
+    return {
+      itemCount: normalized.length,
+      categoryCount: categoryDescriptors.length,
+    }
   } catch (err) {
     await client.query('ROLLBACK')
     throw err
@@ -350,4 +434,102 @@ export async function upsertTenantContent(pool, tenantSlug, key, value) {
   )
 
   return rows[0]
+}
+
+export async function deleteTenantContent(pool, tenantSlug, key) {
+  const tenant = await requireTenant(pool, tenantSlug)
+
+  const { rows } = await pool.query(
+    `
+      DELETE FROM public.tenant_content
+      WHERE tenant_id = $1
+        AND key = $2
+      RETURNING key
+    `,
+    [tenant.id, key]
+  )
+
+  if (!rows[0]) {
+    throw createError('CONTENT_NOT_FOUND', `Content key "${key}" not found`, {
+      tenantSlug,
+      contentKey: key,
+    })
+  }
+
+  return {
+    key: rows[0].key,
+    deleted: true,
+  }
+}
+
+export async function deleteItemByTenant(pool, tenantSlug, itemId) {
+  if (!isUuid(itemId)) {
+    throw createError('INVALID_ITEM_ID', `Invalid item id "${itemId}"`, {
+      itemId,
+    })
+  }
+
+  const tenant = await requireTenant(pool, tenantSlug)
+  const client = await pool.connect()
+
+  try {
+    await client.query('BEGIN')
+
+    const { rows } = await client.query(
+      `
+        DELETE FROM public.items
+        WHERE tenant_id = $1
+          AND id = $2
+        RETURNING id, category_id
+      `,
+      [tenant.id, itemId]
+    )
+
+    const deletedItem = rows[0]
+
+    if (!deletedItem) {
+      throw createError('ITEM_NOT_FOUND', `Item "${itemId}" not found`, {
+        tenantSlug,
+        itemId,
+      })
+    }
+
+    const { rowCount: remainingItems } = await client.query(
+      `
+        SELECT 1
+        FROM public.items
+        WHERE tenant_id = $1
+          AND category_id = $2
+        LIMIT 1
+      `,
+      [tenant.id, deletedItem.category_id]
+    )
+
+    let deletedCategory = false
+
+    if (remainingItems === 0) {
+      const { rowCount } = await client.query(
+        `
+          DELETE FROM public.categories
+          WHERE tenant_id = $1
+            AND id = $2
+        `,
+        [tenant.id, deletedItem.category_id]
+      )
+      deletedCategory = rowCount > 0
+    }
+
+    await client.query('COMMIT')
+
+    return {
+      id: deletedItem.id,
+      deleted: true,
+      deletedCategory,
+    }
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
 }

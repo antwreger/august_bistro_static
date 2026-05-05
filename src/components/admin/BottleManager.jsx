@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getBottles, saveBottles } from '../../utils/dataProvider'
+import { deleteTenantItem, getBottles, saveBottles } from '../../utils/dataProvider'
 import { Plus, Search, Edit2, Trash2, X, Eye } from 'lucide-react'
 
 // Constants
@@ -52,6 +52,7 @@ export default function BottleManager() {
 
   // Form State
   const [formData, setFormData] = useState(INITIAL_FORM_STATE)
+  const hasEditingId = editingId !== null && editingId !== undefined
 
   useEffect(() => {
     loadData()
@@ -59,16 +60,23 @@ export default function BottleManager() {
 
   const loadData = async () => {
     try {
-      const loaded = await getBottles()
+      const loaded = await getBottles({ activeOnly: false })
       setData(loaded)
     } catch (_err) {
       setData({ whiskey: [], rums: [] })
     }
   }
 
-  const handleSaveData = (newData) => {
-    saveBottles(newData)
-    setData(newData)
+  const handleSaveData = async (newData) => {
+    try {
+      await saveBottles(newData)
+      await loadData()
+      return true
+    } catch (err) {
+      console.error('Failed to save bottles', err)
+      window.alert('Kunde inte spara ändringen i databasen.')
+      return false
+    }
   }
 
   // Filter items based on search
@@ -85,16 +93,18 @@ export default function BottleManager() {
   })
 
   // CRUD Operations
-  const handleDelete = (e, id) => {
+  const handleDelete = async (e, id) => {
     e.stopPropagation()
     if (!window.confirm('Är du säker på att du vill ta bort denna flaska?'))
       return
 
-    const updatedList = currentItems.filter((item) => item.id !== id)
-    handleSaveData({
-      ...data,
-      [activeTab]: updatedList,
-    })
+    try {
+      await deleteTenantItem(id)
+      await loadData()
+    } catch (err) {
+      console.error('Failed to delete bottle', err)
+      window.alert('Kunde inte ta bort flaskan från databasen.')
+    }
   }
 
   const openAddModal = () => {
@@ -114,8 +124,11 @@ export default function BottleManager() {
     setExpandedId(expandedId === id ? null : id)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    const existingItem = hasEditingId
+      ? currentItems.find((item) => item.id === editingId)
+      : null
 
     const itemToSave = {
       namn: formData.namn,
@@ -131,11 +144,12 @@ export default function BottleManager() {
       fritext: formData.fritext,
       buteljerare: formData.buteljerare,
       stil: formData.stil,
-      id: editingId || Date.now(),
+      isActive: existingItem?.isActive ?? true,
+      id: hasEditingId ? editingId : Date.now(),
     }
 
     let updatedList
-    if (editingId) {
+    if (hasEditingId) {
       updatedList = currentItems.map((item) =>
         item.id === editingId ? itemToSave : item
       )
@@ -143,11 +157,13 @@ export default function BottleManager() {
       updatedList = [itemToSave, ...currentItems]
     }
 
-    handleSaveData({
+    const didSave = await handleSaveData({
       ...data,
       [activeTab]: updatedList,
     })
-    setIsModalOpen(false)
+    if (didSave) {
+      setIsModalOpen(false)
+    }
   }
 
   return (
@@ -306,7 +322,7 @@ export default function BottleManager() {
           >
             <div className="layout-row-between margin-bottom-xl">
               <h2 className="margin-none">
-                {editingId ? 'Redigera Flaska' : 'Lägg till Flaska'} (
+                {hasEditingId ? 'Redigera Flaska' : 'Lägg till Flaska'} (
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})
               </h2>
               <button

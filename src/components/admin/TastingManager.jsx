@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getTastings, loadTastings, saveTastings } from '../../utils/dataProvider'
+import { loadTastings, saveTastings } from '../../utils/dataProvider'
 import {
   Plus,
   Edit2,
@@ -19,7 +19,7 @@ const INITIAL_FORM = {
   details: '',
   price: '',
   spots: '',
-  thumbnail: '/images/august.avif', // Default placeholder
+  thumbnail: '',
 }
 
 export default function TastingManager() {
@@ -35,6 +35,7 @@ export default function TastingManager() {
   const [expandedId, setExpandedId] = useState(null)
 
   const [formData, setFormData] = useState(INITIAL_FORM)
+  const hasEditingId = editingId !== null && editingId !== undefined
 
   useEffect(() => {
     let active = true
@@ -44,7 +45,7 @@ export default function TastingManager() {
         if (active) setItems(rows)
       })
       .catch(() => {
-        if (active) setItems(getTastings())
+        if (active) setItems([])
       })
 
     return () => {
@@ -52,15 +53,22 @@ export default function TastingManager() {
     }
   }, [])
 
-  const handleSave = (newData) => {
-    saveTastings(newData)
-    setItems(newData)
+  const handleSave = async (newData) => {
+    try {
+      await saveTastings(newData)
+      setItems(newData)
+      return true
+    } catch (err) {
+      console.error('Failed to save tastings', err)
+      window.alert('Kunde inte spara ändringen i databasen.')
+      return false
+    }
   }
 
-  const handleDelete = (e, id) => {
+  const handleDelete = async (e, id) => {
     e.stopPropagation()
     if (!window.confirm('Ta bort denna provning?')) return
-    handleSave(items.filter((i) => i.id !== id))
+    await handleSave(items.filter((i) => i.id !== id))
   }
 
   // --- Add Handling ---
@@ -90,29 +98,33 @@ export default function TastingManager() {
   }
 
   const toggleExpand = (id) => {
-    if (editingId) return // Don't toggle if editing
+    if (hasEditingId) return // Don't toggle if editing
     setExpandedId(expandedId === id ? null : id)
   }
 
   // Shared Submit
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     const newItem = {
       ...formData,
-      id: editingId || Date.now(),
+      id: hasEditingId ? editingId : Date.now(),
       spots: Number(formData.spots),
       price: Number(formData.price),
     }
 
-    if (editingId) {
-      // Update existing
-      handleSave(items.map((i) => (i.id === editingId ? newItem : i)))
-      setEditingId(null)
+    if (hasEditingId) {
+      const didSave = await handleSave(
+        items.map((i) => (i.id === editingId ? newItem : i))
+      )
+      if (didSave) {
+        setEditingId(null)
+      }
     } else {
-      // Create new
-      handleSave([newItem, ...items]) // Newest first
-      setIsAddModalOpen(false)
+      const didSave = await handleSave([newItem, ...items])
+      if (didSave) {
+        setIsAddModalOpen(false)
+      }
     }
   }
 
@@ -281,7 +293,7 @@ export default function TastingManager() {
 
       <div className="manager-grid">
         {items.map((item) => {
-          const isEditing = editingId === item.id
+          const isEditing = hasEditingId && editingId === item.id
           const isExpanded = expandedId === item.id
 
           // --- EDIT MODE (Two Columns) ---

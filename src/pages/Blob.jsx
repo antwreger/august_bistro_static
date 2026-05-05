@@ -1,11 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import {
-  getTastings,
-  getNews,
-  loadNews,
-  loadTastings,
-} from '../utils/dataProvider'
+import { loadNews, loadTastings } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
 import '../index.css'
@@ -13,11 +8,8 @@ import '../blob.css'
 
 export default function Blob({ type }) {
   const { id } = useParams()
-  const nid = Number(id)
   const { openModal } = useBooking()
-  const [data, setData] = useState(() =>
-    type === 'news' ? getNews() : getTastings()
-  )
+  const [data, setData] = useState([])
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
@@ -33,7 +25,7 @@ export default function Blob({ type }) {
       })
       .catch(() => {
         if (active) {
-          setData(type === 'news' ? getNews() : getTastings())
+          setData([])
           setIsLoaded(true)
         }
       })
@@ -54,7 +46,7 @@ export default function Blob({ type }) {
     )
   }
 
-  const item = data.find((n) => n.id === nid)
+  const item = data.find((entry) => String(entry?.id) === String(id))
 
   if (!item) {
     return (

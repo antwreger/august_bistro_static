@@ -123,6 +123,13 @@ Configured in `src/main.jsx` (BrowserRouter):
     - `{ "value": <any-json> }`
 - `PUT /api/public/:tenant/hours`
   - Alias write endpoint for hours content (`key = "hours"`)
+- `DELETE /api/public/:tenant/items/:itemId`
+  - Deletes one tenant-scoped item
+  - If that item was the last row in its category, the category row is deleted too
+- `DELETE /api/public/:tenant/content/:key`
+  - Deletes one tenant content blob by key
+- `DELETE /api/public/:tenant/hours`
+  - Alias delete endpoint for hours content (`key = "hours"`)
 - `GET /api/public/:tenant/bottles`
   - Legacy compatibility endpoint, mapped from generic items
   - Response header includes deprecation warning
@@ -156,25 +163,18 @@ Notes:
   - `${VITE_API_URL}/api/public/${VITE_TENANT_SLUG || 'a3d_dev'}/*`
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
+- Frontend runtime content is DB-backed API only. News, menu, tastings, bottles, and hours are read from the API and are not cached in `localStorage`.
 - `getBottles()` fetches generic `/items` and maps them to current `{ whiskey, rums }` UI shape.
 - Opening hours (`Hitta Oss`, booking modal) fetch from:
   - `GET /api/public/:tenant/hours`
-  - If unavailable, frontend falls back to localStorage/default hours.
-- Dashboard save behavior for bottles + hours:
-  - Persistence is DB-first (`PUT /items/replace`, `PUT /content/hours`)
-  - LocalStorage is used as cache and updated after DB save succeeds
-  - Reads are DB-first and refresh local cache only when DB/local data differ
-  - On API failure, localStorage fallback is used and a warning is logged
-- Dashboard save behavior for news/menu/tastings:
-  - Persistence is DB-first via tenant content keys:
-    - `news` -> `PUT /api/public/:tenant/content/news`
-    - `menu` -> `PUT /api/public/:tenant/content/menu`
-    - `tastings` -> `PUT /api/public/:tenant/content/tastings`
-  - LocalStorage is used as cache and updated after DB save succeeds
-  - Reads are DB-first and refresh local cache only when DB/local data differ
-  - On API failure, localStorage fallback is used and a warning is logged
-- If bottle API fetch/mapping fails, frontend falls back to localStorage/seed data from:
-  - `src/data/bottlesData.js`
+- Admin writes go directly to the API:
+  - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
+  - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`
+  - Hours: `PUT /api/public/:tenant/content/hours`
+  - News: `PUT /api/public/:tenant/content/news`
+  - Menu: `PUT /api/public/:tenant/content/menu`
+  - Tastings: `PUT /api/public/:tenant/content/tastings`
+- Missing tenant content keys resolve to empty UI state until content is created in the DB.
 
 ## Scripts
 

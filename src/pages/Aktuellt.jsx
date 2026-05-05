@@ -4,7 +4,7 @@ import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import { Link } from 'react-router-dom'
-import { getNews, loadNews } from '../utils/dataProvider'
+import { loadNews } from '../utils/dataProvider'
 import React, { useEffect, useState } from 'react'
 import Footer from '../components/Footer'
 import BackgroundImage from '../components/BackgroundImage'
@@ -15,7 +15,7 @@ export default function Aktuellt() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
-  const [news, setNews] = useState(() => getNews())
+  const [news, setNews] = useState([])
   const perPage = 6
   const [currentPage, setCurrentPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(news.length / perPage))
@@ -28,7 +28,7 @@ export default function Aktuellt() {
         if (active) setNews(rows)
       })
       .catch(() => {
-        if (active) setNews(getNews())
+        if (active) setNews([])
       })
 
     return () => {

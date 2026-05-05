@@ -1,6 +1,8 @@
 import { Router } from 'express'
 import pool from '../db.js'
 import {
+  deleteItemByTenant,
+  deleteTenantContent,
   getCategoriesByTenant,
   getItemsByTenant,
   getLegacyBottlesByTenant,
@@ -19,6 +21,14 @@ let hasLoggedBottlesDeprecation = false
 function handleRouteError(res, err, defaultMessage) {
   if (err && err.code === 'TENANT_NOT_FOUND') {
     return res.status(404).json({ error: `Tenant "${err.tenantSlug}" not found` })
+  }
+
+  if (err && err.code === 'ITEM_NOT_FOUND') {
+    return res.status(404).json({ error: `Item "${err.itemId}" not found` })
+  }
+
+  if (err && err.code === 'INVALID_ITEM_ID') {
+    return res.status(400).json({ error: `Invalid item id "${err.itemId}"` })
   }
 
   if (err && err.code === 'CONTENT_NOT_FOUND') {
@@ -153,6 +163,39 @@ router.put('/:tenant/hours', async (req, res) => {
     return res.json(row)
   } catch (err) {
     return handleRouteError(res, err, 'Failed to save hours')
+  }
+})
+
+router.delete('/:tenant/items/:itemId', async (req, res) => {
+  const { tenant, itemId } = req.params
+
+  try {
+    const result = await deleteItemByTenant(pool, tenant, itemId)
+    return res.json(result)
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to delete item')
+  }
+})
+
+router.delete('/:tenant/content/:key', async (req, res) => {
+  const { tenant, key } = req.params
+
+  try {
+    const result = await deleteTenantContent(pool, tenant, key)
+    return res.json(result)
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to delete content')
+  }
+})
+
+router.delete('/:tenant/hours', async (req, res) => {
+  const { tenant } = req.params
+
+  try {
+    const result = await deleteTenantContent(pool, tenant, 'hours')
+    return res.json(result)
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to delete hours')
   }
 })
 

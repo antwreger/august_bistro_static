@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getMenu, loadMenu } from '../utils/dataProvider'
+import { loadMenu } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import './menu.css'
 
 export default function Menu() {
   const { openModal } = useBooking()
-  const [sections, setSections] = useState(() => getMenu())
+  const [sections, setSections] = useState([])
 
   useEffect(() => {
     let active = true
@@ -15,7 +15,7 @@ export default function Menu() {
         if (active) setSections(rows)
       })
       .catch(() => {
-        if (active) setSections(getMenu())
+        if (active) setSections([])
       })
 
     return () => {
