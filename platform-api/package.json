@@ -5,8 +5,8 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "DOTENV_CONFIG_PATH=.env.example DOTENV_CONFIG_OVERRIDE=true node server.js",
-    "dev": "DOTENV_CONFIG_PATH=.env.example DOTENV_CONFIG_OVERRIDE=true node server.js"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -32,11 +32,12 @@ This repository contains:
 
 ```bash
 cd platform-api
+cp .env.example .env
 npm install
 npm run start
 ```
 
-The backend `start` and `dev` scripts load [platform-api/.env.example](/Users/andershofsten/_dev/A3B/_dev/august_bistro/platform-api/.env.example:1) directly via `DOTENV_CONFIG_PATH=.env.example`, so edit that file with the runtime values before starting the API.
+The backend loads `platform-api/.env` by default via `dotenv/config`. Keep [platform-api/.env.example](/Users/andershofsten/_dev/A3B/_dev/august_bistro/platform-api/.env.example:1) as the template and put real runtime values in `platform-api/.env`.
 
 ### 2) Start frontend
 
