@@ -35,6 +35,33 @@ async function putJson(url, payload) {
   return res.json()
 }
 
+async function postJson(url, payload) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    let message = `API error ${res.status}`
+
+    try {
+      const errorBody = await res.json()
+      if (typeof errorBody?.error === 'string' && errorBody.error.trim()) {
+        message = errorBody.error
+      }
+    } catch {
+      // Keep the fallback status-based message.
+    }
+
+    const err = new Error(message)
+    err.status = res.status
+    throw err
+  }
+  return res.json()
+}
+
 async function deleteJson(url) {
   const res = await fetch(url, {
     method: 'DELETE',
@@ -157,6 +184,10 @@ export async function loadNews() {
 export async function saveNews(data) {
   await persistContentToApi('news', data)
   return data
+}
+
+export async function submitBookingRequest(data) {
+  return postJson(buildPublicApiUrl('bookings'), data)
 }
 
 /**

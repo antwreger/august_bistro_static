@@ -1,6 +1,10 @@
 import { Router } from 'express'
 import pool from '../db.js'
 import {
+  normalizeBookingRequest,
+  sendBookingNotification,
+} from '../helpers/bookings.js'
+import {
   deleteItemByTenant,
   deleteTenantContent,
   getCategoriesByTenant,
@@ -8,6 +12,7 @@ import {
   getLegacyBottlesByTenant,
   getTenantContent,
   getTenantContents,
+  requireTenant,
   replaceItemsByTenant,
   upsertTenantContent,
 } from '../helpers/bottles.js'
@@ -137,6 +142,14 @@ function invalidateTenantPublicCache(tenant, scopes = []) {
 }
 
 function handleRouteError(res, err, defaultMessage) {
+  if (err && err.code === 'INVALID_BOOKING_REQUEST') {
+    return res.status(400).json({ error: err.message })
+  }
+
+  if (err && err.code === 'BOOKING_EMAIL_NOT_CONFIGURED') {
+    return res.status(503).json({ error: 'Booking email is not configured' })
+  }
+
   if (err && err.code === 'TENANT_NOT_FOUND') {
     return res.status(404).json({ error: `Tenant "${err.tenantSlug}" not found` })
   }
@@ -267,6 +280,19 @@ router.get('/:tenant/hours', async (req, res) => {
     res.json(row)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load hours')
+  }
+})
+
+router.post('/:tenant/bookings', async (req, res) => {
+  const { tenant } = req.params
+
+  try {
+    await requireTenant(pool, tenant)
+    const booking = normalizeBookingRequest(req.body)
+    await sendBookingNotification({ tenant, booking })
+    return res.status(202).json({ ok: true })
+  } catch (err) {
+    return handleRouteError(res, err, 'Failed to send booking notification')
   }
 })
 

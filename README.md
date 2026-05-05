@@ -32,25 +32,11 @@ This repository contains:
 
 ```bash
 cd platform-api
-cp .env.example .env
 npm install
 npm run start
 ```
 
-`platform-api/.env.example`:
-
-```env
-PORT=3001
-
-PGHOST=localhost
-PGPORT=5432
-PGDATABASE=platform
-PGUSER=postgres
-PGPASSWORD=changeme
-
-CORS_ORIGINS=http://localhost:5174,http://localhost:5173
-PUBLIC_CACHE_TTL_MS=30000
-```
+The backend `start` and `dev` scripts load [platform-api/.env.example](/Users/andershofsten/_dev/A3B/_dev/august_bistro/platform-api/.env.example:1) directly via `DOTENV_CONFIG_PATH=.env.example`, so edit that file with the runtime values before starting the API.
 
 ### 2) Start frontend
 
@@ -59,7 +45,6 @@ In the repo root, create/update `.env` with:
 ```env
 VITE_API_URL=http://localhost:3001
 VITE_TENANT_SLUG=a3d_dev
-VITE_WEB3FORMS_KEY=your_web3forms_key
 ```
 
 Then run:
@@ -116,6 +101,10 @@ Configured in `src/main.jsx` (BrowserRouter):
     - `[{ "key": "...", "value": <json>, "updated_at": "..." }]`
 - `GET /api/public/:tenant/hours`
   - Alias for `GET /api/public/:tenant/content/hours`
+- `POST /api/public/:tenant/bookings`
+  - Sends an admin email for a booking request
+  - Request body:
+    - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "subject": "..." }`
 - `PUT /api/public/:tenant/items/replace`
   - Replaces items for categories present in request payload:
     - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
@@ -171,6 +160,9 @@ Notes:
 - `getBottles()` fetches generic `/items` and maps them to current `{ whiskey, rums }` UI shape.
 - Opening hours (`Hitta Oss`, booking modal) fetch from:
   - `GET /api/public/:tenant/hours`
+- Booking requests post to:
+  - `POST /api/public/:tenant/bookings`
+  - The API sends the notification email using the configured SMTP credentials.
 - Admin writes go directly to the API:
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
   - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`

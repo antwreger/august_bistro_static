@@ -14,9 +14,6 @@ export default function App() {
   useFadeNearHeader()
   useScrollToMiddle()
 
-  const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'your_default_key'
-
-  // App uses the inline booking form in this page. Modal is used only where explicitly required.
   return (
     <div className="app-root">
       <Header />

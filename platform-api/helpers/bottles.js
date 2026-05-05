@@ -99,7 +99,7 @@ async function getTenantBySlug(pool, tenantSlug) {
   return rows[0] || null
 }
 
-async function requireTenant(pool, tenantSlug) {
+export async function requireTenant(pool, tenantSlug) {
   const tenant = await getTenantBySlug(pool, tenantSlug)
 
   if (!tenant) {

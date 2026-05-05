@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import './bookingModal.css'
-import submitToWeb3Forms from '../utils/web3forms'
-import { getHours, getPublicHours } from '../utils/dataProvider'
+import {
+  getHours,
+  getPublicHours,
+  submitBookingRequest,
+} from '../utils/dataProvider'
 
 export default function BookingModal({ open, onClose, prefill = {} }) {
   const [form, setForm] = useState({
@@ -20,7 +23,6 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
   const [success, setSuccess] = useState(null)
   const [error, setError] = useState(null)
 
-  const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'your_default_key'
   const hoursLines = [
     ...(Array.isArray(hours?.lines) ? hours.lines : []),
     ...(Array.isArray(hours?.lines)
@@ -88,17 +90,8 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
         <form
           className="booking-form"
           id="booking-modal-form"
-          method="POST"
           onSubmit={handleBookSitting}
         >
-          <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
-          <input
-            type="hidden"
-            id="booking-subject"
-            name="subject"
-            value={form.subject}
-          />
-
           <div className="form-group">
             <label htmlFor="booking-name">Namn:</label>
             <input
@@ -220,21 +213,15 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     setError(null)
     setSuccess(null)
     try {
-      // pass the form element
-      const formEl = e.currentTarget || e.target
-      const result = await submitToWeb3Forms(
-        formEl instanceof HTMLFormElement ? formEl : new FormData(formEl)
-      )
-      if (result.success) {
-        setSuccess('Tack! Din bokningsförfrågan skickades.')
-        setTimeout(() => onClose && onClose(), 1200)
-      } else {
-        setError(
-          result.data?.message || result.error || 'Kunde inte skicka bokningen.'
-        )
-      }
+      await submitBookingRequest(form)
+      setSuccess('Tack! Din bokningsförfrågan skickades.')
+      setTimeout(() => onClose && onClose(), 1200)
     } catch (err) {
-      setError(err.message)
+      setError(
+        err?.status >= 500
+          ? 'Kunde inte skicka bokningen just nu. Försök igen om en stund.'
+          : err.message || 'Kunde inte skicka bokningen.'
+      )
     } finally {
       setLoading(false)
     }
