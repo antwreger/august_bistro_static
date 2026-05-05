@@ -260,11 +260,32 @@ router.post('/:tenant/bookings', async (req, res) => {
   const { tenant } = req.params
 
   try {
+    console.log('Booking request received', {
+      tenant,
+      bookingType: req.body?.booking_type,
+      email: req.body?.email,
+      date: req.body?.date,
+      time: req.body?.time,
+    })
     await requireTenant(pool, tenant)
     const booking = normalizeBookingRequest(req.body)
-    await sendBookingNotification({ tenant, booking })
+    const result = await sendBookingNotification({ tenant, booking })
+    console.log('Booking notification sent', {
+      tenant,
+      messageId: result?.messageId || null,
+      accepted: Array.isArray(result?.accepted) ? result.accepted : [],
+      rejected: Array.isArray(result?.rejected) ? result.rejected : [],
+    })
     return res.status(202).json({ ok: true })
   } catch (err) {
+    console.error('Booking notification failed', {
+      tenant,
+      error: err?.message || err,
+      code: err?.code,
+      response: err?.response,
+      responseCode: err?.responseCode,
+      command: err?.command,
+    })
     return handleRouteError(res, err, 'Failed to send booking notification')
   }
 })

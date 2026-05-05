@@ -7,12 +7,12 @@ import { parseCorsOrigins } from './helpers/cors.js'
 
 const app = express()
 const port = Number(process.env.PORT || 3001)
+const corsOptions = {
+  origin: parseCorsOrigins(process.env.CORS_ORIGINS),
+}
 
-app.use(
-  cors({
-    origin: parseCorsOrigins(process.env.CORS_ORIGINS),
-  })
-)
+app.use(cors(corsOptions))
+app.options('*', cors(corsOptions))
 app.use(express.json())
 
 app.use(healthRoutes)

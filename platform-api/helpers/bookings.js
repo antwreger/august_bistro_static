@@ -29,6 +29,16 @@ function parseBoolean(value) {
   return undefined
 }
 
+function parseDurationMs(value, fallback) {
+  const parsed = Number(value)
+
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return fallback
+  }
+
+  return parsed
+}
+
 function getMailConfig() {
   const host = trimString(process.env.SMTP_HOST)
   const port = Number(process.env.SMTP_PORT || 587)
@@ -40,6 +50,18 @@ function getMailConfig() {
     trimString(process.env.SMTP_FROM_EMAIL) ||
     user
   const to = trimString(process.env.BOOKING_ADMIN_EMAIL)
+  const connectionTimeout = parseDurationMs(
+    process.env.SMTP_CONNECTION_TIMEOUT_MS,
+    10000
+  )
+  const greetingTimeout = parseDurationMs(
+    process.env.SMTP_GREETING_TIMEOUT_MS,
+    10000
+  )
+  const socketTimeout = parseDurationMs(
+    process.env.SMTP_SOCKET_TIMEOUT_MS,
+    15000
+  )
 
   if (!host || !Number.isFinite(port) || !from || !to) {
     const err = new Error('Booking email is not configured')
@@ -54,6 +76,9 @@ function getMailConfig() {
     from,
     to,
     auth: user && pass ? { user, pass } : undefined,
+    connectionTimeout,
+    greetingTimeout,
+    socketTimeout,
   }
 }
 
@@ -70,6 +95,9 @@ function getTransporter() {
     port: config.port,
     secure: config.secure,
     auth: config.auth,
+    connectionTimeout: config.connectionTimeout,
+    greetingTimeout: config.greetingTimeout,
+    socketTimeout: config.socketTimeout,
   })
   cachedTransportKey = transportKey
 
@@ -151,7 +179,7 @@ export async function sendBookingNotification({ tenant, booking }) {
   const { transporter, config } = getTransporter()
   const subjectPrefix = tenant ? `[${tenant}] ` : ''
 
-  await transporter.sendMail({
+  return transporter.sendMail({
     from: config.from,
     to: config.to,
     replyTo: booking.email,
