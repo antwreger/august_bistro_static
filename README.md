@@ -49,6 +49,7 @@ PGUSER=postgres
 PGPASSWORD=changeme
 
 CORS_ORIGINS=http://localhost:5174,http://localhost:5173
+PUBLIC_CACHE_TTL_MS=30000
 ```
 
 ### 2) Start frontend
@@ -164,6 +165,9 @@ Notes:
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
 - Frontend runtime content is DB-backed API only. News, menu, tastings, bottles, and hours are read from the API and are not cached in `localStorage`.
+- Public API read responses are cached in-process inside `platform-api/routes/public.js` for `PUBLIC_CACHE_TTL_MS` milliseconds (default `30000`).
+- Public API cache entries are invalidated immediately on API writes for the affected tenant/scope (`items`, `bottles`, `categories`, `content`, `hours`).
+- TTL remains as a fallback for out-of-band DB writes that bypass the API process.
 - `getBottles()` fetches generic `/items` and maps them to current `{ whiskey, rums }` UI shape.
 - Opening hours (`Hitta Oss`, booking modal) fetch from:
   - `GET /api/public/:tenant/hours`
@@ -198,3 +202,4 @@ Backend (`platform-api/package.json`):
 - Frontend routing uses `BrowserRouter`, so production hosting must rewrite app routes to `index.html`.
 - If the frontend is served from a subpath instead of `/`, set Vite `base` to that subpath.
 - Nginx and PM2 are not managed in this repository.
+- Public API caching is process-local memory. If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.
