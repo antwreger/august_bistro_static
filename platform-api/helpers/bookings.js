@@ -4,8 +4,8 @@ const RESEND_API_URL = 'https://api.resend.com/emails'
 
 const BOOKING_TYPE_LABELS = {
   middag: 'Middag / bordsbokning',
-  'sprit-whiskey': 'Dryckesprovning - Whiskey',
-  'sprit-rom': 'Dryckesprovning - Rom',
+  'sprit-whiskey': 'Dryckesprovning',
+  'sprit-rom': 'Dryckesprovning',
 }
 const SWEDISH_LOCALE = 'sv-SE'
 const STOCKHOLM_TIME_ZONE = 'Europe/Stockholm'
@@ -53,7 +53,7 @@ function requireField(payload, key, label) {
   const value = trimString(payload?.[key])
 
   if (!value) {
-    const err = new Error(`Missing field: ${label}`)
+    const err = new Error(`Fältet "${label}" måste fyllas i.`)
     err.code = 'INVALID_BOOKING_REQUEST'
     throw err
   }
@@ -62,10 +62,10 @@ function requireField(payload, key, label) {
 }
 
 function normalizeEmail(email) {
-  const value = requireField({ email }, 'email', 'email')
+  const value = requireField({ email }, 'email', 'e-post')
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    const err = new Error('Invalid email address')
+    const err = new Error('Ange en giltig e-postadress.')
     err.code = 'INVALID_BOOKING_REQUEST'
     throw err
   }
@@ -81,11 +81,11 @@ export function normalizeBookingRequest(payload) {
   return {
     bookingType,
     bookingTypeLabel: BOOKING_TYPE_LABELS[bookingType] || bookingType,
-    name: requireField(payload, 'name', 'name'),
+    name: requireField(payload, 'name', 'namn'),
     email: normalizeEmail(payload?.email),
-    date: requireField(payload, 'date', 'date'),
-    time: requireField(payload, 'time', 'time'),
-    guests: requireField(payload, 'guests', 'guests'),
+    date: requireField(payload, 'date', 'datum'),
+    time: requireField(payload, 'time', 'tid'),
+    guests: requireField(payload, 'guests', 'antal personer'),
     specialNeeds,
     tastingTitle,
   }

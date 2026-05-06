@@ -71,6 +71,21 @@
   padding: 10px 12px;
 }
 
+.booking-modal .form-group input:-webkit-autofill,
+.booking-modal .form-group input:-webkit-autofill:hover,
+.booking-modal .form-group input:-webkit-autofill:focus,
+.booking-modal .form-group textarea:-webkit-autofill,
+.booking-modal .form-group textarea:-webkit-autofill:hover,
+.booking-modal .form-group textarea:-webkit-autofill:focus,
+.booking-modal .form-group select:-webkit-autofill,
+.booking-modal .form-group select:-webkit-autofill:hover,
+.booking-modal .form-group select:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--CTA_Color);
+  -webkit-box-shadow: 0 0 0px 1000px #111111 inset;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: var(--CTA_Color);
+}
+
 .form-group select {
   background: #111111;
 }

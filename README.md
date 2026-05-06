@@ -44,12 +44,15 @@ For booking emails, configure Resend with:
 ```env
 RESEND_API_KEY=changeme
 RESEND_REQUEST_TIMEOUT_MS=10000
+BOOKING_RATE_LIMIT_WINDOW_MS=60000
+BOOKING_RATE_LIMIT_MAX_REQUESTS=5
 BOOKING_FROM_NAME=August Bistro
 BOOKING_FROM_EMAIL=mailer@example.com
 BOOKING_ADMIN_EMAIL=admin@example.com
 ```
 
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
+`BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
 
 ### 2) Start frontend
 

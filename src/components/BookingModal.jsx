@@ -6,8 +6,8 @@ import {
   submitBookingRequest,
 } from '../utils/dataProvider'
 
-export default function BookingModal({ open, onClose, prefill = {} }) {
-  const [form, setForm] = useState({
+function createInitialForm() {
+  return {
     booking_type: 'middag',
     name: '',
     email: '',
@@ -15,7 +15,31 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     time: '',
     guests: '',
     special_needs: '',
-  })
+    tastingTitle: '',
+  }
+}
+
+const VALIDATION_MESSAGES = {
+  name: {
+    valueMissing: 'Ange ditt namn.',
+  },
+  email: {
+    valueMissing: 'Ange din e-postadress.',
+    typeMismatch: 'Ange en giltig e-postadress.',
+  },
+  date: {
+    valueMissing: 'Välj ett datum.',
+  },
+  time: {
+    valueMissing: 'Ange en tid.',
+  },
+  guests: {
+    valueMissing: 'Ange antal personer.',
+  },
+}
+
+export default function BookingModal({ open, onClose, prefill = {} }) {
+  const [form, setForm] = useState(() => createInitialForm())
   const [hours, setHours] = useState(() => getHours())
 
   const [loading, setLoading] = useState(false)
@@ -36,7 +60,18 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
 
   useEffect(() => {
     if (open) {
-      setForm((f) => ({ ...f, ...prefill }))
+      setForm({
+        ...createInitialForm(),
+        ...prefill,
+      })
+      setLoading(false)
+      setError(null)
+      setSuccess(null)
+    } else {
+      setForm(createInitialForm())
+      setLoading(false)
+      setError(null)
+      setSuccess(null)
     }
   }, [open, prefill])
 
@@ -72,7 +107,28 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
 
   function handleChange(e) {
     const { name, value } = e.target
+    e.target.setCustomValidity('')
     setForm((s) => ({ ...s, [name]: value }))
+  }
+
+  function handleInvalid(e) {
+    const fieldName = e.target.name
+    const messages = VALIDATION_MESSAGES[fieldName]
+
+    e.target.setCustomValidity('')
+
+    if (!messages) {
+      return
+    }
+
+    if (e.target.validity.valueMissing && messages.valueMissing) {
+      e.target.setCustomValidity(messages.valueMissing)
+      return
+    }
+
+    if (e.target.validity.typeMismatch && messages.typeMismatch) {
+      e.target.setCustomValidity(messages.typeMismatch)
+    }
   }
 
   function handleOverlayClick(e) {
@@ -100,6 +156,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               required
               value={form.name}
               onChange={handleChange}
+              onInvalid={handleInvalid}
             />
           </div>
 
@@ -112,6 +169,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               required
               value={form.email}
               onChange={handleChange}
+              onInvalid={handleInvalid}
             />
           </div>
 
@@ -125,6 +183,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
                 required
                 value={form.date}
                 onChange={handleChange}
+                onInvalid={handleInvalid}
               />
             </div>
 
@@ -138,6 +197,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
                 value={form.time}
                 onChange={handleChange}
                 placeholder="t.ex. 18:30"
+                onInvalid={handleInvalid}
               />
             </div>
           </div>
@@ -152,6 +212,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               value={form.guests}
               onChange={handleChange}
               placeholder="t.ex. 6 (inkl. barnstol)"
+              onInvalid={handleInvalid}
             />
           </div>
 
@@ -214,7 +275,9 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     try {
       await submitBookingRequest(form)
       setSuccess('Tack! Din bokningsförfrågan skickades.')
-      setTimeout(() => onClose && onClose(), 1200)
+      window.setTimeout(() => {
+        onClose && onClose()
+      }, 1200)
     } catch (err) {
       setError(
         err?.status >= 500

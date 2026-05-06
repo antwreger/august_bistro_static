@@ -22,10 +22,27 @@ const PUBLIC_CACHE_TTL_MS =
   Number.isFinite(parsedPublicCacheTtlMs) && parsedPublicCacheTtlMs >= 0
     ? parsedPublicCacheTtlMs
     : 30000
+const parsedBookingRateLimitWindowMs = Number(
+  process.env.BOOKING_RATE_LIMIT_WINDOW_MS
+)
+const BOOKING_RATE_LIMIT_WINDOW_MS =
+  Number.isFinite(parsedBookingRateLimitWindowMs) &&
+  parsedBookingRateLimitWindowMs > 0
+    ? parsedBookingRateLimitWindowMs
+    : 60000
+const parsedBookingRateLimitMaxRequests = Number(
+  process.env.BOOKING_RATE_LIMIT_MAX_REQUESTS
+)
+const BOOKING_RATE_LIMIT_MAX_REQUESTS =
+  Number.isFinite(parsedBookingRateLimitMaxRequests) &&
+  parsedBookingRateLimitMaxRequests > 0
+    ? parsedBookingRateLimitMaxRequests
+    : 5
 
 const publicCache = new Map()
 const publicCacheLoads = new Map()
 const publicCacheGenerations = new Map()
+const bookingRateLimitEntries = new Map()
 
 function isPublicCacheEnabled() {
   return PUBLIC_CACHE_TTL_MS > 0
@@ -137,9 +154,60 @@ function invalidateTenantPublicCache(tenant, scopes = []) {
   }
 }
 
+function getBookingClientIp(req) {
+  const forwardedFor = req.headers['x-forwarded-for']
+
+  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
+    return forwardedFor.split(',')[0].trim()
+  }
+
+  const realIp = req.headers['x-real-ip']
+
+  if (typeof realIp === 'string' && realIp.trim()) {
+    return realIp.trim()
+  }
+
+  return req.ip || req.socket?.remoteAddress || 'unknown'
+}
+
+function createBookingRateLimitKey(tenant, scope, value) {
+  return `${tenant}::${scope}::${value}`
+}
+
+function assertBookingRateLimit(req, tenant, booking) {
+  const now = Date.now()
+  const windowStart = now - BOOKING_RATE_LIMIT_WINDOW_MS
+  const rateLimitKeys = [
+    createBookingRateLimitKey(tenant, 'ip', getBookingClientIp(req)),
+    createBookingRateLimitKey(tenant, 'email', booking.email.toLowerCase()),
+  ]
+
+  for (const key of rateLimitKeys) {
+    const timestamps = (bookingRateLimitEntries.get(key) || []).filter(
+      (timestamp) => timestamp > windowStart
+    )
+
+    if (timestamps.length >= BOOKING_RATE_LIMIT_MAX_REQUESTS) {
+      bookingRateLimitEntries.set(key, timestamps)
+      const err = new Error(
+        'Vänta en stund innan du skickar en ny bokningsförfrågan.'
+      )
+      err.code = 'BOOKING_RATE_LIMITED'
+      throw err
+    }
+
+    timestamps.push(now)
+    bookingRateLimitEntries.set(key, timestamps)
+  }
+}
+
 function handleRouteError(res, err, defaultMessage) {
   if (err && err.code === 'INVALID_BOOKING_REQUEST') {
     return res.status(400).json({ error: err.message })
+  }
+
+  if (err && err.code === 'BOOKING_RATE_LIMITED') {
+    return res.status(429).json({ error: err.message })
   }
 
   if (err && err.code === 'BOOKING_EMAIL_NOT_CONFIGURED') {
@@ -269,7 +337,8 @@ router.post('/:tenant/bookings', async (req, res) => {
     })
     await requireTenant(pool, tenant)
     const booking = normalizeBookingRequest(req.body)
-    const result = await sendBookingNotification({ tenant, booking })
+    assertBookingRateLimit(req, tenant, booking)
+    const result = await sendBookingNotification({ booking })
     console.log('Booking notification sent', {
       tenant,
       messageId: result?.id || null,
