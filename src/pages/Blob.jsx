@@ -125,7 +125,7 @@ export default function Blob({ type }) {
     const { openModal } = useBooking()
 
     const prefill = {
-      booking_type: /rom/i.test(item.title) ? 'sprit-rom' : 'sprit-whiskey',
+      booking_type: 'dryckesprovning',
       date: item.date || '',
       tastingTitle: item.title,
     }

@@ -4,6 +4,7 @@ const RESEND_API_URL = 'https://api.resend.com/emails'
 
 const BOOKING_TYPE_LABELS = {
   middag: 'Middag / bordsbokning',
+  dryckesprovning: 'Dryckesprovning',
   'sprit-whiskey': 'Dryckesprovning',
   'sprit-rom': 'Dryckesprovning',
 }
