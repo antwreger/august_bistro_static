@@ -200,7 +200,7 @@ export default function FoodMenuManager() {
                 </button>
                 <button
                   onClick={cancelEditSectionTitle}
-                  className="btn-secondary small"
+                  className="btn-secondary small danger"
                 >
                   Avbryt
                 </button>
@@ -322,7 +322,10 @@ export default function FoodMenuManager() {
               <h3 className="margin-none">
                 {editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}
               </h3>
-              <button onClick={() => setEditingItem(null)} className="btn-icon">
+              <button
+                onClick={() => setEditingItem(null)}
+                className="btn-icon text-alert"
+              >
                 <X size={24} />
               </button>
             </div>
@@ -385,7 +388,7 @@ export default function FoodMenuManager() {
             <div className="layout-flex gap-medium-small margin-top-large justify-content-end">
               <button
                 onClick={() => setEditingItem(null)}
-                className="btn-secondary"
+                className="btn-secondary danger"
               >
                 Avbryt
               </button>

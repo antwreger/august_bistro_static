@@ -321,7 +321,7 @@ h1 {
 .btn-secondary.danger {
   border-color: #5f2a2a;
   background: #2a1515;
-  color: #d32f2f;
+  color: #ef5350;
 }
 .btn-secondary.danger:hover {
   background: #3e1b1b;
@@ -547,6 +547,14 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 }
 .quill-editor-custom .ql-editor {
   min-height: 250px;
+}
+.quill-editor-custom .ql-editor img,
+.ql-editor img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.25rem auto;
+  border-radius: 8px;
 }
 
 .ql-toolbar.ql-snow {

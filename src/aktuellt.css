@@ -11,6 +11,20 @@
   background: rgba(255, 255, 255, 0.05);
 }
 
+.page-btn:not(.active) {
+  color: rgba(202, 158, 114, 0.72);
+  font-size: 0.95em;
+}
+
+.page-btn.active {
+  color: var(--CTA_Color);
+}
+
+.page-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
 /* News cards */
 
 .news-card > * {

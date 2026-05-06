@@ -42,6 +42,7 @@ The backend loads `platform-api/.env` by default via `dotenv/config`. Keep [plat
 For booking emails, configure Resend with:
 
 ```env
+JSON_BODY_LIMIT=5mb
 RESEND_API_KEY=changeme
 RESEND_REQUEST_TIMEOUT_MS=10000
 BOOKING_RATE_LIMIT_WINDOW_MS=60000
@@ -96,6 +97,11 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Click the section edit icon (`pencil`) to start editing.
   - `Spara` commits the new title, `Avbryt` discards it.
   - Keyboard shortcuts: `Enter` = save, `Escape` = cancel.
+- In `Aktuellt` and `Dryckesprovningar` admin:
+  - News inline images and tasting thumbnails are resized and compressed in the browser before saving.
+  - Images are temporarily stored inline inside `tenant_content` while the project still uses DB-backed image storage.
+  - Deleting a news item or tasting also removes its associated image data because that image data is stored inside the deleted item payload.
+  - A later migration should move these images to hosted file storage and rewrite the existing DB-backed image references.
 
 ## Backend API routes
 
@@ -163,6 +169,7 @@ Notes:
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
 - Frontend runtime content is DB-backed API only. News, menu, tastings, drink items, and hours are read from the API and are not cached in `localStorage`.
+- News rich-text images and tasting thumbnails are temporarily stored inline in `tenant_content` until hosted file storage is introduced.
 - Public API read responses are cached in-process inside `platform-api/routes/public.js` for `PUBLIC_CACHE_TTL_MS` milliseconds (default `30000`).
 - Public API cache entries are invalidated immediately on API writes for the affected tenant/scope (`items`, `categories`, `content`, `hours`).
 - TTL remains as a fallback for out-of-band DB writes that bypass the API process.
@@ -203,4 +210,6 @@ Backend (`platform-api/package.json`):
 - Frontend routing uses `BrowserRouter`, so production hosting must rewrite app routes to `index.html`.
 - If the frontend is served from a subpath instead of `/`, set Vite `base` to that subpath.
 - Nginx and PM2 are not managed in this repository.
+- The API JSON parser limit is controlled by `JSON_BODY_LIMIT` and defaults to `5mb` to support the temporary inline image workflow for admin-managed news and tastings.
+- If a reverse proxy sits in front of the API, its request body limit must be kept in sync with the API JSON limit for these temporary inline image uploads to work.
 - Public API caching is process-local memory. If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.

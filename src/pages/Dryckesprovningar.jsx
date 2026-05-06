@@ -119,7 +119,7 @@ export default function DryckesprovningarPage() {
       </section>
       <section className="booking-section" id="booking">
         <div className="booking-content fade-near-header-text">
-          <h2>Boka en upplevelse</h2>
+          <h2>Boka</h2>
           <p>Reservera ett bord eller boka dryckesprovning.</p>
           <button onClick={openModal} className="booking-btn">
             Boka

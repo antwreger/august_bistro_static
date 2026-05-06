@@ -96,6 +96,13 @@
   color: var(--CTA_Color);
   text-decoration: underline;
 }
+.blob-content img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.5rem auto;
+  border-radius: 6px;
+}
 
 .blob-actions {
   margin-top: 40px;

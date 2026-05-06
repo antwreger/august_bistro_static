@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { loadTastings, saveTastings } from '../../utils/dataProvider'
 import {
+  optimizeImageSource,
+  TEMP_DB_THUMBNAIL_IMAGE_OPTIONS,
+} from '../../utils/imageProcessing'
+import {
   Plus,
   Edit2,
   Trash2,
@@ -60,7 +64,11 @@ export default function TastingManager() {
       return true
     } catch (err) {
       console.error('Failed to save tastings', err)
-      window.alert('Kunde inte spara ändringen i databasen.')
+      window.alert(
+        err?.status === 413
+          ? 'Bilden är fortfarande för stor för den tillfälliga lagringen. Testa en mindre bild.'
+          : 'Kunde inte spara ändringen i databasen.'
+      )
       return false
     }
   }
@@ -130,14 +138,27 @@ export default function TastingManager() {
 
   // Form rendering (left side of edit view or inside modal)
   const renderTastingForm = (onCancel) => {
-    const handleImageUpload = (e) => {
-      const file = e.target.files[0]
-      if (file) {
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          setFormData({ ...formData, thumbnail: reader.result })
-        }
-        reader.readAsDataURL(file)
+    const handleImageUpload = async (e) => {
+      const file = e.target.files?.[0]
+      e.target.value = ''
+
+      if (!file) {
+        return
+      }
+
+      try {
+        const optimized = await optimizeImageSource(
+          file,
+          TEMP_DB_THUMBNAIL_IMAGE_OPTIONS
+        )
+
+        setFormData((current) => ({
+          ...current,
+          thumbnail: optimized.dataUrl,
+        }))
+      } catch (err) {
+        console.error('Failed to prepare tasting thumbnail', err)
+        window.alert('Kunde inte förbereda bilden för uppladdning.')
       }
     }
 
@@ -235,8 +256,12 @@ export default function TastingManager() {
           />
         </div>
 
-        <div className="span-2 flex gap-10 mt-10 justify-end">
-          <button type="button" className="btn-secondary" onClick={onCancel}>
+        <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
+          <button
+            type="button"
+            className="btn-secondary danger"
+            onClick={onCancel}
+          >
             Avbryt
           </button>
           <button type="submit" className="btn-primary">
@@ -424,7 +449,7 @@ export default function TastingManager() {
             <div className="layout-row-between margin-bottom-xl">
               <h2 className="margin-none">Ny Provning</h2>
               <button
-                className="btn-icon"
+                className="btn-icon text-alert"
                 onClick={() => setIsAddModalOpen(false)}
               >
                 <X size={24} />

@@ -1,30 +1,33 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 import { loadNews, saveNews } from '../../utils/dataProvider'
+import {
+  normalizeEmbeddedImages,
+  TEMP_DB_INLINE_IMAGE_OPTIONS,
+  optimizeImageSource,
+} from '../../utils/imageProcessing'
 import { Trash2, Edit2, Plus, Save, X, Eye } from 'lucide-react'
 
-// Quill modules for image handling
-const modules = {
-  toolbar: [
-    [{ header: [1, 2, false] }],
-    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-    [
-      { list: 'ordered' },
-      { list: 'bullet' },
-      { indent: '-1' },
-      { indent: '+1' },
-    ],
-    ['link', 'image'],
-    ['clean'],
+const toolbarOptions = [
+  [{ header: [1, 2, false] }],
+  ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+  [
+    { list: 'ordered' },
+    { list: 'bullet' },
+    { indent: '-1' },
+    { indent: '+1' },
   ],
-}
+  ['link', 'image'],
+  ['clean'],
+]
 
 export default function NewsManager() {
   const [news, setNews] = useState([])
   const [isEditing, setIsEditing] = useState(false)
   const [previewItem, setPreviewItem] = useState(null)
   const [formData, setFormData] = useState(initialFormState())
+  const quillRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -66,6 +69,120 @@ export default function NewsManager() {
     return value !== null && value !== undefined && value !== ''
   }
 
+  async function insertOptimizedEditorImage(file) {
+    try {
+      const optimized = await optimizeImageSource(
+        file,
+        TEMP_DB_INLINE_IMAGE_OPTIONS
+      )
+      const quill = quillRef.current?.getEditor()
+
+      if (!quill) {
+        return
+      }
+
+      quill.focus()
+      const selection = quill.getSelection(true)
+      const insertIndex = selection ? selection.index : quill.getLength()
+
+      quill.insertEmbed(insertIndex, 'image', optimized.dataUrl, 'user')
+      quill.setSelection(insertIndex + 1, 0, 'silent')
+    } catch (err) {
+      console.error('Failed to prepare inline news image', err)
+      window.alert('Kunde inte förbereda bilden för uppladdning.')
+    }
+  }
+
+  async function handleEditorImageSelection() {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+
+    input.addEventListener(
+      'change',
+      () => {
+        const file = input.files?.[0]
+
+        if (file) {
+          void insertOptimizedEditorImage(file)
+        }
+
+        input.remove()
+      },
+      { once: true }
+    )
+
+    input.click()
+  }
+
+  const modules = {
+    toolbar: {
+      container: toolbarOptions,
+      handlers: {
+        image: () => {
+          void handleEditorImageSelection()
+        },
+      },
+    },
+  }
+
+  useEffect(() => {
+    if (!isEditing) {
+      return undefined
+    }
+
+    const quill = quillRef.current?.getEditor()
+
+    if (!quill) {
+      return undefined
+    }
+
+    const root = quill.root
+
+    const handlePaste = (event) => {
+      const file = Array.from(event.clipboardData?.items || [])
+        .filter((item) => item.kind === 'file')
+        .map((item) => item.getAsFile())
+        .find((item) => item && item.type.startsWith('image/'))
+
+      if (!file) {
+        return
+      }
+
+      event.preventDefault()
+      void insertOptimizedEditorImage(file)
+    }
+
+    const handleDragOver = (event) => {
+      if (Array.from(event.dataTransfer?.types || []).includes('Files')) {
+        event.preventDefault()
+      }
+    }
+
+    const handleDrop = (event) => {
+      const file = Array.from(event.dataTransfer?.files || []).find((item) =>
+        item.type.startsWith('image/')
+      )
+
+      if (!file) {
+        return
+      }
+
+      event.preventDefault()
+      void insertOptimizedEditorImage(file)
+    }
+
+    root.addEventListener('paste', handlePaste)
+    root.addEventListener('dragover', handleDragOver)
+    root.addEventListener('drop', handleDrop)
+
+    return () => {
+      root.removeEventListener('paste', handlePaste)
+      root.removeEventListener('dragover', handleDragOver)
+      root.removeEventListener('drop', handleDrop)
+    }
+  }, [isEditing])
+
   async function handleDelete(id) {
     if (!confirm('Är du säker på att du vill ta bort denna nyhet?')) return
     const updated = news.filter((n) => n.id !== id)
@@ -80,23 +197,44 @@ export default function NewsManager() {
 
   async function handleSave(e) {
     e.preventDefault()
-    let updatedNews
-    if (hasItemId(formData.id)) {
-      // Update existing
-      updatedNews = news.map((n) => (n.id === formData.id ? formData : n))
-    } else {
-      // Create new
-      const newArticle = { ...formData, id: Date.now() }
-      updatedNews = [newArticle, ...news]
-    }
-
     try {
+      const normalizedContent = await normalizeEmbeddedImages(
+        formData.content,
+        TEMP_DB_INLINE_IMAGE_OPTIONS
+      )
+      const nextFormData =
+        normalizedContent === formData.content
+          ? formData
+          : { ...formData, content: normalizedContent }
+
+      if (nextFormData !== formData) {
+        setFormData((current) =>
+          current.content === formData.content
+            ? { ...current, content: normalizedContent }
+            : current
+        )
+      }
+
+      let updatedNews
+      if (hasItemId(nextFormData.id)) {
+        updatedNews = news.map((n) =>
+          n.id === nextFormData.id ? nextFormData : n
+        )
+      } else {
+        const newArticle = { ...nextFormData, id: Date.now() }
+        updatedNews = [newArticle, ...news]
+      }
+
       await saveNews(updatedNews)
       setNews(updatedNews)
       setIsEditing(false)
     } catch (err) {
       console.error('Failed to save news', err)
-      window.alert('Kunde inte spara ändringen i databasen.')
+      window.alert(
+        err?.status === 413
+          ? 'Bilden är fortfarande för stor för den tillfälliga lagringen. Testa en mindre bild eller färre bilder i artikeln.'
+          : 'Kunde inte spara ändringen i databasen.'
+      )
     }
   }
 
@@ -134,7 +272,10 @@ export default function NewsManager() {
       <div className="manager-card">
         <div className="admin-page-header layout-row-between">
           <h2>{hasItemId(formData.id) ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
-          <button className="btn-icon" onClick={() => setIsEditing(false)}>
+          <button
+            className="btn-icon text-alert"
+            onClick={() => setIsEditing(false)}
+          >
             <X size={24} />
           </button>
         </div>
@@ -182,6 +323,7 @@ export default function NewsManager() {
             <label className="form-label">Innehåll</label>
             <div className="quill-wrapper">
               <ReactQuill
+                ref={quillRef}
                 theme="snow"
                 modules={modules}
                 value={formData.content}
@@ -198,7 +340,7 @@ export default function NewsManager() {
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="btn-secondary"
+              className="btn-secondary danger"
             >
               Avbryt
             </button>

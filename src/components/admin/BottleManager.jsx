@@ -326,7 +326,7 @@ export default function BottleManager() {
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})
               </h2>
               <button
-                className="btn-icon"
+                className="btn-icon text-alert"
                 onClick={() => setIsModalOpen(false)}
               >
                 <X size={24} />
@@ -485,7 +485,7 @@ export default function BottleManager() {
               <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary danger"
                   onClick={() => setIsModalOpen(false)}
                 >
                   Avbryt
