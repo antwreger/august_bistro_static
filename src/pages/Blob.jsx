@@ -127,7 +127,6 @@ export default function Blob({ type }) {
     const prefill = {
       booking_type: /rom/i.test(item.title) ? 'sprit-rom' : 'sprit-whiskey',
       date: item.date || '',
-      subject: `Bokningsförfrågan – ${item.title}`,
       tastingTitle: item.title,
     }
 

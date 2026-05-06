@@ -7,6 +7,8 @@ const BOOKING_TYPE_LABELS = {
   'sprit-whiskey': 'Dryckesprovning - Whiskey',
   'sprit-rom': 'Dryckesprovning - Rom',
 }
+const SWEDISH_LOCALE = 'sv-SE'
+const STOCKHOLM_TIME_ZONE = 'Europe/Stockholm'
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -73,15 +75,12 @@ function normalizeEmail(email) {
 
 export function normalizeBookingRequest(payload) {
   const bookingType = trimString(payload?.booking_type) || 'middag'
-  const subject =
-    trimString(payload?.subject) || 'Bokningsforfragan fran webbplatsen'
   const specialNeeds = trimString(payload?.special_needs)
   const tastingTitle = trimString(payload?.tastingTitle)
 
   return {
     bookingType,
     bookingTypeLabel: BOOKING_TYPE_LABELS[bookingType] || bookingType,
-    subject,
     name: requireField(payload, 'name', 'name'),
     email: normalizeEmail(payload?.email),
     date: requireField(payload, 'date', 'date'),
@@ -92,17 +91,58 @@ export function normalizeBookingRequest(payload) {
   }
 }
 
-function buildBookingEmailText({ tenant, booking }) {
+function formatBookingDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+
+  if (!match) {
+    return value
+  }
+
+  const [, year, month, day] = match
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+
+  return new Intl.DateTimeFormat(SWEDISH_LOCALE, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
+function formatBookingTime(value) {
+  return value.replace('.', ':')
+}
+
+function formatSentAt(date = new Date()) {
+  return new Intl.DateTimeFormat(SWEDISH_LOCALE, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: STOCKHOLM_TIME_ZONE,
+  }).format(date)
+}
+
+function buildBookingAdminSubject(booking) {
+  const parts = ['Ny bokningsförfrågan', booking.bookingTypeLabel]
+
+  if (booking.tastingTitle) {
+    parts.push(booking.tastingTitle)
+  }
+
+  return parts.join(' – ')
+}
+
+function buildBookingEmailText({ booking }) {
   const lines = [
-    'Ny bokningsforfragan fran webbplatsen.',
+    'Ny bokningsförfrågan från webbplatsen.',
     '',
-    `Tenant: ${tenant}`,
     `Typ: ${booking.bookingTypeLabel}`,
-    `Amne: ${booking.subject}`,
     `Namn: ${booking.name}`,
     `E-post: ${booking.email}`,
-    `Datum: ${booking.date}`,
-    `Tid: ${booking.time}`,
+    `Datum: ${formatBookingDate(booking.date)}`,
+    `Tid: ${formatBookingTime(booking.time)}`,
     `Antal personer: ${booking.guests}`,
   ]
 
@@ -111,14 +151,14 @@ function buildBookingEmailText({ tenant, booking }) {
   }
 
   lines.push(
-    `Sarskilda behov/allergier: ${booking.specialNeeds || 'Inga angivna'}`,
-    `Skickad: ${new Date().toISOString()}`
+    `Särskilda behov/allergier: ${booking.specialNeeds || 'Inga angivna'}`,
+    `Skickad: ${formatSentAt()}`
   )
 
   return lines.join('\n')
 }
 
-function buildResendPayload({ tenant, booking, config }) {
+function buildResendPayload({ booking, config }) {
   const from = config.fromName
     ? `${config.fromName} <${config.fromEmail}>`
     : config.fromEmail
@@ -127,8 +167,8 @@ function buildResendPayload({ tenant, booking, config }) {
     from,
     to: [config.to],
     replyTo: booking.email,
-    subject: tenant ? `[${tenant}] ${booking.subject}` : booking.subject,
-    text: buildBookingEmailText({ tenant, booking }),
+    subject: buildBookingAdminSubject(booking),
+    text: buildBookingEmailText({ booking }),
   }
 }
 
@@ -188,11 +228,9 @@ function postJson(url, body, { apiKey, timeoutMs }) {
   })
 }
 
-export async function sendBookingNotification({ tenant, booking }) {
+export async function sendBookingNotification({ booking }) {
   const config = getMailConfig()
-  const requestBody = JSON.stringify(
-    buildResendPayload({ tenant, booking, config })
-  )
+  const requestBody = JSON.stringify(buildResendPayload({ booking, config }))
 
   try {
     const response = await postJson(RESEND_API_URL, requestBody, {

@@ -10,7 +10,6 @@ const BOOKING_PREFILL_KEYS = [
   'time',
   'guests',
   'special_needs',
-  'subject',
   'tastingTitle',
 ]
 

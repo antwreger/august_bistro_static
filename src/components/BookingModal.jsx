@@ -15,7 +15,6 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     time: '',
     guests: '',
     special_needs: '',
-    subject: 'Bokningsförfrågan',
   })
   const [hours, setHours] = useState(() => getHours())
 

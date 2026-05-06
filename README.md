@@ -117,7 +117,7 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `POST /api/public/:tenant/bookings`
   - Sends an admin email for a booking request
   - Request body:
-    - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "subject": "..." }`
+    - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "tastingTitle": "..." }`
 - `PUT /api/public/:tenant/items/replace`
   - Replaces items for categories present in request payload:
     - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
