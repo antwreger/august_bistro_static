@@ -1,11 +1,89 @@
 const API_URL = import.meta.env.VITE_API_URL
 const TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
+const ADMIN_TOKEN_STORAGE_KEY = 'adminToken'
+import { sanitizeNewsItems } from './sanitizeHtml'
 
-function buildPublicApiUrl(path) {
+function getApiBaseUrl() {
   if (!API_URL) {
     throw new Error('Missing VITE_API_URL')
   }
-  return `${API_URL}/api/public/${TENANT_SLUG}/${path}`
+
+  let parsedUrl
+
+  try {
+    parsedUrl = new URL(API_URL)
+  } catch {
+    throw new Error('Invalid VITE_API_URL')
+  }
+
+  const normalizedPathname = parsedUrl.pathname.replace(/\/$/, '')
+  return `${parsedUrl.origin}${normalizedPathname}`
+}
+
+function isAllowedInsecureLocalOrigin(url) {
+  return (
+    import.meta.env.DEV &&
+    ['localhost', '127.0.0.1', '::1'].includes(url.hostname)
+  )
+}
+
+function assertSecureRequestOrigin(url) {
+  let parsedUrl
+
+  try {
+    parsedUrl = new URL(url)
+  } catch {
+    throw new Error('Invalid API request URL')
+  }
+
+  if (
+    parsedUrl.protocol !== 'https:' &&
+    !isAllowedInsecureLocalOrigin(parsedUrl)
+  ) {
+    throw new Error('Admin-authenticated requests require an HTTPS VITE_API_URL')
+  }
+}
+
+function buildPublicApiUrl(path) {
+  return `${getApiBaseUrl()}/api/public/${TENANT_SLUG}/${path}`
+}
+
+function buildAdminApiUrl(path) {
+  const adminUrl = `${getApiBaseUrl()}/api/admin/${path}`
+  assertSecureRequestOrigin(adminUrl)
+  return adminUrl
+}
+
+export function getAdminAuthToken() {
+  return sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || ''
+}
+
+export function clearAdminAuthToken() {
+  sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY)
+}
+
+function setAdminAuthToken(token) {
+  sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token)
+}
+
+function buildRequestHeaders(headers = {}, options = {}) {
+  const requestHeaders = { ...headers }
+
+  if (options.adminAuth) {
+    const token = getAdminAuthToken()
+
+    if (token) {
+      requestHeaders.Authorization = `Bearer ${token}`
+    }
+  }
+
+  return requestHeaders
+}
+
+function handleUnauthorizedResponse(res) {
+  if (res.status === 401) {
+    clearAdminAuthToken()
+  }
 }
 
 // --- fetch helper ---
@@ -19,15 +97,23 @@ async function fetchJson(url) {
   return res.json()
 }
 
-async function putJson(url, payload) {
+async function putJson(url, payload, options = {}) {
+  if (options.adminAuth) {
+    assertSecureRequestOrigin(url)
+  }
+
   const res = await fetch(url, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: buildRequestHeaders(
+      {
+        'Content-Type': 'application/json',
+      },
+      options
+    ),
     body: JSON.stringify(payload),
   })
   if (!res.ok) {
+    handleUnauthorizedResponse(res)
     const err = new Error(`API error ${res.status}`)
     err.status = res.status
     throw err
@@ -35,15 +121,23 @@ async function putJson(url, payload) {
   return res.json()
 }
 
-async function postJson(url, payload) {
+async function postJson(url, payload, options = {}) {
+  if (options.adminAuth) {
+    assertSecureRequestOrigin(url)
+  }
+
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: buildRequestHeaders(
+      {
+        'Content-Type': 'application/json',
+      },
+      options
+    ),
     body: JSON.stringify(payload),
   })
   if (!res.ok) {
+    handleUnauthorizedResponse(res)
     let message = `API error ${res.status}`
 
     try {
@@ -62,11 +156,17 @@ async function postJson(url, payload) {
   return res.json()
 }
 
-async function deleteJson(url) {
+async function deleteJson(url, options = {}) {
+  if (options.adminAuth) {
+    assertSecureRequestOrigin(url)
+  }
+
   const res = await fetch(url, {
     method: 'DELETE',
+    headers: buildRequestHeaders({}, options),
   })
   if (!res.ok) {
+    handleUnauthorizedResponse(res)
     const err = new Error(`API error ${res.status}`)
     err.status = res.status
     throw err
@@ -168,9 +268,13 @@ async function loadArrayContent(contentKey) {
 }
 
 async function persistContentToApi(contentKey, value) {
-  await putJson(buildPublicApiUrl(`content/${encodeURIComponent(contentKey)}`), {
-    value,
-  })
+  await putJson(
+    buildPublicApiUrl(`content/${encodeURIComponent(contentKey)}`),
+    {
+      value,
+    },
+    { adminAuth: true }
+  )
 }
 
 // --- Exports ---
@@ -179,15 +283,30 @@ export function getNews() {
   return []
 }
 export async function loadNews() {
-  return loadArrayContent('news')
+  return sanitizeNewsItems(await loadArrayContent('news'))
 }
 export async function saveNews(data) {
-  await persistContentToApi('news', data)
-  return data
+  const sanitizedData = sanitizeNewsItems(data)
+  await persistContentToApi('news', sanitizedData)
+  return sanitizedData
 }
 
 export async function submitBookingRequest(data) {
   return postJson(buildPublicApiUrl('bookings'), data)
+}
+
+export async function loginAdmin(username, password) {
+  const payload = await postJson(buildAdminApiUrl('login'), {
+    username,
+    password,
+  })
+
+  if (!payload?.token) {
+    throw new Error('Admin login response did not include a token')
+  }
+
+  setAdminAuthToken(payload.token)
+  return payload
 }
 
 /**
@@ -264,9 +383,13 @@ async function persistBottlesToApi(data) {
     bottleUiToApiItem(item, 'rum', (index + 1) * 10)
   )
 
-  await putJson(buildPublicApiUrl('items/replace'), {
-    items: [...whiskeyItems, ...rumItems],
-  })
+  await putJson(
+    buildPublicApiUrl('items/replace'),
+    {
+      items: [...whiskeyItems, ...rumItems],
+    },
+    { adminAuth: true }
+  )
 }
 
 async function persistHoursToApi(data) {
@@ -279,7 +402,11 @@ async function persistHoursToApi(data) {
     lines: normalized.lines,
   }
 
-  await putJson(buildPublicApiUrl('content/hours'), { value })
+  await putJson(
+    buildPublicApiUrl('content/hours'),
+    { value },
+    { adminAuth: true }
+  )
 }
 
 async function fetchTenantItemsRaw(options = {}) {
@@ -309,7 +436,9 @@ export async function getTenantItems(options = {}) {
 }
 
 export async function deleteTenantItem(itemId) {
-  return deleteJson(buildPublicApiUrl(`items/${encodeURIComponent(itemId)}`))
+  return deleteJson(buildPublicApiUrl(`items/${encodeURIComponent(itemId)}`), {
+    adminAuth: true,
+  })
 }
 
 export async function getTenantCategories() {

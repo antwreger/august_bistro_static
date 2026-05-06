@@ -7,6 +7,7 @@ import {
   TEMP_DB_INLINE_IMAGE_OPTIONS,
   optimizeImageSource,
 } from '../../utils/imageProcessing'
+import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import { Trash2, Edit2, Plus, Save, X, Eye } from 'lucide-react'
 
 const toolbarOptions = [
@@ -187,8 +188,8 @@ export default function NewsManager() {
     if (!confirm('Är du säker på att du vill ta bort denna nyhet?')) return
     const updated = news.filter((n) => n.id !== id)
     try {
-      await saveNews(updated)
-      setNews(updated)
+      const savedNews = await saveNews(updated)
+      setNews(savedNews)
     } catch (err) {
       console.error('Failed to delete news item', err)
       window.alert('Kunde inte spara ändringen i databasen.')
@@ -225,8 +226,8 @@ export default function NewsManager() {
         updatedNews = [newArticle, ...news]
       }
 
-      await saveNews(updatedNews)
-      setNews(updatedNews)
+      const savedNews = await saveNews(updatedNews)
+      setNews(savedNews)
       setIsEditing(false)
     } catch (err) {
       console.error('Failed to save news', err)
@@ -255,7 +256,9 @@ export default function NewsManager() {
         </div>
         <div
           className="ql-editor"
-          dangerouslySetInnerHTML={{ __html: previewItem.content }}
+          dangerouslySetInnerHTML={{
+            __html: sanitizeRichTextHtml(previewItem.content),
+          }}
         />
         <div className="margin-top-large">
           <button onClick={() => setPreviewItem(null)} className="btn-primary">

@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { loadNews, loadTastings } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
+import { sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 import '../index.css'
 import '../blob.css'
 
@@ -47,6 +48,8 @@ export default function Blob({ type }) {
   }
 
   const item = data.find((entry) => String(entry?.id) === String(id))
+  const sanitizedNewsContent =
+    type === 'news' ? sanitizeRichTextHtml(item?.content) : ''
 
   if (!item) {
     return (
@@ -96,7 +99,7 @@ export default function Blob({ type }) {
         {/* Content rendering: News content is 'content' (html sometimes?), Tasting is 'details' */}
         <div className="blob-content">
           {type === 'news' ? (
-            <div dangerouslySetInnerHTML={{ __html: item.content }} />
+            <div dangerouslySetInnerHTML={{ __html: sanitizedNewsContent }} />
           ) : (
             <p>{item.details}</p>
           )}

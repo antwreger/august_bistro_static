@@ -26,6 +26,17 @@ This repository contains:
 - Node.js + npm
 - PostgreSQL (for `platform-api`)
 
+## Deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the production deployment walkthrough.
+
+The short version:
+
+- Upload only the built `docs/` contents to the Inleed web root.
+- Run `platform-api` on DigitalOcean, not on FTP hosting.
+- Use `.env.production` for frontend build-time values and `platform-api/.env.production` or server-managed environment variables for backend secrets.
+- Keep `VITE_ADMIN_USER` and `VITE_ADMIN_PASS` out of production builds; admin credentials are backend-only (`ADMIN_USER`, `ADMIN_PASS`).
+
 ## Local development
 
 ### 1) Start backend API
@@ -43,6 +54,10 @@ For booking emails, configure Resend with:
 
 ```env
 JSON_BODY_LIMIT=5mb
+ADMIN_USER=admin
+ADMIN_PASS=changeme
+ADMIN_SESSION_SECRET=replace-with-local-session-secret
+ADMIN_SESSION_TTL_MS=43200000
 RESEND_API_KEY=changeme
 RESEND_REQUEST_TIMEOUT_MS=10000
 BOOKING_RATE_LIMIT_WINDOW_MS=60000
@@ -54,6 +69,7 @@ BOOKING_ADMIN_EMAIL=admin@example.com
 
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
+`ADMIN_*` values are required for CMS login and CMS write requests.
 
 ### 2) Start frontend
 
@@ -63,6 +79,8 @@ In the repo root, create/update `.env` with:
 VITE_API_URL=http://localhost:3001
 VITE_TENANT_SLUG=a3d_dev
 ```
+
+Frontend `.env` files must not contain admin passwords. `VITE_` values are visible in the browser bundle.
 
 Then run:
 
@@ -81,7 +99,6 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `/meny`
 - `/dryckesprovningar`
 - `/dryck` (supports `?category=whiskey` and `?category=rom`)
-- `/tenant-test` (dev utility page comparing tenant `categories`, `items`, and all `content` keys)
 - `/news/:id`
 - `/tasting/:id`
 
@@ -127,20 +144,31 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Sends an admin email for a booking request
   - Request body:
     - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "tastingTitle": "..." }`
+- `POST /api/admin/login`
+  - Validates `ADMIN_USER` and `ADMIN_PASS`
+  - Returns a signed admin bearer token for CMS write requests
+- `GET /api/admin/session`
+  - Verifies the current admin bearer token
 - `PUT /api/public/:tenant/items/replace`
+  - Requires admin bearer token
   - Replaces items for categories present in request payload:
     - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
 - `PUT /api/public/:tenant/content/:key`
+  - Requires admin bearer token
   - Upserts tenant content blob:
     - `{ "value": <any-json> }`
 - `PUT /api/public/:tenant/hours`
+  - Requires admin bearer token
   - Alias write endpoint for hours content (`key = "hours"`)
 - `DELETE /api/public/:tenant/items/:itemId`
+  - Requires admin bearer token
   - Deletes one tenant-scoped item
   - If that item was the last row in its category, the category row is deleted too
 - `DELETE /api/public/:tenant/content/:key`
+  - Requires admin bearer token
   - Deletes one tenant content blob by key
 - `DELETE /api/public/:tenant/hours`
+  - Requires admin bearer token
   - Alias delete endpoint for hours content (`key = "hours"`)
 
 ## Database migrations
@@ -180,6 +208,7 @@ Notes:
   - `POST /api/public/:tenant/bookings`
   - The API sends the notification email using the configured Resend API key over HTTPS.
 - Admin writes go directly to the API:
+  - Login: `POST /api/admin/login`
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
   - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`
   - Hours: `PUT /api/public/:tenant/content/hours`

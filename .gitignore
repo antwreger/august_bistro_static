@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.production.example
+!**/.env.production.example
 .env.*.local
 .env.example
 package-lock.json

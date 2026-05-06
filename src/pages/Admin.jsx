@@ -24,12 +24,20 @@ import FoodMenuManager from '../components/admin/FoodMenuManager'
 import BottleManager from '../components/admin/BottleManager'
 import TastingManager from '../components/admin/TastingManager'
 import HoursManager from '../components/admin/HoursManager'
+import {
+  clearAdminAuthToken,
+  getAdminAuthToken,
+  loginAdmin,
+} from '../utils/dataProvider'
 
 import '../admin.css'
 
 function Protected({ children }) {
-  const isAdmin = sessionStorage.getItem('isAdmin') === '1'
-  return isAdmin ? children : <Navigate to="/ab-admin-portal/login" replace />
+  return getAdminAuthToken() ? (
+    children
+  ) : (
+    <Navigate to="/ab-admin-portal/login" replace />
+  )
 }
 
 function Login() {
@@ -38,15 +46,14 @@ function Login() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
-  const ADMIN_USER = import.meta.env.VITE_ADMIN_USER || 'admin'
-  const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASS || 'password'
-
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault()
-    if (user === ADMIN_USER && pass === ADMIN_PASS) {
-      sessionStorage.setItem('isAdmin', '1')
+
+    try {
+      await loginAdmin(user, pass)
       navigate('/ab-admin-portal', { replace: true })
-    } else {
+    } catch (err) {
+      console.error('Admin login failed', err)
       setError('Fel användarnamn eller lösenord')
     }
   }
@@ -95,7 +102,7 @@ function DashboardLayout() {
   const navigate = useNavigate()
 
   function logout() {
-    sessionStorage.removeItem('isAdmin')
+    clearAdminAuthToken()
     navigate('/ab-admin-portal/login', { replace: true })
   }
 

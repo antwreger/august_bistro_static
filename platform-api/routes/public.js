@@ -4,6 +4,7 @@ import {
   normalizeBookingRequest,
   sendBookingNotification,
 } from '../helpers/bookings.js'
+import { requireAdminAuth } from '../helpers/adminAuth.js'
 import {
   deleteItemByTenant,
   deleteTenantContent,
@@ -15,6 +16,7 @@ import {
   replaceItemsByTenant,
   upsertTenantContent,
 } from '../helpers/bottles.js'
+import { sanitizeNewsValue } from '../helpers/sanitizeHtml.js'
 
 const router = Router()
 const parsedPublicCacheTtlMs = Number(process.env.PUBLIC_CACHE_TTL_MS)
@@ -69,6 +71,21 @@ function getPublicCacheEntry(cacheKey, generation) {
   }
 
   return entry
+}
+
+function maskEmail(email) {
+  if (typeof email !== 'string') {
+    return undefined
+  }
+
+  const trimmedEmail = email.trim()
+  const atIndex = trimmedEmail.indexOf('@')
+
+  if (!trimmedEmail || atIndex <= 0 || atIndex === trimmedEmail.length - 1) {
+    return '[redacted]'
+  }
+
+  return `${trimmedEmail.slice(0, 1)}***@${trimmedEmail.slice(atIndex + 1)}`
 }
 
 async function loadPublicCachedValue(tenant, cacheKey, loader) {
@@ -331,7 +348,7 @@ router.post('/:tenant/bookings', async (req, res) => {
     console.log('Booking request received', {
       tenant,
       bookingType: req.body?.booking_type,
-      email: req.body?.email,
+      email: maskEmail(req.body?.email),
       date: req.body?.date,
       time: req.body?.time,
     })
@@ -357,7 +374,7 @@ router.post('/:tenant/bookings', async (req, res) => {
   }
 })
 
-router.put('/:tenant/items/replace', async (req, res) => {
+router.put('/:tenant/items/replace', requireAdminAuth, async (req, res) => {
   const { tenant } = req.params
   const { items } = req.body || {}
 
@@ -374,7 +391,7 @@ router.put('/:tenant/items/replace', async (req, res) => {
   }
 })
 
-router.put('/:tenant/content/:key', async (req, res) => {
+router.put('/:tenant/content/:key', requireAdminAuth, async (req, res) => {
   const { tenant, key } = req.params
 
   if (!Object.prototype.hasOwnProperty.call(req.body || {}, 'value')) {
@@ -382,7 +399,8 @@ router.put('/:tenant/content/:key', async (req, res) => {
   }
 
   try {
-    const row = await upsertTenantContent(pool, tenant, key, req.body.value)
+    const sanitizedValue = key === 'news' ? sanitizeNewsValue(req.body.value) : req.body.value
+    const row = await upsertTenantContent(pool, tenant, key, sanitizedValue)
     invalidateTenantPublicCache(
       tenant,
       key === 'hours' ? ['content', 'hours'] : ['content']
@@ -393,7 +411,7 @@ router.put('/:tenant/content/:key', async (req, res) => {
   }
 })
 
-router.put('/:tenant/hours', async (req, res) => {
+router.put('/:tenant/hours', requireAdminAuth, async (req, res) => {
   const { tenant } = req.params
   const value =
     Object.prototype.hasOwnProperty.call(req.body || {}, 'value')
@@ -409,7 +427,7 @@ router.put('/:tenant/hours', async (req, res) => {
   }
 })
 
-router.delete('/:tenant/items/:itemId', async (req, res) => {
+router.delete('/:tenant/items/:itemId', requireAdminAuth, async (req, res) => {
   const { tenant, itemId } = req.params
 
   try {
@@ -421,7 +439,7 @@ router.delete('/:tenant/items/:itemId', async (req, res) => {
   }
 })
 
-router.delete('/:tenant/content/:key', async (req, res) => {
+router.delete('/:tenant/content/:key', requireAdminAuth, async (req, res) => {
   const { tenant, key } = req.params
 
   try {
@@ -436,7 +454,7 @@ router.delete('/:tenant/content/:key', async (req, res) => {
   }
 })
 
-router.delete('/:tenant/hours', async (req, res) => {
+router.delete('/:tenant/hours', requireAdminAuth, async (req, res) => {
   const { tenant } = req.params
 
   try {
