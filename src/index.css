@@ -8,6 +8,7 @@
   --primary-color: #333333;
   --secondary-color: #555555;
   --CTA_Color: #ca9f72;
+  --CTA_Font-Size: 16px;
   --CTA_Hover_Color: #000000;
   --CTA_Border-Radius: 32px;
   --CTA_Border: 1px solid #ca9f72;
@@ -196,6 +197,7 @@ header.is-fading::after {
   justify-content: center;
   width: 26px;
   height: 26px;
+  padding-right: 8px;
 }
 
 .insta-link svg {
@@ -228,6 +230,7 @@ nav a:hover {
   background: none;
   border: none;
   font: inherit;
+  font-size: var(--CTA_Font-Size);
   cursor: pointer;
   padding: 10px 15px;
   text-decoration: none;
@@ -343,6 +346,7 @@ section {
 
 .btn {
   padding: 12px 24px;
+  font-size: var(--CTA_Font-Size);
   text-decoration: none;
   color: var(--CTA_Color);
   background-color: black;
@@ -540,7 +544,7 @@ section {
   color: var(--CTA_Color);
   border: var(--CTA_Border);
   border-radius: 8px;
-  font-size: 16px;
+  font-size: var(--CTA_Font-Size);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -638,7 +642,8 @@ body .form-group input[type='date'] {
 /* ===== FOOTER ===== */
 footer {
   text-align: center;
-  padding: 20px;
+  padding-top: 64px;
+  padding-bottom: 20px;
 }
 
 footer p {
@@ -781,7 +786,7 @@ footer p {
     width: 100%;
     text-align: left;
     padding: 14px 18px;
-    font-size: 1.05rem;
+    font-size: var(--CTA_Font-Size);
   }
 
   /* Hero content scales down */
@@ -817,7 +822,7 @@ footer p {
 
   /* Find us grid wraps tighter */
   .findus-section {
-    padding: 60px 16px;
+    padding-top: 80px;
   }
   .contact-info {
     gap: 28px;

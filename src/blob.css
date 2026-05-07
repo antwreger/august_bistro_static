@@ -10,6 +10,8 @@
 .blob-container {
   padding: 40px;
   max-width: 900px; /* Centered width */
+  width: 100%;
+  box-sizing: border-box;
   margin: 6rem auto 4rem auto; /* Top margin to clear header, auto to center */
   color: white;
 
@@ -75,6 +77,11 @@
   line-height: 1.8;
   font-size: 1.1rem;
   overflow-x: hidden;
+  overflow-wrap: normal;
+  word-break: normal;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* Ensure content from HTML (dangerouslySetInnerHTML) is styled */
@@ -91,6 +98,19 @@
 .blob-content ol {
   margin-bottom: 1.2rem;
   padding-left: 1.5rem;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.blob-content li {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.blob-content > div {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-wrap: normal;
+  word-break: normal;
+  padding: 10px;
 }
 .blob-content a {
   color: var(--CTA_Color);

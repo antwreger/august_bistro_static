@@ -27,7 +27,7 @@ export function SpritSektion() {
             Romsortiment
           </Link>
           <button onClick={() => openModal()} className="btn CTA_btn">
-            Boka upplevelse
+            Boka
           </button>
         </div>
       </div>
