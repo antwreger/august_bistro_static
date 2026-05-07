@@ -62,7 +62,7 @@ npm run build
 
 Then upload the contents of `docs/` to the Inleed web root, normally `public_html`.
 
-The `public/.htaccess` file is copied into `docs/.htaccess` by Vite. It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`.
+The `public/.htaccess` file is copied into `docs/.htaccess` by Vite. It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
 
 ## Run API on DigitalOcean
 
@@ -108,6 +108,8 @@ After deploy:
 - `https://augustbistro.se/` loads.
 - `https://augustbistro.se/meny` loads on direct refresh.
 - `https://augustbistro.se/ab-admin-portal/login` loads on direct refresh.
+- An unknown frontend URL shows the custom 404 page.
+- `https://augustbistro.se/504` shows the custom timeout page.
 - `https://api.augustbistro.se/health` returns healthy JSON.
 - Admin login succeeds.
 - Editing a harmless content item in the CMS persists after page refresh.

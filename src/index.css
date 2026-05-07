@@ -603,6 +603,8 @@ body .form-group input[type='date'] {
 .findus-section {
   padding: 80px 20px;
   text-align: center;
+  min-height: calc(100vh - var(--site-header-height));
+  box-sizing: border-box;
 }
 
 .findus-content {

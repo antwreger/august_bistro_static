@@ -101,6 +101,9 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `/dryck` (supports `?category=whiskey` and `?category=rom`)
 - `/news/:id`
 - `/tasting/:id`
+- `/404`
+- `/504`
+- `*` catch-all -> custom 404 page
 
 ## Header UI
 

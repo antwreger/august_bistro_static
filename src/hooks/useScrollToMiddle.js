@@ -11,7 +11,7 @@ const customScrollRules = {
   '#findus': { behavior: 'smooth', block: 'start', offset: 80 },
 }
 
-function scrollToId(id) {
+export function scrollToId(id) {
   if (!id || !id.startsWith('#')) return false
 
   const target = document.querySelector(id)

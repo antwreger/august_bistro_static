@@ -1,4 +1,7 @@
 <IfModule mod_rewrite.c>
+  ErrorDocument 404 /404
+  ErrorDocument 504 /504
+
   RewriteEngine On
   RewriteBase /
   RewriteRule ^index\.html$ - [L]
