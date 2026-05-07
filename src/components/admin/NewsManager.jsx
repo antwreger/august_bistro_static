@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
-import { loadNews, saveNews } from '../../utils/dataProvider'
+import { loadNews, saveNews, uploadCmsImage } from '../../utils/dataProvider'
 import {
   normalizeEmbeddedImages,
   TEMP_DB_INLINE_IMAGE_OPTIONS,
@@ -72,21 +72,23 @@ export default function NewsManager() {
 
   async function insertOptimizedEditorImage(file) {
     try {
-      const optimized = await optimizeImageSource(
-        file,
-        TEMP_DB_INLINE_IMAGE_OPTIONS
-      )
       const quill = quillRef.current?.getEditor()
 
       if (!quill) {
         return
       }
 
+      const optimized = await optimizeImageSource(
+        file,
+        TEMP_DB_INLINE_IMAGE_OPTIONS
+      )
+      const imageUrl = await uploadCmsImage(optimized.blob, 'news')
+
       quill.focus()
       const selection = quill.getSelection(true)
       const insertIndex = selection ? selection.index : quill.getLength()
 
-      quill.insertEmbed(insertIndex, 'image', optimized.dataUrl, 'user')
+      quill.insertEmbed(insertIndex, 'image', imageUrl, 'user')
       quill.setSelection(insertIndex + 1, 0, 'silent')
     } catch (err) {
       console.error('Failed to prepare inline news image', err)
@@ -201,7 +203,8 @@ export default function NewsManager() {
     try {
       const normalizedContent = await normalizeEmbeddedImages(
         formData.content,
-        TEMP_DB_INLINE_IMAGE_OPTIONS
+        TEMP_DB_INLINE_IMAGE_OPTIONS,
+        (optimized) => uploadCmsImage(optimized.blob, 'news')
       )
       const nextFormData =
         normalizedContent === formData.content

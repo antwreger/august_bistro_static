@@ -156,6 +156,47 @@ async function postJson(url, payload, options = {}) {
   return res.json()
 }
 
+async function postBinary(url, blob, options = {}) {
+  if (options.adminAuth) {
+    assertSecureRequestOrigin(url)
+  }
+
+  const contentType =
+    typeof blob?.type === 'string' && blob.type.trim()
+      ? blob.type
+      : 'application/octet-stream'
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: buildRequestHeaders(
+      {
+        'Content-Type': contentType,
+      },
+      options
+    ),
+    body: blob,
+  })
+
+  if (!res.ok) {
+    handleUnauthorizedResponse(res)
+    let message = `API error ${res.status}`
+
+    try {
+      const errorBody = await res.json()
+      if (typeof errorBody?.error === 'string' && errorBody.error.trim()) {
+        message = errorBody.error
+      }
+    } catch {
+      // Keep the fallback status-based message.
+    }
+
+    const err = new Error(message)
+    err.status = res.status
+    throw err
+  }
+
+  return res.json()
+}
+
 async function deleteJson(url, options = {}) {
   if (options.adminAuth) {
     assertSecureRequestOrigin(url)
@@ -293,6 +334,24 @@ export async function saveNews(data) {
 
 export async function submitBookingRequest(data) {
   return postJson(buildPublicApiUrl('bookings'), data)
+}
+
+export async function uploadCmsImage(blob, scope) {
+  if (!(blob instanceof Blob)) {
+    throw new Error('CMS image upload requires an optimized image blob')
+  }
+
+  const payload = await postBinary(
+    buildPublicApiUrl(`images/${encodeURIComponent(scope)}`),
+    blob,
+    { adminAuth: true }
+  )
+
+  if (!payload?.url) {
+    throw new Error('CMS image upload response did not include a URL')
+  }
+
+  return payload.url
 }
 
 export async function loginAdmin(username, password) {

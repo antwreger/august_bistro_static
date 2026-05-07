@@ -24,6 +24,17 @@ The production frontend file should contain only public build-time values:
 ```env
 VITE_API_URL=https://api.augustbistro.se
 VITE_TENANT_SLUG=a3d_dev
+VITE_CMS_INLINE_IMAGE_MAX_WIDTH=1000
+VITE_CMS_INLINE_IMAGE_MAX_HEIGHT=1000
+VITE_CMS_INLINE_IMAGE_MAX_BYTES=143360
+VITE_CMS_THUMBNAIL_IMAGE_MAX_WIDTH=1000
+VITE_CMS_THUMBNAIL_IMAGE_MAX_HEIGHT=700
+VITE_CMS_THUMBNAIL_IMAGE_MAX_BYTES=122880
+VITE_CMS_IMAGE_QUALITY=0.78
+VITE_CMS_IMAGE_MIN_QUALITY=0.45
+VITE_CMS_IMAGE_QUALITY_STEP=0.08
+VITE_CMS_IMAGE_SCALE_STEP=0.85
+VITE_CMS_IMAGE_MAX_ATTEMPTS=6
 ```
 
 Backend API:
@@ -32,7 +43,21 @@ Backend API:
 - Production server: `platform-api/.env.production` or server-managed environment variables
 - Template: `platform-api/.env.production.example`
 
-The backend production env contains private values: database credentials, booking email credentials, and admin credentials.
+The backend production env contains private values: database credentials, booking email credentials, admin credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
+
+For hosted CMS image uploads, configure:
+
+```env
+CMS_IMAGE_UPLOAD_BODY_LIMIT=512kb
+DIRECTADMIN_API_URL=https://your-directadmin-host:2222
+DIRECTADMIN_USERNAME=your-directadmin-username
+DIRECTADMIN_LOGIN_KEY=your-generated-directadmin-login-key
+DIRECTADMIN_UPLOAD_ROOT_DIR=domains/augustbistro.se/public_html/public
+DIRECTADMIN_PUBLIC_BASE_URL=https://augustbistro.se/public
+DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
+```
+
+The DirectAdmin Login Key must allow `filemanager-actions` and should be restricted to the DigitalOcean droplet outbound IP. The upload root directory is relative to the DirectAdmin user home. The API uses that permission for `mkdir` and `upload`.
 
 ## Minimal Production Security
 
@@ -115,3 +140,5 @@ After deploy:
 - Editing a harmless content item in the CMS persists after page refresh.
 - Public pages read the updated content.
 - Booking form sends an email.
+- Uploading an image in `Aktuellt` stores a public HTTPS image URL in the saved content.
+- Uploading a `Dryckesprovningar` image stores a public HTTPS image URL in the saved tasting.

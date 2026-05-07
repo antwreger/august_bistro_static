@@ -1,28 +1,88 @@
+function readNumberEnv(name, fallback, options = {}) {
+  const rawValue = import.meta.env?.[name]
+  const parsedValue = Number(rawValue)
+
+  if (!Number.isFinite(parsedValue)) {
+    return fallback
+  }
+
+  const min = Number.isFinite(options.min) ? options.min : -Infinity
+  const max = Number.isFinite(options.max) ? options.max : Infinity
+  const clampedValue = Math.min(max, Math.max(min, parsedValue))
+
+  return options.integer ? Math.round(clampedValue) : clampedValue
+}
+
 const DEFAULT_IMAGE_OPTIONS = {
-  maxWidth: 1600,
-  maxHeight: 1600,
-  maxBytes: 220 * 1024,
+  maxWidth: readNumberEnv('VITE_CMS_IMAGE_MAX_WIDTH', 1000, {
+    integer: true,
+    min: 1,
+  }),
+  maxHeight: readNumberEnv('VITE_CMS_IMAGE_MAX_HEIGHT', 1000, {
+    integer: true,
+    min: 1,
+  }),
+  maxBytes: readNumberEnv('VITE_CMS_IMAGE_MAX_BYTES', 140 * 1024, {
+    integer: true,
+    min: 1024,
+  }),
   preferredType: 'image/webp',
-  quality: 0.82,
-  minQuality: 0.5,
-  qualityStep: 0.08,
-  scaleStep: 0.85,
-  maxAttempts: 6,
+  quality: readNumberEnv('VITE_CMS_IMAGE_QUALITY', 0.78, {
+    min: 0.05,
+    max: 1,
+  }),
+  minQuality: readNumberEnv('VITE_CMS_IMAGE_MIN_QUALITY', 0.45, {
+    min: 0.05,
+    max: 1,
+  }),
+  qualityStep: readNumberEnv('VITE_CMS_IMAGE_QUALITY_STEP', 0.08, {
+    min: 0.01,
+    max: 0.5,
+  }),
+  scaleStep: readNumberEnv('VITE_CMS_IMAGE_SCALE_STEP', 0.85, {
+    min: 0.1,
+    max: 0.99,
+  }),
+  maxAttempts: readNumberEnv('VITE_CMS_IMAGE_MAX_ATTEMPTS', 6, {
+    integer: true,
+    min: 1,
+  }),
 }
 
 export const TEMP_DB_INLINE_IMAGE_OPTIONS = Object.freeze({
   ...DEFAULT_IMAGE_OPTIONS,
-  maxWidth: 1600,
-  maxHeight: 1600,
-  maxBytes: 220 * 1024,
+  maxWidth: readNumberEnv('VITE_CMS_INLINE_IMAGE_MAX_WIDTH', 1000, {
+    integer: true,
+    min: 1,
+  }),
+  maxHeight: readNumberEnv('VITE_CMS_INLINE_IMAGE_MAX_HEIGHT', 1000, {
+    integer: true,
+    min: 1,
+  }),
+  maxBytes: readNumberEnv('VITE_CMS_INLINE_IMAGE_MAX_BYTES', 140 * 1024, {
+    integer: true,
+    min: 1024,
+  }),
 })
 
 export const TEMP_DB_THUMBNAIL_IMAGE_OPTIONS = Object.freeze({
   ...DEFAULT_IMAGE_OPTIONS,
-  maxWidth: 1280,
-  maxHeight: 1280,
-  maxBytes: 180 * 1024,
+  maxWidth: readNumberEnv('VITE_CMS_THUMBNAIL_IMAGE_MAX_WIDTH', 1000, {
+    integer: true,
+    min: 1,
+  }),
+  maxHeight: readNumberEnv('VITE_CMS_THUMBNAIL_IMAGE_MAX_HEIGHT', 700, {
+    integer: true,
+    min: 1,
+  }),
+  maxBytes: readNumberEnv('VITE_CMS_THUMBNAIL_IMAGE_MAX_BYTES', 120 * 1024, {
+    integer: true,
+    min: 1024,
+  }),
 })
+
+const DATA_IMAGE_SOURCE_PATTERN =
+  /^data:image\/(?:avif|gif|jpeg|jpg|png|webp);base64,/i
 
 function mergeOptions(options = {}) {
   return { ...DEFAULT_IMAGE_OPTIONS, ...options }
@@ -160,6 +220,10 @@ async function renderOptimizedBlob(image, sourceType, options) {
     height = nextHeight
   }
 
+  if (!blob || blob.size > options.maxBytes) {
+    throw new Error('Optimized image is still larger than the configured limit')
+  }
+
   return blob
 }
 
@@ -197,18 +261,24 @@ export async function optimizeImageSource(source, rawOptions = {}) {
   const dataUrl = await readBlobAsDataUrl(optimizedBlob)
 
   return {
+    blob: optimizedBlob,
     dataUrl,
     mimeType: optimizedBlob.type,
     byteSize: optimizedBlob.size,
   }
 }
 
-export async function normalizeEmbeddedImages(html, rawOptions = {}) {
+export async function normalizeEmbeddedImages(
+  html,
+  rawOptions = {},
+  replaceOptimizedImage
+) {
   if (typeof html !== 'string' || !html.includes('<img')) {
     return html
   }
 
   const options = mergeOptions(rawOptions)
+  const shouldReplaceWithUrl = typeof replaceOptimizedImage === 'function'
   const parser = new DOMParser()
   const doc = parser.parseFromString(html, 'text/html')
   const images = Array.from(doc.querySelectorAll('img[src]'))
@@ -221,17 +291,24 @@ export async function normalizeEmbeddedImages(html, rawOptions = {}) {
     }
 
     const isBlobImage = src.startsWith('blob:')
+    const isInlineImage = DATA_IMAGE_SOURCE_PATTERN.test(src)
     const isLargeInlineImage =
-      src.startsWith('data:image/') &&
-      estimateDataUrlBytes(src) > options.maxBytes
+      isInlineImage && estimateDataUrlBytes(src) > options.maxBytes
 
-    if (!isBlobImage && !isLargeInlineImage) {
+    if (
+      !isBlobImage &&
+      !isLargeInlineImage &&
+      !(shouldReplaceWithUrl && isInlineImage)
+    ) {
       continue
     }
 
     const optimized = await optimizeImageSource(src, options)
+    const nextSource = shouldReplaceWithUrl
+      ? await replaceOptimizedImage(optimized)
+      : optimized.dataUrl
 
-    image.setAttribute('src', optimized.dataUrl)
+    image.setAttribute('src', nextSource)
     image.setAttribute('loading', 'lazy')
     image.removeAttribute('srcset')
   }

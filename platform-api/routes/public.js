@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
 import pool from '../db.js'
 import {
   normalizeBookingRequest,
@@ -16,9 +16,18 @@ import {
   replaceItemsByTenant,
   upsertTenantContent,
 } from '../helpers/bottles.js'
+import {
+  DIRECTADMIN_IMAGE_CONTENT_TYPES,
+  uploadDirectAdminImage,
+} from '../helpers/directAdminUploads.js'
 import { sanitizeNewsValue } from '../helpers/sanitizeHtml.js'
 
 const router = Router()
+const CMS_IMAGE_UPLOAD_SCOPES = new Set(['news', 'tastings'])
+const cmsImageUploadBody = express.raw({
+  type: DIRECTADMIN_IMAGE_CONTENT_TYPES,
+  limit: process.env.CMS_IMAGE_UPLOAD_BODY_LIMIT || '512kb',
+})
 const parsedPublicCacheTtlMs = Number(process.env.PUBLIC_CACHE_TTL_MS)
 const PUBLIC_CACHE_TTL_MS =
   Number.isFinite(parsedPublicCacheTtlMs) && parsedPublicCacheTtlMs >= 0
@@ -249,6 +258,18 @@ function handleRouteError(res, err, defaultMessage) {
       .json({ error: `Content key "${err.contentKey}" not found` })
   }
 
+  if (err && err.code === 'INVALID_IMAGE_UPLOAD_REQUEST') {
+    return res.status(400).json({ error: err.message })
+  }
+
+  if (err && err.code === 'DIRECTADMIN_UPLOAD_NOT_CONFIGURED') {
+    return res.status(503).json({ error: err.message })
+  }
+
+  if (err && err.code === 'DIRECTADMIN_UPLOAD_FAILED') {
+    return res.status(502).json({ error: err.message })
+  }
+
   console.error(defaultMessage, err)
   return res.status(500).json({ error: defaultMessage })
 }
@@ -373,6 +394,37 @@ router.post('/:tenant/bookings', async (req, res) => {
     return handleRouteError(res, err, 'Failed to send booking notification')
   }
 })
+
+router.post(
+  '/:tenant/images/:scope',
+  requireAdminAuth,
+  cmsImageUploadBody,
+  async (req, res) => {
+    const { tenant, scope } = req.params
+
+    if (!CMS_IMAGE_UPLOAD_SCOPES.has(scope)) {
+      return res.status(400).json({ error: 'Unsupported image upload scope' })
+    }
+
+    try {
+      const tenantRow = await requireTenant(pool, tenant)
+      const result = await uploadDirectAdminImage({
+        tenantId: tenantRow.id,
+        scope,
+        buffer: req.body,
+        contentType: req.headers['content-type'],
+      })
+
+      return res.status(201).json({
+        url: result.url,
+        mimeType: result.mimeType,
+        byteSize: result.byteSize,
+      })
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to upload image')
+    }
+  }
+)
 
 router.put('/:tenant/items/replace', requireAdminAuth, async (req, res) => {
   const { tenant } = req.params

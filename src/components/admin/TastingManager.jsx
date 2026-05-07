@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react'
-import { loadTastings, saveTastings } from '../../utils/dataProvider'
 import {
-  optimizeImageSource,
+  loadTastings,
+  saveTastings,
+  uploadCmsImage,
+} from '../../utils/dataProvider'
+import {
   TEMP_DB_THUMBNAIL_IMAGE_OPTIONS,
+  optimizeImageSource,
 } from '../../utils/imageProcessing'
 import {
   Plus,
@@ -10,7 +14,6 @@ import {
   Trash2,
   X,
   Calendar,
-  DollarSign,
   Users,
   Upload,
   Eye,
@@ -25,6 +28,9 @@ const INITIAL_FORM = {
   spots: '',
   thumbnail: '',
 }
+
+const DATA_IMAGE_SOURCE_PATTERN =
+  /^data:image\/(?:avif|gif|jpeg|jpg|png|webp);base64,/i
 
 export default function TastingManager() {
   const [items, setItems] = useState([])
@@ -114,8 +120,25 @@ export default function TastingManager() {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    let thumbnail = formData.thumbnail
+
+    try {
+      if (DATA_IMAGE_SOURCE_PATTERN.test(thumbnail)) {
+        const optimized = await optimizeImageSource(
+          thumbnail,
+          TEMP_DB_THUMBNAIL_IMAGE_OPTIONS
+        )
+        thumbnail = await uploadCmsImage(optimized.blob, 'tastings')
+      }
+    } catch (err) {
+      console.error('Failed to upload tasting thumbnail', err)
+      window.alert('Kunde inte ladda upp bilden.')
+      return
+    }
+
     const newItem = {
       ...formData,
+      thumbnail,
       id: hasEditingId ? editingId : Date.now(),
       spots: Number(formData.spots),
       price: Number(formData.price),
@@ -151,10 +174,11 @@ export default function TastingManager() {
           file,
           TEMP_DB_THUMBNAIL_IMAGE_OPTIONS
         )
+        const imageUrl = await uploadCmsImage(optimized.blob, 'tastings')
 
         setFormData((current) => ({
           ...current,
-          thumbnail: optimized.dataUrl,
+          thumbnail: imageUrl,
         }))
       } catch (err) {
         console.error('Failed to prepare tasting thumbnail', err)

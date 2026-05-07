@@ -50,14 +50,31 @@ npm run start
 
 The backend loads `platform-api/.env` by default via `dotenv/config`. Keep [platform-api/.env.example](/Users/andershofsten/_dev/A3B/_dev/august_bistro/platform-api/.env.example:1) as the template and put real runtime values in `platform-api/.env`.
 
-For booking emails, configure Resend with:
+For local dashboard work against production data, keep the frontend pointed at the local API and put the production database credentials in `platform-api/.env`:
 
 ```env
+PGHOST=production-db-host
+PGPORT=5432
+PGDATABASE=production-db-name
+PGUSER=production-db-user
+PGPASSWORD=production-db-password
+
+CORS_ORIGINS=http://localhost:5174,http://localhost:5173
 JSON_BODY_LIMIT=5mb
+CMS_IMAGE_UPLOAD_BODY_LIMIT=512kb
+
 ADMIN_USER=admin
 ADMIN_PASS=changeme
 ADMIN_SESSION_SECRET=replace-with-local-session-secret
 ADMIN_SESSION_TTL_MS=43200000
+
+DIRECTADMIN_API_URL=https://prime6.inleed.net:2222
+DIRECTADMIN_USERNAME=your-directadmin-username
+DIRECTADMIN_LOGIN_KEY=your-directadmin-login-key-value
+DIRECTADMIN_UPLOAD_ROOT_DIR=domains/augustbistro.se/public_html/public
+DIRECTADMIN_PUBLIC_BASE_URL=https://augustbistro.se/public
+DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
+
 RESEND_API_KEY=changeme
 RESEND_REQUEST_TIMEOUT_MS=10000
 BOOKING_RATE_LIMIT_WINDOW_MS=60000
@@ -66,6 +83,8 @@ BOOKING_FROM_NAME=August Bistro
 BOOKING_FROM_EMAIL=mailer@example.com
 BOOKING_ADMIN_EMAIL=admin@example.com
 ```
+
+With this setup, CMS edits made locally are production database edits.
 
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
@@ -81,6 +100,7 @@ VITE_TENANT_SLUG=a3d_dev
 ```
 
 Frontend `.env` files must not contain admin passwords. `VITE_` values are visible in the browser bundle.
+Do not point local frontend development at `https://api.augustbistro.se` when you want local dashboard work through your local API process.
 
 Then run:
 
@@ -119,9 +139,9 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Keyboard shortcuts: `Enter` = save, `Escape` = cancel.
 - In `Aktuellt` and `Dryckesprovningar` admin:
   - News inline images and tasting thumbnails are resized and compressed in the browser before saving.
-  - Images are temporarily stored inline inside `tenant_content` while the project still uses DB-backed image storage.
-  - Deleting a news item or tasting also removes its associated image data because that image data is stored inside the deleted item payload.
-  - A later migration should move these images to hosted file storage and rewrite the existing DB-backed image references.
+  - Optimized images are uploaded through `platform-api` to DirectAdmin File Manager storage before the content is saved.
+  - Saved news/tasting data stores the public HTTPS image URL, not the uploaded image bytes.
+  - Existing inline DB image references are rewritten to hosted URLs when that news item or tasting is edited and saved.
 
 ## Backend API routes
 
@@ -147,6 +167,12 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Sends an admin email for a booking request
   - Request body:
     - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "tastingTitle": "..." }`
+- `POST /api/public/:tenant/images/:scope`
+  - Requires admin bearer token
+  - Uploads one optimized image body to DirectAdmin File Manager storage
+  - Supported scopes: `news`, `tastings`
+  - Supported request content types: `image/avif`, `image/gif`, `image/jpeg`, `image/png`, `image/webp`
+  - Returns `{ "url": "https://...", "mimeType": "...", "byteSize": 123 }`
 - `POST /api/admin/login`
   - Validates `ADMIN_USER` and `ADMIN_PASS`
   - Returns a signed admin bearer token for CMS write requests
@@ -200,7 +226,11 @@ Notes:
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
 - Frontend runtime content is DB-backed API only. News, menu, tastings, drink items, and hours are read from the API and are not cached in `localStorage`.
-- News rich-text images and tasting thumbnails are temporarily stored inline in `tenant_content` until hosted file storage is introduced.
+- News rich-text images and tasting thumbnails are uploaded to hosted DirectAdmin File Manager storage before saving content.
+- The default CMS image optimizer limits are:
+  - News inline images: `1000x1000`, `143360` bytes, WebP preferred.
+  - Tasting images: `1000x700`, `122880` bytes, WebP preferred.
+- Image optimization can be tuned at build time with `VITE_CMS_INLINE_IMAGE_MAX_WIDTH`, `VITE_CMS_INLINE_IMAGE_MAX_HEIGHT`, `VITE_CMS_INLINE_IMAGE_MAX_BYTES`, `VITE_CMS_THUMBNAIL_IMAGE_MAX_WIDTH`, `VITE_CMS_THUMBNAIL_IMAGE_MAX_HEIGHT`, `VITE_CMS_THUMBNAIL_IMAGE_MAX_BYTES`, `VITE_CMS_IMAGE_QUALITY`, `VITE_CMS_IMAGE_MIN_QUALITY`, `VITE_CMS_IMAGE_QUALITY_STEP`, `VITE_CMS_IMAGE_SCALE_STEP`, and `VITE_CMS_IMAGE_MAX_ATTEMPTS`.
 - Public API read responses are cached in-process inside `platform-api/routes/public.js` for `PUBLIC_CACHE_TTL_MS` milliseconds (default `30000`).
 - Public API cache entries are invalidated immediately on API writes for the affected tenant/scope (`items`, `categories`, `content`, `hours`).
 - TTL remains as a fallback for out-of-band DB writes that bypass the API process.
@@ -210,6 +240,11 @@ Notes:
 - Booking requests post to:
   - `POST /api/public/:tenant/bookings`
   - The API sends the notification email using the configured Resend API key over HTTPS.
+- CMS image uploads post to:
+  - `POST /api/public/:tenant/images/news`
+  - `POST /api/public/:tenant/images/tastings`
+  - The API creates the tenant/scope directory through DirectAdmin `POST /api/filemanager-actions/mkdir`.
+  - The API forwards the already optimized image body to DirectAdmin `POST /api/filemanager-actions/upload`.
 - Admin writes go directly to the API:
   - Login: `POST /api/admin/login`
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
@@ -242,6 +277,8 @@ Backend (`platform-api/package.json`):
 - Frontend routing uses `BrowserRouter`, so production hosting must rewrite app routes to `index.html`.
 - If the frontend is served from a subpath instead of `/`, set Vite `base` to that subpath.
 - Nginx and PM2 are not managed in this repository.
-- The API JSON parser limit is controlled by `JSON_BODY_LIMIT` and defaults to `5mb` to support the temporary inline image workflow for admin-managed news and tastings.
-- If a reverse proxy sits in front of the API, its request body limit must be kept in sync with the API JSON limit for these temporary inline image uploads to work.
+- The API JSON parser limit is controlled by `JSON_BODY_LIMIT` and defaults to `5mb`.
+- CMS image upload body size is controlled by `CMS_IMAGE_UPLOAD_BODY_LIMIT` and defaults to `512kb`.
+- If a reverse proxy sits in front of the API, its request body limit must allow the configured CMS image upload limit.
+- DirectAdmin image uploads require `DIRECTADMIN_API_URL`, `DIRECTADMIN_USERNAME`, `DIRECTADMIN_LOGIN_KEY`, `DIRECTADMIN_UPLOAD_ROOT_DIR`, and `DIRECTADMIN_PUBLIC_BASE_URL` in the backend runtime environment.
 - Public API caching is process-local memory. If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.
