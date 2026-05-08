@@ -167,7 +167,7 @@ function buildResendPayload({ booking, config }) {
   return {
     from,
     to: [config.to],
-    replyTo: booking.email,
+    reply_to: [booking.email],
     subject: buildBookingAdminSubject(booking),
     text: buildBookingEmailText({ booking }),
   }
