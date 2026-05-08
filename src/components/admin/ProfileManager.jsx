@@ -1,17 +1,19 @@
 import React, { useEffect, useState } from 'react'
-import { Clipboard, KeyRound, RefreshCw, Save } from 'lucide-react'
+import { KeyRound, Save } from 'lucide-react'
 import {
   getAdminProfile,
-  resetAdminPassword,
+  updateAdminPassword,
   updateAdminProfile,
 } from '../../utils/dataProvider'
 
 export default function ProfileManager() {
   const [username, setUsername] = useState('')
-  const [generatedPassword, setGeneratedPassword] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [resetting, setResetting] = useState(false)
+  const [updatingPassword, setUpdatingPassword] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -57,43 +59,43 @@ export default function ProfileManager() {
     }
   }
 
-  async function generatePassword() {
-    if (
-      !window.confirm(
-        'Skapa ett nytt lösenord? Det gamla lösenordet slutar fungera direkt.'
-      )
-    ) {
-      return
-    }
-
-    setResetting(true)
+  async function savePassword(e) {
+    e.preventDefault()
     setMessage('')
     setError('')
-    setGeneratedPassword('')
 
-    try {
-      const result = await resetAdminPassword()
-      setGeneratedPassword(result.generatedPassword)
-      setMessage('Nytt lösenord skapat.')
-    } catch (err) {
-      console.error('Failed to reset admin password', err)
-      setError('Kunde inte skapa nytt lösenord.')
-    } finally {
-      setResetting(false)
-    }
-  }
-
-  async function copyPassword() {
-    if (!generatedPassword) {
+    if (!currentPassword.trim() || !newPassword.trim()) {
+      setError('Fyll i nuvarande och nytt lösenord.')
       return
     }
 
+    if (newPassword.length < 8) {
+      setError('Det nya lösenordet måste vara minst 8 tecken långt.')
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError('Det nya lösenordet och bekräftelsen matchar inte.')
+      return
+    }
+
+    setUpdatingPassword(true)
+
     try {
-      await navigator.clipboard.writeText(generatedPassword)
-      setMessage('Lösenordet kopierat.')
+      await updateAdminPassword(currentPassword, newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setMessage('Lösenordet uppdaterades.')
     } catch (err) {
-      console.error('Failed to copy generated password', err)
-      setError('Kunde inte kopiera lösenordet.')
+      console.error('Failed to update admin password', err)
+      if (typeof err?.message === 'string' && err.message.trim()) {
+        setError(err.message)
+      } else {
+        setError('Kunde inte uppdatera lösenordet.')
+      }
+    } finally {
+      setUpdatingPassword(false)
     }
   }
 
@@ -132,38 +134,54 @@ export default function ProfileManager() {
       <div className="manager-card">
         <h2>Lösenord</h2>
         <p className="text-color-muted margin-bottom-large">
-          Ett nytt lösenord visas en gång efter att det har skapats.
+          Byt till ett lösenord du väljer själv.
         </p>
 
-        <button
-          type="button"
-          onClick={generatePassword}
-          className="btn-secondary btn-flex"
-          disabled={loading || resetting}
-        >
-          {resetting ? <RefreshCw size={18} /> : <KeyRound size={18} />}
-          Skapa nytt lösenord
-        </button>
-
-        {generatedPassword && (
-          <div className="form-group margin-top-large">
-            <label className="form-label">Nytt lösenord</label>
-            <div className="profile-password-row">
-              <input
-                readOnly
-                value={generatedPassword}
-                className="form-control monospace"
-              />
-              <button
-                type="button"
-                onClick={copyPassword}
-                className="btn-secondary btn-flex"
-              >
-                <Clipboard size={18} /> Kopiera
-              </button>
-            </div>
+        <form onSubmit={savePassword}>
+          <div className="form-group">
+            <label className="form-label">Nuvarande lösenord</label>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="form-control"
+              disabled={loading || updatingPassword}
+            />
           </div>
-        )}
+
+          <div className="form-group">
+            <label className="form-label">Nytt lösenord</label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="form-control"
+              disabled={loading || updatingPassword}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Bekräfta nytt lösenord</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="form-control"
+              disabled={loading || updatingPassword}
+            />
+          </div>
+
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="btn-secondary btn-flex"
+              disabled={loading || updatingPassword}
+            >
+              <KeyRound size={18} />
+              {updatingPassword ? 'Sparar...' : 'Uppdatera lösenord'}
+            </button>
+          </div>
+        </form>
       </div>
 
       {message && <p className="success-message">{message}</p>}

@@ -409,6 +409,23 @@ export async function updateAdminProfile(username) {
   return payload
 }
 
+export async function updateAdminPassword(currentPassword, newPassword) {
+  const payload = await putJson(
+    buildAdminApiUrl('profile/password'),
+    {
+      currentPassword,
+      newPassword,
+    },
+    { adminAuth: true }
+  )
+
+  if (payload?.token) {
+    setAdminAuthToken(payload.token)
+  }
+
+  return payload
+}
+
 export async function resetAdminPassword() {
   const payload = await postJson(
     buildAdminApiUrl('profile/password'),

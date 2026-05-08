@@ -5,6 +5,7 @@ import pool from '../db.js'
 const DEFAULT_ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000
 const ADMIN_PROFILE_ID = 'primary'
 const PASSWORD_HASH_KEY_LENGTH = 64
+const MIN_ADMIN_PASSWORD_LENGTH = 8
 const scryptAsync = promisify(crypto.scrypt)
 
 function trimString(value) {
@@ -397,6 +398,56 @@ export async function resetAdminPassword() {
     generatedPassword,
     profile: mapStoredAdminProfile(rows[0]),
   }
+}
+
+export async function updateAdminPassword(currentPassword, nextPassword) {
+  const current = trimString(currentPassword)
+  const next = trimString(nextPassword)
+
+  if (!current) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'Current password must not be empty'
+    )
+  }
+
+  if (!next) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'New password must not be empty'
+    )
+  }
+
+  if (next.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      `New password must contain at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`
+    )
+  }
+
+  const profile = await ensureStoredAdminProfile()
+  const currentPasswordValid = await validatePassword(current, profile.passwordHash)
+
+  if (!currentPasswordValid) {
+    throw createAdminError('INVALID_ADMIN_PROFILE', 'Current password is incorrect')
+  }
+
+  const passwordHash = await createPasswordHash(next)
+
+  const { rows } = await pool.query(
+    `
+      UPDATE public.admin_auth
+      SET
+        password_hash = $2,
+        token_version = token_version + 1,
+        updated_at = now()
+      WHERE id = $1
+      RETURNING id, username, password_hash, token_version
+    `,
+    [ADMIN_PROFILE_ID, passwordHash]
+  )
+
+  return mapStoredAdminProfile(rows[0])
 }
 
 export function getBearerToken(req) {

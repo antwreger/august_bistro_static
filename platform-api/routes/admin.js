@@ -6,6 +6,7 @@ import {
   getBearerToken,
   requireAdminAuth,
   resetAdminPassword,
+  updateAdminPassword,
   updateAdminUsername,
   verifyAdminToken,
 } from '../helpers/adminAuth.js'
@@ -91,6 +92,22 @@ router.put('/profile', requireAdminAuth, async (req, res) => {
     })
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to update admin profile')
+  }
+})
+
+router.put('/profile/password', requireAdminAuth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {}
+
+  try {
+    const profile = await updateAdminPassword(currentPassword, newPassword)
+
+    return res.json({
+      ok: true,
+      username: profile.username,
+      token: createAdminToken(profile),
+    })
+  } catch (err) {
+    return handleAdminRouteError(res, err, 'Failed to update admin password')
   }
 })
 
