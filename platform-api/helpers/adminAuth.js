@@ -1,6 +1,11 @@
 import crypto from 'node:crypto'
+import { promisify } from 'node:util'
+import pool from '../db.js'
 
 const DEFAULT_ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000
+const ADMIN_PROFILE_ID = 'primary'
+const PASSWORD_HASH_KEY_LENGTH = 64
+const scryptAsync = promisify(crypto.scrypt)
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -16,17 +21,12 @@ function parseDurationMs(value, fallback) {
   return parsed
 }
 
-function getAdminConfig() {
+function getEnvAdminCredentials() {
   const username = trimString(process.env.ADMIN_USER)
   const password = trimString(process.env.ADMIN_PASS)
-  const sessionSecret = trimString(process.env.ADMIN_SESSION_SECRET)
-  const sessionTtlMs = parseDurationMs(
-    process.env.ADMIN_SESSION_TTL_MS,
-    DEFAULT_ADMIN_SESSION_TTL_MS
-  )
 
-  if (!username || !password || !sessionSecret) {
-    const err = new Error('Admin authentication is not configured')
+  if (!username || !password) {
+    const err = new Error('Admin bootstrap credentials are not configured')
     err.code = 'ADMIN_AUTH_NOT_CONFIGURED'
     throw err
   }
@@ -34,6 +34,23 @@ function getAdminConfig() {
   return {
     username,
     password,
+  }
+}
+
+function getAdminSessionConfig() {
+  const sessionSecret = trimString(process.env.ADMIN_SESSION_SECRET)
+  const sessionTtlMs = parseDurationMs(
+    process.env.ADMIN_SESSION_TTL_MS,
+    DEFAULT_ADMIN_SESSION_TTL_MS
+  )
+
+  if (!sessionSecret) {
+    const err = new Error('Admin session authentication is not configured')
+    err.code = 'ADMIN_AUTH_NOT_CONFIGURED'
+    throw err
+  }
+
+  return {
     sessionSecret,
     sessionTtlMs,
   }
@@ -62,30 +79,207 @@ function signPayload(encodedPayload, sessionSecret) {
     .digest('base64url')
 }
 
-export function validateAdminCredentials(username, password) {
-  const config = getAdminConfig()
+function createAdminError(code, message) {
+  const err = new Error(message)
+  err.code = code
+  return err
+}
+
+function isMissingAdminAuthTableError(err) {
+  return err?.code === '42P01'
+}
+
+function mapStoredAdminProfile(row) {
+  if (!row) {
+    return null
+  }
+
+  return {
+    id: row.id,
+    username: row.username,
+    passwordHash: row.password_hash,
+    tokenVersion: Number(row.token_version) || 0,
+    source: 'db',
+  }
+}
+
+async function loadStoredAdminProfile() {
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT id, username, password_hash, token_version
+        FROM public.admin_auth
+        WHERE id = $1
+        LIMIT 1
+      `,
+      [ADMIN_PROFILE_ID]
+    )
+
+    return {
+      tableAvailable: true,
+      profile: mapStoredAdminProfile(rows[0]),
+    }
+  } catch (err) {
+    if (isMissingAdminAuthTableError(err)) {
+      return {
+        tableAvailable: false,
+        profile: null,
+      }
+    }
+
+    throw err
+  }
+}
+
+async function hashPassword(password, salt) {
+  const hash = await scryptAsync(
+    trimString(password),
+    salt,
+    PASSWORD_HASH_KEY_LENGTH
+  )
+  return Buffer.from(hash).toString('base64url')
+}
+
+async function createPasswordHash(password) {
+  const salt = crypto.randomBytes(16).toString('base64url')
+  const hash = await hashPassword(password, salt)
+  return `scrypt:${salt}:${hash}`
+}
+
+function parsePasswordHash(passwordHash) {
+  const [algorithm, salt, hash] = trimString(passwordHash).split(':')
+
+  if (algorithm !== 'scrypt' || !salt || !hash) {
+    return null
+  }
+
+  return { salt, hash }
+}
+
+async function validatePassword(password, passwordHash) {
+  const parsedHash = parsePasswordHash(passwordHash)
+
+  if (!parsedHash) {
+    return false
+  }
+
+  const candidateHash = await hashPassword(password, parsedHash.salt)
+  return constantTimeEqual(candidateHash, parsedHash.hash)
+}
+
+async function createStoredAdminProfileFromEnv() {
+  const config = getEnvAdminCredentials()
+  const passwordHash = await createPasswordHash(config.password)
+  const { rows } = await pool.query(
+    `
+      INSERT INTO public.admin_auth (id, username, password_hash)
+      VALUES ($1, $2, $3)
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id, username, password_hash, token_version
+    `,
+    [ADMIN_PROFILE_ID, config.username, passwordHash]
+  )
+
+  if (rows[0]) {
+    return mapStoredAdminProfile(rows[0])
+  }
+
+  const stored = await loadStoredAdminProfile()
+  return stored.profile
+}
+
+async function ensureStoredAdminProfile() {
+  const stored = await loadStoredAdminProfile()
+
+  if (!stored.tableAvailable) {
+    throw createAdminError(
+      'ADMIN_AUTH_STORE_NOT_CONFIGURED',
+      'Admin authentication database table is not configured'
+    )
+  }
+
+  if (stored.profile) {
+    return stored.profile
+  }
+
+  return createStoredAdminProfileFromEnv()
+}
+
+async function getActiveAdminProfile() {
+  const stored = await loadStoredAdminProfile()
+
+  if (stored.profile) {
+    return stored.profile
+  }
+
+  const config = getEnvAdminCredentials()
+
+  return {
+    id: ADMIN_PROFILE_ID,
+    username: config.username,
+    password: config.password,
+    tokenVersion: 0,
+    source: stored.tableAvailable ? 'env-bootstrap' : 'env',
+  }
+}
+
+export async function authenticateAdminCredentials(username, password) {
+  const stored = await loadStoredAdminProfile()
+
+  if (stored.profile) {
+    const usernameValid = constantTimeEqual(
+      trimString(username),
+      stored.profile.username
+    )
+    const passwordValid = await validatePassword(password, stored.profile.passwordHash)
+
+    return usernameValid && passwordValid ? stored.profile : null
+  }
+
+  const config = getEnvAdminCredentials()
 
   const usernameValid = constantTimeEqual(trimString(username), config.username)
   const passwordValid = constantTimeEqual(trimString(password), config.password)
 
-  return usernameValid && passwordValid
+  if (!usernameValid || !passwordValid) {
+    return null
+  }
+
+  if (stored.tableAvailable) {
+    return createStoredAdminProfileFromEnv()
+  }
+
+  return {
+    id: ADMIN_PROFILE_ID,
+    username: config.username,
+    tokenVersion: 0,
+    source: 'env',
+  }
 }
 
-export function createAdminToken(username) {
-  const config = getAdminConfig()
+export function createAdminToken(profile) {
+  const config = getAdminSessionConfig()
   const now = Date.now()
-  const payload = {
-    sub: trimString(username),
-    exp: now + config.sessionTtlMs,
-  }
+  const payload =
+    profile?.source === 'db'
+      ? {
+          sub: ADMIN_PROFILE_ID,
+          username: profile.username,
+          ver: profile.tokenVersion,
+          exp: now + config.sessionTtlMs,
+        }
+      : {
+          sub: trimString(profile?.username),
+          exp: now + config.sessionTtlMs,
+        }
   const encodedPayload = base64UrlEncode(JSON.stringify(payload))
   const signature = signPayload(encodedPayload, config.sessionSecret)
 
   return `${encodedPayload}.${signature}`
 }
 
-export function verifyAdminToken(token) {
-  const config = getAdminConfig()
+export async function verifyAdminToken(token) {
+  const config = getAdminSessionConfig()
   const parts = trimString(token).split('.')
 
   if (parts.length !== 2) {
@@ -108,15 +302,101 @@ export function verifyAdminToken(token) {
     return null
   }
 
-  if (
-    payload?.sub !== config.username ||
-    !Number.isFinite(payload?.exp) ||
-    payload.exp <= Date.now()
-  ) {
+  if (!Number.isFinite(payload?.exp) || payload.exp <= Date.now()) {
     return null
   }
 
-  return payload
+  const profile = await getActiveAdminProfile()
+
+  if (profile.source === 'db') {
+    if (
+      payload?.sub !== ADMIN_PROFILE_ID ||
+      payload?.username !== profile.username ||
+      payload?.ver !== profile.tokenVersion
+    ) {
+      return null
+    }
+
+    return {
+      sub: profile.username,
+      username: profile.username,
+      exp: payload.exp,
+      source: 'db',
+    }
+  }
+
+  if (payload?.sub !== profile.username) {
+    return null
+  }
+
+  return {
+    sub: profile.username,
+    username: profile.username,
+    exp: payload.exp,
+    source: profile.source,
+  }
+}
+
+export async function getAdminProfile() {
+  const profile = await getActiveAdminProfile()
+
+  return {
+    username: profile.username,
+    source: profile.source,
+  }
+}
+
+export async function updateAdminUsername(username) {
+  const nextUsername = trimString(username)
+
+  if (!nextUsername) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'Admin username must not be empty'
+    )
+  }
+
+  await ensureStoredAdminProfile()
+
+  const { rows } = await pool.query(
+    `
+      UPDATE public.admin_auth
+      SET
+        username = $2,
+        token_version = token_version + 1,
+        updated_at = now()
+      WHERE id = $1
+      RETURNING id, username, password_hash, token_version
+    `,
+    [ADMIN_PROFILE_ID, nextUsername]
+  )
+
+  return mapStoredAdminProfile(rows[0])
+}
+
+export async function resetAdminPassword() {
+  const generatedPassword = crypto.randomUUID()
+  const passwordHash = await createPasswordHash(generatedPassword)
+
+  await ensureStoredAdminProfile()
+
+  const { rows } = await pool.query(
+    `
+      UPDATE public.admin_auth
+      SET
+        password_hash = $2,
+        token_version = token_version + 1,
+        updated_at = now()
+      WHERE id = $1
+      RETURNING id, username, password_hash, token_version
+    `,
+    [ADMIN_PROFILE_ID, passwordHash]
+  )
+
+  return {
+    generatedPassword,
+    profile: mapStoredAdminProfile(rows[0]),
+  }
 }
 
 export function getBearerToken(req) {
@@ -130,9 +410,9 @@ export function getBearerToken(req) {
   return match ? match[1].trim() : ''
 }
 
-export function requireAdminAuth(req, res, next) {
+export async function requireAdminAuth(req, res, next) {
   try {
-    const session = verifyAdminToken(getBearerToken(req))
+    const session = await verifyAdminToken(getBearerToken(req))
 
     if (!session) {
       return res.status(401).json({ error: 'Admin authentication required' })
@@ -142,6 +422,10 @@ export function requireAdminAuth(req, res, next) {
     return next()
   } catch (err) {
     if (err?.code === 'ADMIN_AUTH_NOT_CONFIGURED') {
+      return res.status(503).json({ error: err.message })
+    }
+
+    if (err?.code === 'ADMIN_AUTH_STORE_NOT_CONFIGURED') {
       return res.status(503).json({ error: err.message })
     }
 

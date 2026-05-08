@@ -8,7 +8,6 @@ import {
   Outlet,
 } from 'react-router-dom'
 import {
-  LayoutDashboard,
   Newspaper,
   UtensilsCrossed,
   Wine,
@@ -16,6 +15,7 @@ import {
   Clock,
   LogOut,
   Lock,
+  UserCog,
 } from 'lucide-react'
 
 // Import Managers
@@ -24,6 +24,7 @@ import FoodMenuManager from '../components/admin/FoodMenuManager'
 import BottleManager from '../components/admin/BottleManager'
 import TastingManager from '../components/admin/TastingManager'
 import HoursManager from '../components/admin/HoursManager'
+import ProfileManager from '../components/admin/ProfileManager'
 import {
   clearAdminAuthToken,
   getAdminAuthToken,
@@ -145,6 +146,12 @@ function DashboardLayout() {
           >
             <Clock size={18} /> Öppettider
           </NavLink>
+          <NavLink
+            to="profile"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <UserCog size={18} /> Profil
+          </NavLink>
         </nav>
         <div className="sidebar-footer">
           <button onClick={logout} className="logout-btn-full">
@@ -177,6 +184,7 @@ export default function AdminRoutes() {
         <Route path="bottles" element={<BottleManager />} />
         <Route path="tastings" element={<TastingManager />} />
         <Route path="hours" element={<HoursManager />} />
+        <Route path="profile" element={<ProfileManager />} />
       </Route>
       <Route
         path="*"

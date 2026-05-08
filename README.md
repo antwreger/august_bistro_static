@@ -35,7 +35,7 @@ The short version:
 - Upload only the built `docs/` contents to the Inleed web root.
 - Run `platform-api` on DigitalOcean, not on FTP hosting.
 - Use `.env.production` for frontend build-time values and `platform-api/.env.production` or server-managed environment variables for backend secrets.
-- Keep `VITE_ADMIN_USER` and `VITE_ADMIN_PASS` out of production builds; admin credentials are backend-only (`ADMIN_USER`, `ADMIN_PASS`).
+- Keep `VITE_ADMIN_USER` and `VITE_ADMIN_PASS` out of production builds; admin bootstrap credentials are backend-only (`ADMIN_USER`, `ADMIN_PASS`) and editable credentials are stored by the API.
 
 ## Local development
 
@@ -88,7 +88,7 @@ With this setup, CMS edits made locally are production database edits.
 
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
-`ADMIN_*` values are required for CMS login and CMS write requests.
+`ADMIN_SESSION_SECRET` is required for CMS login and CMS write requests. `ADMIN_USER` and `ADMIN_PASS` are the bootstrap/fallback credentials until `public.admin_auth` contains the editable admin profile.
 
 ### 2) Start frontend
 
@@ -174,10 +174,21 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Supported request content types: `image/avif`, `image/gif`, `image/jpeg`, `image/png`, `image/webp`
   - Returns `{ "url": "https://...", "mimeType": "...", "byteSize": 123 }`
 - `POST /api/admin/login`
-  - Validates `ADMIN_USER` and `ADMIN_PASS`
+  - Validates the DB-backed admin profile when it exists
+  - Falls back to `ADMIN_USER` and `ADMIN_PASS` until the profile row is created
   - Returns a signed admin bearer token for CMS write requests
 - `GET /api/admin/session`
   - Verifies the current admin bearer token
+- `GET /api/admin/profile`
+  - Requires admin bearer token
+  - Returns the current editable admin username
+- `PUT /api/admin/profile`
+  - Requires admin bearer token
+  - Updates the editable admin username:
+    - `{ "username": "..." }`
+- `POST /api/admin/profile/password`
+  - Requires admin bearer token
+  - Generates a new password, stores its salted one-way hash, and returns the generated password once
 - `PUT /api/public/:tenant/items/replace`
   - Requires admin bearer token
   - Replaces items for categories present in request payload:
@@ -208,12 +219,14 @@ Apply migrations in this order:
 2. `platform-api/migrations/002_categories_items.sql`
 3. `platform-api/migrations/003_tenant_content.sql`
 4. `platform-api/migrations/006_drop_legacy_bottles.sql` (existing databases upgrading from the old legacy bottles schema only)
-5. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
+5. `platform-api/migrations/007_admin_auth.sql`
+6. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
 
 Notes:
 
 - `003` adds generic tenant-scoped JSON content (`tenant_content`), including support for `hours` under key `"hours"`.
 - `006` removes the legacy `public.bottles` table after you have moved fully to the tenant/category/item model.
+- `007` adds `public.admin_auth` for the editable dashboard admin profile. The first successful env-based login seeds the row when the table exists and is empty.
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
   - sample items in each category
@@ -247,6 +260,9 @@ Notes:
   - The API forwards the already optimized image body to DirectAdmin `POST /api/filemanager-actions/upload`.
 - Admin writes go directly to the API:
   - Login: `POST /api/admin/login`
+  - Profile: `GET /api/admin/profile`
+  - Username change: `PUT /api/admin/profile`
+  - Password reset: `POST /api/admin/profile/password`
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
   - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`
   - Hours: `PUT /api/public/:tenant/content/hours`

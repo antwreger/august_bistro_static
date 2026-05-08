@@ -43,7 +43,7 @@ Backend API:
 - Production server: `platform-api/.env.production` or server-managed environment variables
 - Template: `platform-api/.env.production.example`
 
-The backend production env contains private values: database credentials, booking email credentials, admin credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
+The backend production env contains private values: database credentials, booking email credentials, admin bootstrap credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
 
 For hosted CMS image uploads, configure:
 
@@ -67,11 +67,13 @@ Admin writes require:
 
 - `POST /api/admin/login`
 - A signed bearer token on write requests
+- `public.admin_auth` from `platform-api/migrations/007_admin_auth.sql` for editable dashboard credentials
 - Backend env values:
-  - `ADMIN_USER`
-  - `ADMIN_PASS`
+  - `ADMIN_USER` and `ADMIN_PASS` as bootstrap/fallback credentials until the admin profile row exists
   - `ADMIN_SESSION_SECRET`
   - `ADMIN_SESSION_TTL_MS`
+
+After `007_admin_auth.sql` is applied, the first successful login with `ADMIN_USER` / `ADMIN_PASS` seeds the editable admin profile. Later username changes and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 

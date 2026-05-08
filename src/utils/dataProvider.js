@@ -87,14 +87,37 @@ function handleUnauthorizedResponse(res) {
 }
 
 // --- fetch helper ---
-async function fetchJson(url) {
-  const res = await fetch(url)
+async function getJson(url, options = {}) {
+  if (options.adminAuth) {
+    assertSecureRequestOrigin(url)
+  }
+
+  const res = await fetch(url, {
+    headers: buildRequestHeaders({}, options),
+  })
+
   if (!res.ok) {
-    const err = new Error(`API error ${res.status}`)
+    handleUnauthorizedResponse(res)
+    let message = `API error ${res.status}`
+
+    try {
+      const errorBody = await res.json()
+      if (typeof errorBody?.error === 'string' && errorBody.error.trim()) {
+        message = errorBody.error
+      }
+    } catch {
+      // Keep the fallback status-based message.
+    }
+
+    const err = new Error(message)
     err.status = res.status
     throw err
   }
   return res.json()
+}
+
+async function fetchJson(url) {
+  return getJson(url)
 }
 
 async function putJson(url, payload, options = {}) {
@@ -365,6 +388,42 @@ export async function loginAdmin(username, password) {
   }
 
   setAdminAuthToken(payload.token)
+  return payload
+}
+
+export async function getAdminProfile() {
+  return getJson(buildAdminApiUrl('profile'), { adminAuth: true })
+}
+
+export async function updateAdminProfile(username) {
+  const payload = await putJson(
+    buildAdminApiUrl('profile'),
+    { username },
+    { adminAuth: true }
+  )
+
+  if (payload?.token) {
+    setAdminAuthToken(payload.token)
+  }
+
+  return payload
+}
+
+export async function resetAdminPassword() {
+  const payload = await postJson(
+    buildAdminApiUrl('profile/password'),
+    {},
+    { adminAuth: true }
+  )
+
+  if (!payload?.generatedPassword) {
+    throw new Error('Admin password reset response did not include a password')
+  }
+
+  if (payload?.token) {
+    setAdminAuthToken(payload.token)
+  }
+
   return payload
 }
 
