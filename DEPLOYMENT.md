@@ -73,7 +73,7 @@ Admin writes require:
   - `ADMIN_SESSION_SECRET`
   - `ADMIN_SESSION_TTL_MS`
 
-After `007_admin_auth.sql` is applied, the first successful login with `ADMIN_USER` / `ADMIN_PASS` seeds the editable admin profile. Later username changes and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
+After `007_admin_auth.sql` is applied, the first successful login with `ADMIN_USER` / `ADMIN_PASS` seeds the editable admin profile. Later username changes, password changes, and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 

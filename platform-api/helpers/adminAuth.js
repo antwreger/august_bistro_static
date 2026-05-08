@@ -6,6 +6,8 @@ const DEFAULT_ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000
 const ADMIN_PROFILE_ID = 'primary'
 const PASSWORD_HASH_KEY_LENGTH = 64
 const MIN_ADMIN_PASSWORD_LENGTH = 8
+const GENERATED_PASSWORD_LENGTH = 18
+const READABLE_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
 const scryptAsync = promisify(crypto.scrypt)
 
 function trimString(value) {
@@ -189,6 +191,29 @@ async function createStoredAdminProfileFromEnv() {
   return stored.profile
 }
 
+async function restoreStoredAdminProfileFromEnv() {
+  const config = getEnvAdminCredentials()
+  const passwordHash = await createPasswordHash(config.password)
+
+  await ensureStoredAdminProfile()
+
+  const { rows } = await pool.query(
+    `
+      UPDATE public.admin_auth
+      SET
+        username = $2,
+        password_hash = $3,
+        token_version = token_version + 1,
+        updated_at = now()
+      WHERE id = $1
+      RETURNING id, username, password_hash, token_version
+    `,
+    [ADMIN_PROFILE_ID, config.username, passwordHash]
+  )
+
+  return mapStoredAdminProfile(rows[0])
+}
+
 async function ensureStoredAdminProfile() {
   const stored = await loadStoredAdminProfile()
 
@@ -234,7 +259,26 @@ export async function authenticateAdminCredentials(username, password) {
     )
     const passwordValid = await validatePassword(password, stored.profile.passwordHash)
 
-    return usernameValid && passwordValid ? stored.profile : null
+    if (usernameValid && passwordValid) {
+      return stored.profile
+    }
+
+    try {
+      const config = getEnvAdminCredentials()
+      const envUsernameValid = constantTimeEqual(trimString(username), config.username)
+      const envPasswordValid = constantTimeEqual(trimString(password), config.password)
+
+      if (envUsernameValid && envPasswordValid) {
+        // Break-glass path: allow .env credentials to restore access if DB state diverged.
+        return restoreStoredAdminProfileFromEnv()
+      }
+    } catch (err) {
+      if (err?.code !== 'ADMIN_AUTH_NOT_CONFIGURED') {
+        throw err
+      }
+    }
+
+    return null
   }
 
   const config = getEnvAdminCredentials()
@@ -376,7 +420,13 @@ export async function updateAdminUsername(username) {
 }
 
 export async function resetAdminPassword() {
-  const generatedPassword = crypto.randomUUID()
+  let generatedPassword = ''
+
+  for (let i = 0; i < GENERATED_PASSWORD_LENGTH; i += 1) {
+    const index = crypto.randomInt(0, READABLE_PASSWORD_ALPHABET.length)
+    generatedPassword += READABLE_PASSWORD_ALPHABET[index]
+  }
+
   const passwordHash = await createPasswordHash(generatedPassword)
 
   await ensureStoredAdminProfile()

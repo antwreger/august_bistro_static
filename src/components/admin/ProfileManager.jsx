@@ -6,11 +6,26 @@ import {
   updateAdminProfile,
 } from '../../utils/dataProvider'
 
+const PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+const PASSWORD_LENGTH = 18
+
+function createReadablePassword() {
+  const bytes = new Uint32Array(PASSWORD_LENGTH)
+  window.crypto.getRandomValues(bytes)
+  let password = ''
+
+  for (let i = 0; i < PASSWORD_LENGTH; i += 1) {
+    const index = bytes[i] % PASSWORD_ALPHABET.length
+    password += PASSWORD_ALPHABET[index]
+  }
+
+  return password
+}
+
 export default function ProfileManager() {
   const [username, setUsername] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
+  const [newPassword, setNewPassword] = useState(() => createReadablePassword())
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [updatingPassword, setUpdatingPassword] = useState(false)
@@ -74,18 +89,11 @@ export default function ProfileManager() {
       return
     }
 
-    if (newPassword !== confirmPassword) {
-      setError('Det nya lösenordet och bekräftelsen matchar inte.')
-      return
-    }
-
     setUpdatingPassword(true)
 
     try {
       await updateAdminPassword(currentPassword, newPassword)
       setCurrentPassword('')
-      setNewPassword('')
-      setConfirmPassword('')
       setMessage('Lösenordet uppdaterades.')
     } catch (err) {
       console.error('Failed to update admin password', err)
@@ -112,6 +120,7 @@ export default function ProfileManager() {
             <label className="form-label">Användarnamn</label>
             <input
               required
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="form-control"
@@ -134,7 +143,7 @@ export default function ProfileManager() {
       <div className="manager-card">
         <h2>Lösenord</h2>
         <p className="text-color-muted margin-bottom-large">
-          Byt till ett lösenord du väljer själv.
+          Fältet är förifyllt med ett läsbart lösenord som du kan redigera.
         </p>
 
         <form onSubmit={savePassword}>
@@ -142,6 +151,7 @@ export default function ProfileManager() {
             <label className="form-label">Nuvarande lösenord</label>
             <input
               type="password"
+              autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               className="form-control"
@@ -152,21 +162,11 @@ export default function ProfileManager() {
           <div className="form-group">
             <label className="form-label">Nytt lösenord</label>
             <input
-              type="password"
+              type="text"
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="form-control"
-              disabled={loading || updatingPassword}
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Bekräfta nytt lösenord</label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="form-control"
+              className="form-control monospace"
               disabled={loading || updatingPassword}
             />
           </div>

@@ -69,6 +69,7 @@ function Login() {
           <div className="form-group">
             <label className="text-muted">Användarnamn</label>
             <input
+              autoComplete="username"
               value={user}
               onChange={(e) => setUser(e.target.value)}
               className="form-control"
@@ -78,6 +79,7 @@ function Login() {
             <label className="text-muted">Lösenord</label>
             <input
               type="password"
+              autoComplete="current-password"
               value={pass}
               onChange={(e) => setPass(e.target.value)}
               className="form-control"

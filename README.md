@@ -186,6 +186,10 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Requires admin bearer token
   - Updates the editable admin username:
     - `{ "username": "..." }`
+- `PUT /api/admin/profile/password`
+  - Requires admin bearer token
+  - Updates the editable admin password after validating the current password:
+    - `{ "currentPassword": "...", "newPassword": "..." }`
 - `POST /api/admin/profile/password`
   - Requires admin bearer token
   - Generates a new password, stores its salted one-way hash, and returns the generated password once
@@ -262,7 +266,7 @@ Notes:
   - Login: `POST /api/admin/login`
   - Profile: `GET /api/admin/profile`
   - Username change: `PUT /api/admin/profile`
-  - Password reset: `POST /api/admin/profile/password`
+  - Password change: `PUT /api/admin/profile/password`
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
   - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`
   - Hours: `PUT /api/public/:tenant/content/hours`

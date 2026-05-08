@@ -15,8 +15,11 @@ export function Hero() {
           />
         </h1>
         <span className="description">
-          Liten intim krog med stort utbud i utkanten av Göteborg
+          Sidan är under uppbyggnad, välkommen åter!
         </span>
+        {/* <span className="description">
+          Liten intim krog med stort utbud i utkanten av Göteborg
+        </span> */}
 
         <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} className="btn">
           Meny
