@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react'
-import { Edit3, KeyRound, Save, X } from 'lucide-react'
+import { Edit3, KeyRound, PlusCircle, Save, UserPlus, X } from 'lucide-react'
 import {
+  createTenant,
   getTenantAdmins,
   saveTenantAdmin,
   sendTenantAdminPasswordReset,
+  updateTenant,
 } from '../../utils/dataProvider'
 
-const EMPTY_FORM = {
+const EMPTY_TENANT_FORM = {
+  mode: '',
+  tenantId: '',
+  slug: '',
+  name: '',
+  active: true,
+}
+
+const EMPTY_ADMIN_FORM = {
   tenantId: '',
   username: '',
   adminEmail: '',
@@ -14,9 +24,11 @@ const EMPTY_FORM = {
 
 export default function TenantAdminManager() {
   const [tenants, setTenants] = useState([])
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [tenantForm, setTenantForm] = useState(EMPTY_TENANT_FORM)
+  const [adminForm, setAdminForm] = useState(EMPTY_ADMIN_FORM)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [savingTenant, setSavingTenant] = useState(false)
+  const [savingAdmin, setSavingAdmin] = useState(false)
   const [resettingTenantId, setResettingTenantId] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -32,8 +44,8 @@ export default function TenantAdminManager() {
       })
       .catch((err) => {
         if (!active) return
-        console.error('Failed to load tenant admins', err)
-        setError('Kunde inte ladda tenant admins.')
+        console.error('Failed to load tenants', err)
+        setError('Kunde inte ladda tenants.')
       })
       .finally(() => {
         if (active) {
@@ -46,44 +58,114 @@ export default function TenantAdminManager() {
     }
   }, [])
 
-  function updateTenantRow(nextTenant) {
-    setTenants((current) =>
-      current.map((tenant) =>
-        tenant.id === nextTenant.id ? nextTenant : tenant
-      )
-    )
+  function upsertTenantRow(nextTenant) {
+    setTenants((current) => {
+      const exists = current.some((tenant) => tenant.id === nextTenant.id)
+      const nextRows = exists
+        ? current.map((tenant) =>
+            tenant.id === nextTenant.id ? nextTenant : tenant
+          )
+        : [...current, nextTenant]
+
+      return nextRows.sort((a, b) => a.slug.localeCompare(b.slug))
+    })
   }
 
-  function beginEdit(tenant) {
+  function clearMessages() {
     setMessage('')
     setError('')
-    setForm({
+  }
+
+  function beginCreateTenant() {
+    clearMessages()
+    setAdminForm(EMPTY_ADMIN_FORM)
+    setTenantForm({
+      ...EMPTY_TENANT_FORM,
+      mode: 'create',
+    })
+  }
+
+  function beginEditTenant(tenant) {
+    clearMessages()
+    setAdminForm(EMPTY_ADMIN_FORM)
+    setTenantForm({
+      mode: 'edit',
+      tenantId: tenant.id,
+      slug: tenant.slug,
+      name: tenant.name,
+      active: tenant.active !== false,
+    })
+  }
+
+  function beginEditAdmin(tenant) {
+    clearMessages()
+    setTenantForm(EMPTY_TENANT_FORM)
+    setAdminForm({
       tenantId: tenant.id,
       username: tenant.admin?.username || '',
       adminEmail: tenant.admin?.adminEmail || '',
     })
   }
 
-  function cancelEdit() {
-    setForm(EMPTY_FORM)
-    setSaving(false)
+  function cancelTenantEdit() {
+    setTenantForm(EMPTY_TENANT_FORM)
+    setSavingTenant(false)
   }
 
-  async function submit(e) {
+  function cancelAdminEdit() {
+    setAdminForm(EMPTY_ADMIN_FORM)
+    setSavingAdmin(false)
+  }
+
+  async function submitTenant(e) {
     e.preventDefault()
-    setSaving(true)
-    setMessage('')
-    setError('')
+    setSavingTenant(true)
+    clearMessages()
+
+    try {
+      const payload =
+        tenantForm.mode === 'create'
+          ? await createTenant(tenantForm.slug, tenantForm.name)
+          : await updateTenant(
+              tenantForm.tenantId,
+              tenantForm.name,
+              tenantForm.active
+            )
+
+      if (payload?.tenant) {
+        upsertTenantRow(payload.tenant)
+      }
+
+      setMessage(
+        tenantForm.mode === 'create' ? 'Tenant skapad.' : 'Tenant sparad.'
+      )
+      setTenantForm(EMPTY_TENANT_FORM)
+    } catch (err) {
+      console.error('Failed to save tenant', err)
+      setError(
+        typeof err?.message === 'string' && err.message.trim()
+          ? err.message
+          : 'Kunde inte spara tenant.'
+      )
+    } finally {
+      setSavingTenant(false)
+    }
+  }
+
+  async function submitAdmin(e) {
+    e.preventDefault()
+    setSavingAdmin(true)
+    clearMessages()
 
     try {
       const payload = await saveTenantAdmin(
-        form.tenantId,
-        form.username,
-        form.adminEmail
+        adminForm.tenantId,
+        adminForm.username,
+        adminForm.adminEmail
       )
 
       if (payload?.tenant) {
-        updateTenantRow(payload.tenant)
+        upsertTenantRow(payload.tenant)
       }
 
       setMessage(
@@ -91,7 +173,7 @@ export default function TenantAdminManager() {
           ? 'Tenant admin skapad och återställningslänk skickad.'
           : 'Tenant admin sparad.'
       )
-      setForm(EMPTY_FORM)
+      setAdminForm(EMPTY_ADMIN_FORM)
     } catch (err) {
       console.error('Failed to save tenant admin', err)
       setError(
@@ -100,7 +182,7 @@ export default function TenantAdminManager() {
           : 'Kunde inte spara tenant admin.'
       )
     } finally {
-      setSaving(false)
+      setSavingAdmin(false)
     }
   }
 
@@ -111,8 +193,7 @@ export default function TenantAdminManager() {
     }
 
     setResettingTenantId(tenant.id)
-    setMessage('')
-    setError('')
+    clearMessages()
 
     try {
       await sendTenantAdminPasswordReset(tenant.id)
@@ -129,10 +210,24 @@ export default function TenantAdminManager() {
     }
   }
 
+  const selectedTenant =
+    tenants.find(
+      (tenant) =>
+        tenant.id === tenantForm.tenantId || tenant.id === adminForm.tenantId
+    ) || null
+
   return (
     <div className="admin-content-area max-width-container">
-      <div className="admin-page-header">
-        <h1>Tenant admins</h1>
+      <div className="admin-page-header tenant-management-header">
+        <h1>Tenant management</h1>
+        <button
+          type="button"
+          className="btn-primary btn-flex"
+          onClick={beginCreateTenant}
+          disabled={savingTenant || savingAdmin}
+        >
+          <PlusCircle size={18} /> Ny tenant
+        </button>
       </div>
 
       <div className="manager-card">
@@ -147,8 +242,9 @@ export default function TenantAdminManager() {
             <table className="tenant-admin-table">
               <thead>
                 <tr>
-                  <th>Tenant</th>
+                  <th>Slug</th>
                   <th>Namn</th>
+                  <th>Status</th>
                   <th>Admin</th>
                   <th>E-post</th>
                   <th>Åtgärder</th>
@@ -161,6 +257,15 @@ export default function TenantAdminManager() {
                       <span className="tenant-slug">{tenant.slug}</span>
                     </td>
                     <td>{tenant.name}</td>
+                    <td>
+                      <span
+                        className={`tenant-status ${
+                          tenant.active === false ? 'inactive' : 'active'
+                        }`}
+                      >
+                        {tenant.active === false ? 'Inaktiv' : 'Aktiv'}
+                      </span>
+                    </td>
                     <td>{tenant.admin?.username || 'Saknas'}</td>
                     <td>
                       {tenant.admin?.adminEmail || (
@@ -174,11 +279,19 @@ export default function TenantAdminManager() {
                         <button
                           type="button"
                           className="btn-secondary small btn-flex"
-                          onClick={() => beginEdit(tenant)}
-                          disabled={saving || resettingTenantId === tenant.id}
+                          onClick={() => beginEditTenant(tenant)}
+                          disabled={savingTenant || savingAdmin}
                         >
-                          <Edit3 size={16} />
-                          {tenant.admin ? 'Redigera' : 'Skapa'}
+                          <Edit3 size={16} /> Tenant
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary small btn-flex"
+                          onClick={() => beginEditAdmin(tenant)}
+                          disabled={savingTenant || savingAdmin}
+                        >
+                          <UserPlus size={16} />
+                          {tenant.admin ? 'Admin' : 'Skapa admin'}
                         </button>
                         <button
                           type="button"
@@ -204,29 +317,110 @@ export default function TenantAdminManager() {
         )}
       </div>
 
-      {form.tenantId && (
+      {tenantForm.mode && (
         <div className="manager-card margin-top-large">
           <h2>
-            {tenants.find((tenant) => tenant.id === form.tenantId)?.admin
+            {tenantForm.mode === 'create' ? 'Skapa tenant' : 'Redigera tenant'}
+          </h2>
+          <form onSubmit={submitTenant}>
+            <div className="form-group">
+              <label className="form-label">Slug</label>
+              <input
+                required
+                name="tenant-slug"
+                autoComplete="off"
+                value={tenantForm.slug}
+                onChange={(e) =>
+                  setTenantForm((current) => ({
+                    ...current,
+                    slug: e.target.value,
+                  }))
+                }
+                className="form-control"
+                disabled={savingTenant || tenantForm.mode === 'edit'}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Visningsnamn</label>
+              <input
+                required
+                name="tenant-name"
+                autoComplete="organization"
+                value={tenantForm.name}
+                onChange={(e) =>
+                  setTenantForm((current) => ({
+                    ...current,
+                    name: e.target.value,
+                  }))
+                }
+                className="form-control"
+                disabled={savingTenant}
+              />
+            </div>
+
+            {tenantForm.mode === 'edit' && (
+              <label className="tenant-checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={tenantForm.active}
+                  onChange={(e) =>
+                    setTenantForm((current) => ({
+                      ...current,
+                      active: e.target.checked,
+                    }))
+                  }
+                  disabled={savingTenant}
+                />
+                Aktiv
+              </label>
+            )}
+
+            <div className="form-actions tenant-admin-form-actions">
+              <button
+                type="button"
+                className="btn-secondary btn-flex"
+                onClick={cancelTenantEdit}
+                disabled={savingTenant}
+              >
+                <X size={18} /> Avbryt
+              </button>
+              <button
+                type="submit"
+                className="btn-primary btn-flex"
+                disabled={savingTenant}
+              >
+                <Save size={18} />
+                {savingTenant ? 'Sparar...' : 'Spara'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {adminForm.tenantId && (
+        <div className="manager-card margin-top-large">
+          <h2>
+            {selectedTenant?.admin
               ? 'Redigera tenant admin'
               : 'Skapa tenant admin'}
           </h2>
-          <form onSubmit={submit}>
+          <form onSubmit={submitAdmin}>
             <div className="form-group">
               <label className="form-label">Användarnamn</label>
               <input
                 required
                 name="username"
                 autoComplete="username"
-                value={form.username}
+                value={adminForm.username}
                 onChange={(e) =>
-                  setForm((current) => ({
+                  setAdminForm((current) => ({
                     ...current,
                     username: e.target.value,
                   }))
                 }
                 className="form-control"
-                disabled={saving}
+                disabled={savingAdmin}
               />
             </div>
 
@@ -236,15 +430,15 @@ export default function TenantAdminManager() {
                 type="email"
                 name="email"
                 autoComplete="email"
-                value={form.adminEmail}
+                value={adminForm.adminEmail}
                 onChange={(e) =>
-                  setForm((current) => ({
+                  setAdminForm((current) => ({
                     ...current,
                     adminEmail: e.target.value,
                   }))
                 }
                 className="form-control"
-                disabled={saving}
+                disabled={savingAdmin}
               />
               <p className="text-color-muted margin-none">
                 Återställningslänk kan bara skickas när e-postadress är sparad.
@@ -255,18 +449,18 @@ export default function TenantAdminManager() {
               <button
                 type="button"
                 className="btn-secondary btn-flex"
-                onClick={cancelEdit}
-                disabled={saving}
+                onClick={cancelAdminEdit}
+                disabled={savingAdmin}
               >
                 <X size={18} /> Avbryt
               </button>
               <button
                 type="submit"
                 className="btn-primary btn-flex"
-                disabled={saving}
+                disabled={savingAdmin}
               >
                 <Save size={18} />
-                {saving ? 'Sparar...' : 'Spara'}
+                {savingAdmin ? 'Sparar...' : 'Spara'}
               </button>
             </div>
           </form>

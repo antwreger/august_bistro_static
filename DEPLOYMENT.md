@@ -103,6 +103,7 @@ Admin writes require:
 - `public.admin_auth` from `platform-api/migrations/007_admin_auth.sql` for editable dashboard credentials
 - `platform-api/migrations/008_admin_password_reset.sql` for admin reset email and one-time reset token fields
 - `platform-api/migrations/009_tenant_admins.sql` for tenant-scoped admin ownership
+- `platform-api/migrations/010_tenant_active.sql` for non-destructive tenant disabling
 - Backend env values:
   - `ADMIN_USER`, `ADMIN_PASS`, and `ADMIN_EMAIL` for env-only master admin emergency/support access
   - `TENANT_ADMIN_DEFAULT_USER`, `TENANT_ADMIN_DEFAULT_PASS`, and `TENANT_ADMIN_DEFAULT_EMAIL` to seed an empty DB-backed tenant admin row
@@ -114,11 +115,11 @@ Admin writes require:
   - `ADMIN_RESET_LINK_BASE_URL`
   - `ADMIN_RESET_TOKEN_TTL_MS`
 
-`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links; after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs. Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values. The API does not return plaintext tenant admin passwords or reset tokens.
+`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links; after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs; after `010_tenant_active.sql` is applied, tenants have an `active` flag for non-destructive disabling. Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values. The API does not return plaintext tenant admin passwords or reset tokens.
 
 Forgot-password applies only to `public.admin_auth.admin_email`. It must not match or reset `ADMIN_EMAIL`; master admin recovery is a manual server/env operation.
 
-The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants.
+The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants. Tenant deletion is intentionally not implemented; set `active=false` instead.
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 
@@ -154,8 +155,9 @@ For the admin password reset and tenant admin management release, deploy in this
 1. Deploy the API code.
 2. Run `platform-api/migrations/008_admin_password_reset.sql`.
 3. Run `platform-api/migrations/009_tenant_admins.sql`.
-4. Restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`.
-5. Deploy the frontend build.
+4. Run `platform-api/migrations/010_tenant_active.sql`.
+5. Restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`.
+6. Deploy the frontend build.
 
 Expected public API health URL:
 
@@ -196,6 +198,8 @@ After deploy:
 - Master admin sees `/ab-admin-portal/tenant-admins`.
 - Tenant admin does not see `/ab-admin-portal/tenant-admins`.
 - Tenant admin receives `403` from `/api/admin/tenants`.
+- Master admin can create a tenant with a unique slug and display name.
+- Master admin can edit tenant display name and active status.
 - Master admin can edit tenant admin username/email.
 - Master admin can send a tenant admin reset link.
 - Admin profile edits affect only the signed-in tenant admin profile.

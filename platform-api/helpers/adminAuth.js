@@ -170,6 +170,33 @@ function validateNewAdminPassword(password) {
   return next
 }
 
+function validateTenantSlug(slug) {
+  const normalizedSlug = trimString(slug).toLowerCase()
+
+  if (!normalizedSlug) {
+    throw createAdminError('INVALID_TENANT', 'Tenant slug must not be empty')
+  }
+
+  if (!/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/.test(normalizedSlug)) {
+    throw createAdminError(
+      'INVALID_TENANT',
+      'Tenant slug may contain lowercase letters, numbers, hyphens, and underscores'
+    )
+  }
+
+  return normalizedSlug
+}
+
+function validateTenantName(name) {
+  const nextName = trimString(name)
+
+  if (!nextName) {
+    throw createAdminError('INVALID_TENANT', 'Tenant name must not be empty')
+  }
+
+  return nextName
+}
+
 function isMissingAdminAuthTableError(err) {
   return err?.code === '42P01'
 }
@@ -959,6 +986,7 @@ function mapTenantAdminManagementRow(row) {
     id: row.tenant_id,
     slug: row.tenant_slug,
     name: row.tenant_name,
+    active: row.tenant_active !== false,
     admin: mapTenantAdminSummary(row),
   }
 }
@@ -970,6 +998,7 @@ async function loadTenantWithAdminById(tenantId) {
         t.id::text AS tenant_id,
         t.slug AS tenant_slug,
         t.name AS tenant_name,
+        t.active AS tenant_active,
         aa.id AS admin_id,
         aa.username AS admin_username,
         aa.admin_email,
@@ -1001,6 +1030,7 @@ export async function listTenantAdmins() {
         t.id::text AS tenant_id,
         t.slug AS tenant_slug,
         t.name AS tenant_name,
+        t.active AS tenant_active,
         aa.id AS admin_id,
         aa.username AS admin_username,
         aa.admin_email,
@@ -1014,6 +1044,30 @@ export async function listTenantAdmins() {
   return rows.map(mapTenantAdminManagementRow)
 }
 
+export async function createTenant(slug, name) {
+  const nextSlug = validateTenantSlug(slug)
+  const nextName = validateTenantName(name)
+
+  try {
+    const { rows } = await pool.query(
+      `
+        INSERT INTO public.tenants (slug, name, active)
+        VALUES ($1, $2, true)
+        RETURNING id::text AS id
+      `,
+      [nextSlug, nextName]
+    )
+
+    return getTenantAdmin(rows[0].id)
+  } catch (err) {
+    if (err?.code === '23505') {
+      throw createAdminError('TENANT_SLUG_EXISTS', 'Tenant slug already exists')
+    }
+
+    throw err
+  }
+}
+
 export async function getTenantAdmin(tenantId) {
   const tenant = await loadTenantWithAdminById(tenantId)
 
@@ -1022,6 +1076,32 @@ export async function getTenantAdmin(tenantId) {
   }
 
   return tenant
+}
+
+export async function updateTenant(tenantId, name, active) {
+  const nextName = validateTenantName(name)
+
+  if (typeof active !== 'boolean') {
+    throw createAdminError('INVALID_TENANT', 'Tenant active status is required')
+  }
+
+  const { rows } = await pool.query(
+    `
+      UPDATE public.tenants
+      SET
+        name = $2,
+        active = $3
+      WHERE id::text = $1
+      RETURNING id::text AS id
+    `,
+    [trimString(tenantId), nextName, active]
+  )
+
+  if (!rows[0]) {
+    throw createAdminError('TENANT_NOT_FOUND', 'Tenant not found')
+  }
+
+  return getTenantAdmin(rows[0].id)
 }
 
 export async function saveTenantAdmin(tenantId, username, adminEmail) {

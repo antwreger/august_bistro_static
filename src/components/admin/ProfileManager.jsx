@@ -145,7 +145,6 @@ export default function ProfileManager() {
       </div>
 
       <div className="manager-card margin-bottom-large">
-        <h2>Admin-konto</h2>
         <form onSubmit={saveUsername}>
           <div className="form-group">
             <label className="form-label">Användarnamn</label>

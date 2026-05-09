@@ -5,6 +5,7 @@ import {
   confirmAdminPasswordReset,
   createAdminPasswordReset,
   createAdminSession,
+  createTenant,
   createTenantAdminPasswordReset,
   getAdminProfile,
   getAdminSessionToken,
@@ -16,6 +17,7 @@ import {
   setAdminSessionCookie,
   updateAdminPassword,
   updateAdminUsername,
+  updateTenant,
   verifyAdminToken,
 } from '../helpers/adminAuth.js'
 import { sendAdminPasswordResetEmail } from '../helpers/bookings.js'
@@ -240,6 +242,14 @@ function handleAdminRouteError(res, err, defaultMessage) {
     return res.status(404).json({ error: err.message })
   }
 
+  if (err?.code === 'INVALID_TENANT') {
+    return res.status(400).json({ error: err.message })
+  }
+
+  if (err?.code === 'TENANT_SLUG_EXISTS') {
+    return res.status(409).json({ error: err.message })
+  }
+
   if (err?.code === 'TENANT_ADMIN_NOT_FOUND') {
     return res.status(404).json({ error: err.message })
   }
@@ -384,6 +394,36 @@ router.get('/tenants', requireMasterAdminAuth, async (_req, res) => {
     })
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to load tenant admins')
+  }
+})
+
+router.post('/tenants', requireMasterAdminAuth, async (req, res) => {
+  try {
+    const tenant = await createTenant(req.body?.slug, req.body?.name)
+
+    return res.status(201).json({
+      ok: true,
+      tenant,
+    })
+  } catch (err) {
+    return handleAdminRouteError(res, err, 'Failed to create tenant')
+  }
+})
+
+router.put('/tenants/:tenantId', requireMasterAdminAuth, async (req, res) => {
+  try {
+    const tenant = await updateTenant(
+      req.params.tenantId,
+      req.body?.name,
+      req.body?.active
+    )
+
+    return res.json({
+      ok: true,
+      tenant,
+    })
+  } catch (err) {
+    return handleAdminRouteError(res, err, 'Failed to update tenant')
   }
 })
 

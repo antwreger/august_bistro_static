@@ -151,8 +151,9 @@ Configured in `src/main.jsx` (BrowserRouter):
 - Two admin accounts exist:
   - The master admin is `ADMIN_USER` / `ADMIN_PASS` / `ADMIN_EMAIL` in backend env only. It is emergency/support access and is not editable or resettable from the CMS.
   - Tenant admins are DB-backed rows in `public.admin_auth`, associated to `public.tenants` by `tenant_id`. There is one tenant admin per tenant for now.
-- The master admin sees the master-only `Tenant admins` section. Tenant admins do not see or access this section.
-- `Tenant admins` lets the master admin view tenant identifiers/slugs, create a missing tenant admin row, edit tenant admin username/email, and send a tenant admin reset link. It never displays password hashes, plaintext passwords, or reset tokens.
+- The master admin sees the master-only `Tenant management` section. Tenant admins do not see or access this section.
+- `Tenant management` lets the master admin view tenant identifiers/slugs, create tenants with slug/display name, edit tenant display name and active status, create a missing tenant admin row, edit tenant admin username/email, and send a tenant admin reset link. It never displays password hashes, plaintext passwords, or reset tokens.
+- Tenant deletion is intentionally not implemented. Disable a tenant by setting `active` to `false`.
 - Tenant admins use `Profil` to edit only their own username, email, and password.
 - In `Profil` admin, `Admin e-postadress` stores the tenant admin email address used for password reset links. If it is empty, reset requests cannot send email.
 - In `Profil` admin, `Uppdatera lösenord` also saves pending username/admin email edits before completing the profile update.
@@ -216,7 +217,16 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Verifies the current admin session cookie and returns the CSRF token plus `accountType` / `isMasterAdmin`
 - `GET /api/admin/tenants`
   - Requires env master admin session
-  - Returns tenant identifiers/slugs/names and tenant admin username/email summaries
+  - Returns tenant identifiers/slugs/names, active status, and tenant admin username/email summaries
+- `POST /api/admin/tenants`
+  - Requires env master admin session and CSRF token
+  - Creates a tenant:
+    - `{ "slug": "tenant_slug", "name": "Tenant Display Name" }`
+  - Slugs must be unique and contain only lowercase letters, numbers, hyphens, or underscores
+- `PUT /api/admin/tenants/:tenantId`
+  - Requires env master admin session and CSRF token
+  - Updates tenant display name and active status:
+    - `{ "name": "Tenant Display Name", "active": true }`
 - `GET /api/admin/tenants/:tenantId/admin`
   - Requires env master admin session
   - Returns one tenant and its tenant admin summary, without password hash or reset token data
@@ -278,7 +288,8 @@ Apply migrations in this order:
 5. `platform-api/migrations/007_admin_auth.sql`
 6. `platform-api/migrations/008_admin_password_reset.sql`
 7. `platform-api/migrations/009_tenant_admins.sql`
-8. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
+8. `platform-api/migrations/010_tenant_active.sql`
+9. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
 
 Notes:
 
@@ -287,6 +298,7 @@ Notes:
 - `007` adds `public.admin_auth` for the editable tenant admin profile. `ADMIN_USER` / `ADMIN_PASS` never seed or overwrite this row; an empty row is seeded only from `TENANT_ADMIN_DEFAULT_*`.
 - `008` adds `admin_email` and one-time admin password reset token fields to `public.admin_auth`.
 - `009` adds `tenant_id` to `public.admin_auth`, removes the old singleton check, enforces one tenant admin per tenant, and assigns the legacy `primary` row to the only tenant when exactly one tenant exists.
+- `010` adds `public.tenants.active` as the non-destructive tenant disable flag.
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
   - sample items in each category
@@ -325,7 +337,7 @@ Notes:
   - Password reset confirm: `POST /api/admin/password-reset/confirm`
   - Session check: `GET /api/admin/session`
   - Logout: `POST /api/admin/logout`
-  - Tenant admin management, master-only: `GET /api/admin/tenants`, `GET|PUT /api/admin/tenants/:tenantId/admin`, `POST /api/admin/tenants/:tenantId/admin/reset-password`
+  - Tenant management, master-only: `GET|POST /api/admin/tenants`, `PUT /api/admin/tenants/:tenantId`, `GET|PUT /api/admin/tenants/:tenantId/admin`, `POST /api/admin/tenants/:tenantId/admin/reset-password`
   - Profile: `GET /api/admin/profile`
   - Username change: `PUT /api/admin/profile`
   - Password change: `PUT /api/admin/profile/password`

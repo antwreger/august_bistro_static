@@ -519,6 +519,22 @@ export async function getTenantAdmin(tenantId) {
   return payload?.tenant || null
 }
 
+export async function createTenant(slug, name) {
+  return postJson(
+    buildAdminApiUrl('tenants'),
+    { slug, name },
+    { adminAuth: true }
+  )
+}
+
+export async function updateTenant(tenantId, name, active) {
+  return putJson(
+    buildAdminApiUrl(`tenants/${encodeURIComponent(tenantId)}`),
+    { name, active },
+    { adminAuth: true }
+  )
+}
+
 export async function saveTenantAdmin(tenantId, username, adminEmail) {
   return putJson(
     buildAdminApiUrl(`tenants/${encodeURIComponent(tenantId)}/admin`),

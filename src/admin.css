@@ -59,6 +59,17 @@
   border-right: 3px solid #ca9e72; /* Gold accent */
 }
 
+.nav-item-profile {
+  color: #ca9e72;
+  margin-bottom: 14px;
+}
+
+.nav-item-profile:hover,
+.nav-item-profile.active {
+  background: rgba(202, 158, 114, 0.16);
+  color: #fff;
+}
+
 .sidebar-footer {
   padding: 20px;
   border-top: 1px solid #333;
@@ -232,6 +243,13 @@ h1 {
   overflow-x: auto;
 }
 
+.tenant-management-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .tenant-admin-table {
   width: 100%;
   border-collapse: collapse;
@@ -265,6 +283,32 @@ h1 {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.tenant-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+}
+
+.tenant-status.active {
+  border: 1px solid #355f35;
+  color: #80c783;
+}
+
+.tenant-status.inactive {
+  border: 1px solid #5f2a2a;
+  color: #ef5350;
+}
+
+.tenant-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ccc;
+  margin-bottom: 16px;
 }
 
 /* --- Semantic Helper Classes --- */

@@ -394,6 +394,16 @@ function DashboardLayout() {
         </div>
         <nav className="sidebar-nav">
           {/* Redirect root to news or have a specific dashboard home */}
+          {!isMasterAdmin && (
+            <NavLink
+              to="profile"
+              className={({ isActive }) =>
+                `nav-item nav-item-profile ${isActive ? 'active' : ''}`
+              }
+            >
+              <UserCog size={18} /> Profil
+            </NavLink>
+          )}
           <NavLink
             to="news"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
@@ -431,17 +441,7 @@ function DashboardLayout() {
                 `nav-item ${isActive ? 'active' : ''}`
               }
             >
-              <Building2 size={18} /> Tenant admins
-            </NavLink>
-          )}
-          {!isMasterAdmin && (
-            <NavLink
-              to="profile"
-              className={({ isActive }) =>
-                `nav-item ${isActive ? 'active' : ''}`
-              }
-            >
-              <UserCog size={18} /> Profil
+              <Building2 size={18} /> Tenant management
             </NavLink>
           )}
         </nav>
