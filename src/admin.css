@@ -228,6 +228,45 @@ h1 {
   text-decoration: none;
 }
 
+.tenant-admin-table-wrap {
+  overflow-x: auto;
+}
+
+.tenant-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #fff;
+}
+
+.tenant-admin-table th,
+.tenant-admin-table td {
+  border-bottom: 1px solid #222;
+  padding: 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tenant-admin-table th {
+  color: #aaa;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tenant-slug {
+  color: #ca9e72;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+}
+
+.tenant-admin-actions,
+.tenant-admin-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 /* --- Semantic Helper Classes --- */
 .layout-row-between {
   display: flex;

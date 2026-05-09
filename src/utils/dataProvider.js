@@ -150,7 +150,18 @@ async function putJson(url, payload, options = {}) {
   })
   if (!res.ok) {
     handleUnauthorizedResponse(res)
-    const err = new Error(`API error ${res.status}`)
+    let message = `API error ${res.status}`
+
+    try {
+      const errorBody = await res.json()
+      if (typeof errorBody?.error === 'string' && errorBody.error.trim()) {
+        message = errorBody.error
+      }
+    } catch {
+      // Keep the fallback status-based message.
+    }
+
+    const err = new Error(message)
     err.status = res.status
     throw err
   }
@@ -491,22 +502,39 @@ export async function updateAdminPassword(currentPassword, newPassword) {
   return payload
 }
 
-export async function resetAdminPassword() {
-  const payload = await postJson(
-    buildAdminApiUrl('profile/password'),
-    {},
+export async function getTenantAdmins() {
+  const payload = await getJson(buildAdminApiUrl('tenants'), {
+    adminAuth: true,
+  })
+
+  return Array.isArray(payload?.tenants) ? payload.tenants : []
+}
+
+export async function getTenantAdmin(tenantId) {
+  const payload = await getJson(
+    buildAdminApiUrl(`tenants/${encodeURIComponent(tenantId)}/admin`),
     { adminAuth: true }
   )
 
-  if (!payload?.generatedPassword) {
-    throw new Error('Admin password reset response did not include a password')
-  }
+  return payload?.tenant || null
+}
 
-  if (payload?.csrfToken) {
-    setAdminSession(payload)
-  }
+export async function saveTenantAdmin(tenantId, username, adminEmail) {
+  return putJson(
+    buildAdminApiUrl(`tenants/${encodeURIComponent(tenantId)}/admin`),
+    { username, adminEmail },
+    { adminAuth: true }
+  )
+}
 
-  return payload
+export async function sendTenantAdminPasswordReset(tenantId) {
+  return postJson(
+    buildAdminApiUrl(
+      `tenants/${encodeURIComponent(tenantId)}/admin/reset-password`
+    ),
+    {},
+    { adminAuth: true }
+  )
 }
 
 /**

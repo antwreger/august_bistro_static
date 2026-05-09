@@ -174,6 +174,10 @@ function isMissingAdminAuthTableError(err) {
   return err?.code === '42P01'
 }
 
+function isMissingAdminAuthColumnError(err) {
+  return err?.code === '42703'
+}
+
 function mapStoredAdminProfile(row) {
   if (!row) {
     return null
@@ -185,53 +189,145 @@ function mapStoredAdminProfile(row) {
     adminEmail: row.admin_email || '',
     passwordHash: row.password_hash,
     tokenVersion: Number(row.token_version) || 0,
+    tenantId: row.tenant_id || null,
+    tenantSlug: row.tenant_slug || '',
+    tenantName: row.tenant_name || '',
+    accountType: 'tenant',
+    isMasterAdmin: false,
     source: 'db',
   }
 }
 
-async function loadStoredAdminProfile() {
+function mapTenantRow(row) {
+  if (!row) {
+    return null
+  }
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+  }
+}
+
+async function queryAdminAuthRows(whereSql = '', params = []) {
   try {
     const { rows } = await pool.query(
       `
-        SELECT id, username, admin_email, password_hash, token_version
-        FROM public.admin_auth
-        WHERE id = $1
-        LIMIT 1
+        SELECT
+          aa.id,
+          aa.username,
+          aa.admin_email,
+          aa.password_hash,
+          aa.token_version,
+          aa.tenant_id::text AS tenant_id,
+          t.slug AS tenant_slug,
+          t.name AS tenant_name
+        FROM public.admin_auth aa
+        LEFT JOIN public.tenants t ON t.id = aa.tenant_id
+        ${whereSql}
       `,
-      [ADMIN_PROFILE_ID]
+      params
     )
 
     return {
       tableAvailable: true,
-      profile: mapStoredAdminProfile(rows[0]),
+      profiles: rows.map(mapStoredAdminProfile),
     }
   } catch (err) {
-    if (err?.code === '42703') {
+    if (isMissingAdminAuthColumnError(err)) {
       const { rows } = await pool.query(
         `
-          SELECT id, username, NULL::text AS admin_email, password_hash, token_version
-          FROM public.admin_auth
-          WHERE id = $1
-          LIMIT 1
+          SELECT
+            aa.id,
+            aa.username,
+            NULL::text AS admin_email,
+            aa.password_hash,
+            aa.token_version,
+            NULL::text AS tenant_id,
+            NULL::text AS tenant_slug,
+            NULL::text AS tenant_name
+          FROM public.admin_auth aa
+          ${whereSql}
         `,
-        [ADMIN_PROFILE_ID]
+        params
       )
 
       return {
         tableAvailable: true,
-        profile: mapStoredAdminProfile(rows[0]),
+        profiles: rows.map(mapStoredAdminProfile),
       }
     }
 
     if (isMissingAdminAuthTableError(err)) {
       return {
         tableAvailable: false,
-        profile: null,
+        profiles: [],
       }
     }
 
     throw err
   }
+}
+
+async function loadStoredAdminProfileById(profileId) {
+  const stored = await queryAdminAuthRows('WHERE aa.id = $1 LIMIT 1', [profileId])
+
+  return {
+    tableAvailable: stored.tableAvailable,
+    profile: stored.profiles[0] || null,
+  }
+}
+
+async function loadStoredAdminProfilesByUsername(username) {
+  const stored = await queryAdminAuthRows(
+    'WHERE aa.username = $1 ORDER BY aa.updated_at DESC, aa.id',
+    [trimString(username)]
+  )
+
+  return {
+    tableAvailable: stored.tableAvailable,
+    profiles: stored.profiles,
+  }
+}
+
+async function loadStoredAdminProfile() {
+  return loadStoredAdminProfileById(ADMIN_PROFILE_ID)
+}
+
+async function isAdminAuthTableEmpty() {
+  try {
+    const { rows } = await pool.query(
+      'SELECT count(*)::int AS count FROM public.admin_auth'
+    )
+
+    return {
+      tableAvailable: true,
+      empty: Number(rows[0]?.count) === 0,
+    }
+  } catch (err) {
+    if (isMissingAdminAuthTableError(err)) {
+      return {
+        tableAvailable: false,
+        empty: false,
+      }
+    }
+
+    throw err
+  }
+}
+
+async function loadOnlyTenant() {
+  const { rows } = await pool.query(
+    `
+      SELECT id::text AS id, slug, name
+      FROM public.tenants
+      ORDER BY created_at, slug
+      LIMIT 2
+    `
+  )
+
+  return rows.length === 1 ? mapTenantRow(rows[0]) : null
 }
 
 async function hashPassword(password, salt) {
@@ -273,39 +369,58 @@ async function validatePassword(password, passwordHash) {
 async function createStoredAdminProfileFromTenantBootstrap() {
   const config = getTenantAdminBootstrapCredentials()
   const passwordHash = await createPasswordHash(config.password)
-  const { rows } = await pool.query(
-    `
-      INSERT INTO public.admin_auth (id, username, admin_email, password_hash)
-      VALUES ($1, $2, $3, $4)
-      ON CONFLICT (id) DO NOTHING
-      RETURNING id, username, admin_email, password_hash, token_version
-    `,
-    [ADMIN_PROFILE_ID, config.username, config.adminEmail, passwordHash]
-  )
+  const tenant = await loadOnlyTenant()
+  let rows
+
+  try {
+    const result = await pool.query(
+      `
+        INSERT INTO public.admin_auth (
+          id,
+          username,
+          admin_email,
+          password_hash,
+          tenant_id
+        )
+        VALUES ($1, $2, $3, $4, $5::uuid)
+        ON CONFLICT (id) DO NOTHING
+        RETURNING id
+      `,
+      [
+        ADMIN_PROFILE_ID,
+        config.username,
+        config.adminEmail,
+        passwordHash,
+        tenant?.id || null,
+      ]
+    )
+
+    rows = result.rows
+  } catch (err) {
+    if (!isMissingAdminAuthColumnError(err)) {
+      throw err
+    }
+
+    const result = await pool.query(
+      `
+        INSERT INTO public.admin_auth (id, username, admin_email, password_hash)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (id) DO NOTHING
+        RETURNING id
+      `,
+      [ADMIN_PROFILE_ID, config.username, config.adminEmail, passwordHash]
+    )
+
+    rows = result.rows
+  }
 
   if (rows[0]) {
-    return mapStoredAdminProfile(rows[0])
+    const stored = await loadStoredAdminProfile()
+    return stored.profile
   }
 
   const stored = await loadStoredAdminProfile()
   return stored.profile
-}
-
-async function ensureStoredAdminProfile() {
-  const stored = await loadStoredAdminProfile()
-
-  if (!stored.tableAvailable) {
-    throw createAdminError(
-      'ADMIN_AUTH_STORE_NOT_CONFIGURED',
-      'Admin authentication database table is not configured'
-    )
-  }
-
-  if (stored.profile) {
-    return stored.profile
-  }
-
-  return createStoredAdminProfileFromTenantBootstrap()
 }
 
 function mapMasterAdminProfile(config) {
@@ -314,46 +429,56 @@ function mapMasterAdminProfile(config) {
     username: config.username,
     adminEmail: config.adminEmail || '',
     tokenVersion: 0,
+    accountType: 'master',
+    isMasterAdmin: true,
     source: 'env-master',
   }
 }
 
 export async function authenticateAdminCredentials(username, password) {
-  const stored = await loadStoredAdminProfile()
   const inputUsername = trimString(username)
   const inputPassword = trimString(password)
+  const matchingStored = await loadStoredAdminProfilesByUsername(inputUsername)
+  let hasStoredAdminProfile = false
 
-  if (stored.profile) {
-    const usernameValid = constantTimeEqual(
-      inputUsername,
-      stored.profile.username
-    )
-    const passwordValid = await validatePassword(
-      inputPassword,
-      stored.profile.passwordHash
-    )
-
-    if (usernameValid && passwordValid) {
-      return stored.profile
-    }
-  } else if (stored.tableAvailable) {
-    try {
-      const tenantConfig = getTenantAdminBootstrapCredentials()
-      const tenantUsernameValid = constantTimeEqual(
-        inputUsername,
-        tenantConfig.username
-      )
-      const tenantPasswordValid = constantTimeEqual(
+  if (matchingStored.tableAvailable) {
+    for (const profile of matchingStored.profiles) {
+      hasStoredAdminProfile = true
+      const usernameValid = constantTimeEqual(inputUsername, profile.username)
+      const passwordValid = await validatePassword(
         inputPassword,
-        tenantConfig.password
+        profile.passwordHash
       )
 
-      if (tenantUsernameValid && tenantPasswordValid) {
-        return createStoredAdminProfileFromTenantBootstrap()
+      if (usernameValid && passwordValid) {
+        return profile
       }
-    } catch (err) {
-      if (err?.code !== 'TENANT_ADMIN_BOOTSTRAP_NOT_CONFIGURED') {
-        throw err
+    }
+
+    if (!hasStoredAdminProfile) {
+      const authTable = await isAdminAuthTableEmpty()
+      hasStoredAdminProfile = !authTable.empty
+
+      if (authTable.tableAvailable && authTable.empty) {
+        try {
+          const tenantConfig = getTenantAdminBootstrapCredentials()
+          const tenantUsernameValid = constantTimeEqual(
+            inputUsername,
+            tenantConfig.username
+          )
+          const tenantPasswordValid = constantTimeEqual(
+            inputPassword,
+            tenantConfig.password
+          )
+
+          if (tenantUsernameValid && tenantPasswordValid) {
+            return createStoredAdminProfileFromTenantBootstrap()
+          }
+        } catch (err) {
+          if (err?.code !== 'TENANT_ADMIN_BOOTSTRAP_NOT_CONFIGURED') {
+            throw err
+          }
+        }
       }
     }
   }
@@ -373,7 +498,7 @@ export async function authenticateAdminCredentials(username, password) {
       return mapMasterAdminProfile(masterConfig)
     }
   } catch (err) {
-    if (err?.code !== 'ADMIN_AUTH_NOT_CONFIGURED' || !stored.profile) {
+    if (err?.code !== 'ADMIN_AUTH_NOT_CONFIGURED' || !hasStoredAdminProfile) {
       throw err
     }
   }
@@ -387,7 +512,9 @@ function createAdminToken(profile, csrfToken, expiresAt) {
     profile?.source === 'db'
       ? {
           acct: 'tenant',
-          sub: ADMIN_PROFILE_ID,
+          sub: profile.id,
+          tid: profile.tenantId || null,
+          tslug: profile.tenantSlug || null,
           username: profile.username,
           ver: profile.tokenVersion,
           csrf: csrfToken,
@@ -452,7 +579,11 @@ export async function verifyAdminToken(token) {
   }
 
   if (payload?.acct === 'tenant' || payload?.sub === ADMIN_PROFILE_ID) {
-    const stored = await loadStoredAdminProfile()
+    const profileId =
+      typeof payload?.sub === 'string' && payload.sub.trim()
+        ? payload.sub
+        : ADMIN_PROFILE_ID
+    const stored = await loadStoredAdminProfileById(profileId)
     const profile = stored.profile
 
     if (!profile) {
@@ -460,7 +591,6 @@ export async function verifyAdminToken(token) {
     }
 
     if (
-      payload?.sub !== ADMIN_PROFILE_ID ||
       payload?.username !== profile.username ||
       payload?.ver !== profile.tokenVersion
     ) {
@@ -468,10 +598,16 @@ export async function verifyAdminToken(token) {
     }
 
     return {
-      sub: profile.username,
+      sub: profile.id,
+      profileId: profile.id,
       username: profile.username,
+      tenantId: profile.tenantId,
+      tenantSlug: profile.tenantSlug,
+      tenantName: profile.tenantName,
       csrfToken: payload.csrf,
       exp: payload.exp,
+      accountType: 'tenant',
+      isMasterAdmin: false,
       source: 'db',
     }
   }
@@ -500,23 +636,84 @@ export async function verifyAdminToken(token) {
     username: masterConfig.username,
     csrfToken: payload.csrf,
     exp: payload.exp,
+    accountType: 'master',
+    isMasterAdmin: true,
     source: 'env-master',
   }
 }
 
-export async function getAdminProfile() {
-  const profile = await ensureStoredAdminProfile()
+function createHiddenTemporaryPassword() {
+  let password = ''
+
+  for (let i = 0; i < GENERATED_PASSWORD_LENGTH; i += 1) {
+    const index = crypto.randomInt(0, READABLE_PASSWORD_ALPHABET.length)
+    password += READABLE_PASSWORD_ALPHABET[index]
+  }
+
+  return password
+}
+
+function assertTenantAdminSession(admin) {
+  if (admin?.accountType !== 'tenant' || !admin?.profileId) {
+    throw createAdminError(
+      'TENANT_ADMIN_AUTH_REQUIRED',
+      'Tenant admin account required'
+    )
+  }
+}
+
+async function loadAuthenticatedTenantProfile(admin) {
+  assertTenantAdminSession(admin)
+
+  const stored = await loadStoredAdminProfileById(admin.profileId)
+
+  if (!stored.profile) {
+    throw createAdminError(
+      'TENANT_ADMIN_AUTH_REQUIRED',
+      'Tenant admin account required'
+    )
+  }
+
+  return stored.profile
+}
+
+async function assertAdminUsernameAvailable(username, currentProfileId) {
+  const { rows } = await pool.query(
+    `
+      SELECT id
+      FROM public.admin_auth
+      WHERE username = $1
+        AND id <> $2
+      LIMIT 1
+    `,
+    [username, currentProfileId]
+  )
+
+  if (rows[0]) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'Admin username is already in use'
+    )
+  }
+}
+
+export async function getAdminProfile(admin) {
+  const profile = await loadAuthenticatedTenantProfile(admin)
 
   return {
     username: profile.username,
     adminEmail: profile.adminEmail || '',
+    tenantId: profile.tenantId,
+    tenantSlug: profile.tenantSlug,
+    tenantName: profile.tenantName,
     source: profile.source,
   }
 }
 
-export async function updateAdminUsername(username, adminEmail) {
+export async function updateAdminUsername(admin, username, adminEmail) {
   const nextUsername = trimString(username)
   const nextAdminEmail = validateOptionalAdminEmail(adminEmail)
+  const profile = await loadAuthenticatedTenantProfile(admin)
 
   if (!nextUsername) {
     throw createAdminError(
@@ -525,9 +722,9 @@ export async function updateAdminUsername(username, adminEmail) {
     )
   }
 
-  await ensureStoredAdminProfile()
+  await assertAdminUsernameAvailable(nextUsername, profile.id)
 
-  const { rows } = await pool.query(
+  await pool.query(
     `
       UPDATE public.admin_auth
       SET
@@ -536,46 +733,15 @@ export async function updateAdminUsername(username, adminEmail) {
         token_version = token_version + 1,
         updated_at = now()
       WHERE id = $1
-      RETURNING id, username, admin_email, password_hash, token_version
     `,
-    [ADMIN_PROFILE_ID, nextUsername, nextAdminEmail]
+    [profile.id, nextUsername, nextAdminEmail]
   )
 
-  return mapStoredAdminProfile(rows[0])
+  const updated = await loadStoredAdminProfileById(profile.id)
+  return updated.profile
 }
 
-export async function resetAdminPassword() {
-  let generatedPassword = ''
-
-  for (let i = 0; i < GENERATED_PASSWORD_LENGTH; i += 1) {
-    const index = crypto.randomInt(0, READABLE_PASSWORD_ALPHABET.length)
-    generatedPassword += READABLE_PASSWORD_ALPHABET[index]
-  }
-
-  const passwordHash = await createPasswordHash(generatedPassword)
-
-  await ensureStoredAdminProfile()
-
-  const { rows } = await pool.query(
-    `
-      UPDATE public.admin_auth
-      SET
-        password_hash = $2,
-        token_version = token_version + 1,
-        updated_at = now()
-      WHERE id = $1
-      RETURNING id, username, admin_email, password_hash, token_version
-    `,
-    [ADMIN_PROFILE_ID, passwordHash]
-  )
-
-  return {
-    generatedPassword,
-    profile: mapStoredAdminProfile(rows[0]),
-  }
-}
-
-export async function updateAdminPassword(currentPassword, nextPassword) {
+export async function updateAdminPassword(admin, currentPassword, nextPassword) {
   const current = trimString(currentPassword)
 
   if (!current) {
@@ -587,7 +753,7 @@ export async function updateAdminPassword(currentPassword, nextPassword) {
 
   const next = validateNewAdminPassword(nextPassword)
 
-  const profile = await ensureStoredAdminProfile()
+  const profile = await loadAuthenticatedTenantProfile(admin)
   const currentPasswordValid = await validatePassword(current, profile.passwordHash)
 
   if (!currentPasswordValid) {
@@ -596,7 +762,7 @@ export async function updateAdminPassword(currentPassword, nextPassword) {
 
   const passwordHash = await createPasswordHash(next)
 
-  const { rows } = await pool.query(
+  await pool.query(
     `
       UPDATE public.admin_auth
       SET
@@ -604,12 +770,12 @@ export async function updateAdminPassword(currentPassword, nextPassword) {
         token_version = token_version + 1,
         updated_at = now()
       WHERE id = $1
-      RETURNING id, username, admin_email, password_hash, token_version
     `,
-    [ADMIN_PROFILE_ID, passwordHash]
+    [profile.id, passwordHash]
   )
 
-  return mapStoredAdminProfile(rows[0])
+  const updated = await loadStoredAdminProfileById(profile.id)
+  return updated.profile
 }
 
 export async function createAdminPasswordReset(email) {
@@ -619,34 +785,38 @@ export async function createAdminPasswordReset(email) {
     return null
   }
 
-  let adminEmail = ''
+  let profileId = ''
 
   try {
     const { rows } = await pool.query(
       `
-        SELECT btrim(admin_email) AS admin_email
+        SELECT id
         FROM public.admin_auth
-        WHERE id = $1
-          AND admin_email IS NOT NULL
-          AND lower(btrim(admin_email)) = $2
+        WHERE admin_email IS NOT NULL
+          AND lower(btrim(admin_email)) = $1
+        ORDER BY updated_at DESC, id
         LIMIT 1
       `,
-      [ADMIN_PROFILE_ID, normalizedEmail]
+      [normalizedEmail]
     )
 
-    adminEmail = rows[0]?.admin_email || ''
+    profileId = rows[0]?.id || ''
   } catch (err) {
-    if (isMissingAdminAuthTableError(err) || err?.code === '42703') {
+    if (isMissingAdminAuthTableError(err) || isMissingAdminAuthColumnError(err)) {
       return null
     }
 
     throw err
   }
 
-  if (!adminEmail) {
+  if (!profileId) {
     return null
   }
 
+  return createPasswordResetForAdminProfileId(profileId)
+}
+
+async function createPasswordResetForAdminProfileId(profileId) {
   const token = crypto.randomBytes(32).toString('hex')
   const tokenHash = hashResetToken(token)
   const ttlMs = getAdminResetTokenTtlMs()
@@ -660,9 +830,11 @@ export async function createAdminPasswordReset(email) {
         reset_token_used_at = NULL,
         updated_at = now()
       WHERE id = $1
+        AND admin_email IS NOT NULL
+        AND length(btrim(admin_email)) > 0
       RETURNING btrim(admin_email) AS admin_email
     `,
-    [ADMIN_PROFILE_ID, tokenHash, expiresAt]
+    [profileId, tokenHash, expiresAt]
   )
 
   if (!rows[0]?.admin_email) {
@@ -693,19 +865,22 @@ export async function confirmAdminPasswordReset(token, password) {
   const { rows } = await pool.query(
     `
       SELECT
-        id,
-        username,
-        admin_email,
-        password_hash,
-        token_version,
-        reset_token_expires_at,
-        reset_token_used_at
-      FROM public.admin_auth
-      WHERE id = $1
-        AND reset_token_hash = $2
+        aa.id,
+        aa.username,
+        aa.admin_email,
+        aa.password_hash,
+        aa.token_version,
+        aa.tenant_id::text AS tenant_id,
+        t.slug AS tenant_slug,
+        t.name AS tenant_name,
+        aa.reset_token_expires_at,
+        aa.reset_token_used_at
+      FROM public.admin_auth aa
+      LEFT JOIN public.tenants t ON t.id = aa.tenant_id
+      WHERE aa.reset_token_hash = $1
       LIMIT 1
     `,
-    [ADMIN_PROFILE_ID, tokenHash]
+    [tokenHash]
   )
   const profile = rows[0]
 
@@ -743,9 +918,9 @@ export async function confirmAdminPasswordReset(token, password) {
         AND reset_token_hash = $3
         AND reset_token_used_at IS NULL
         AND reset_token_expires_at > now()
-      RETURNING id, username, admin_email, password_hash, token_version
+      RETURNING id
     `,
-    [ADMIN_PROFILE_ID, passwordHash, tokenHash]
+    [profile.id, passwordHash, tokenHash]
   )
 
   if (!updated.rows[0]) {
@@ -754,7 +929,197 @@ export async function confirmAdminPasswordReset(token, password) {
     )
   }
 
-  return mapStoredAdminProfile(updated.rows[0])
+  const stored = await loadStoredAdminProfileById(profile.id)
+  return stored.profile
+}
+
+function createTenantAdminProfileId(tenantId) {
+  return `tenant:${tenantId}`
+}
+
+function mapTenantAdminSummary(row) {
+  if (!row?.admin_id) {
+    return null
+  }
+
+  return {
+    id: row.admin_id,
+    username: row.admin_username,
+    adminEmail: row.admin_email || '',
+    updatedAt: row.admin_updated_at || null,
+  }
+}
+
+function mapTenantAdminManagementRow(row) {
+  if (!row) {
+    return null
+  }
+
+  return {
+    id: row.tenant_id,
+    slug: row.tenant_slug,
+    name: row.tenant_name,
+    admin: mapTenantAdminSummary(row),
+  }
+}
+
+async function loadTenantWithAdminById(tenantId) {
+  const { rows } = await pool.query(
+    `
+      SELECT
+        t.id::text AS tenant_id,
+        t.slug AS tenant_slug,
+        t.name AS tenant_name,
+        aa.id AS admin_id,
+        aa.username AS admin_username,
+        aa.admin_email,
+        aa.updated_at AS admin_updated_at
+      FROM public.tenants t
+      LEFT JOIN public.admin_auth aa ON aa.tenant_id = t.id
+      WHERE t.id::text = $1
+      LIMIT 1
+    `,
+    [trimString(tenantId)]
+  )
+
+  return mapTenantAdminManagementRow(rows[0])
+}
+
+async function loadAdminProfileForTenantId(tenantId) {
+  const stored = await queryAdminAuthRows(
+    'WHERE aa.tenant_id::text = $1 LIMIT 1',
+    [trimString(tenantId)]
+  )
+
+  return stored.profiles[0] || null
+}
+
+export async function listTenantAdmins() {
+  const { rows } = await pool.query(
+    `
+      SELECT
+        t.id::text AS tenant_id,
+        t.slug AS tenant_slug,
+        t.name AS tenant_name,
+        aa.id AS admin_id,
+        aa.username AS admin_username,
+        aa.admin_email,
+        aa.updated_at AS admin_updated_at
+      FROM public.tenants t
+      LEFT JOIN public.admin_auth aa ON aa.tenant_id = t.id
+      ORDER BY t.slug
+    `
+  )
+
+  return rows.map(mapTenantAdminManagementRow)
+}
+
+export async function getTenantAdmin(tenantId) {
+  const tenant = await loadTenantWithAdminById(tenantId)
+
+  if (!tenant) {
+    throw createAdminError('TENANT_NOT_FOUND', 'Tenant not found')
+  }
+
+  return tenant
+}
+
+export async function saveTenantAdmin(tenantId, username, adminEmail) {
+  const tenant = await getTenantAdmin(tenantId)
+  const nextUsername = trimString(username)
+  const nextAdminEmail = validateOptionalAdminEmail(adminEmail)
+
+  if (!nextUsername) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'Admin username must not be empty'
+    )
+  }
+
+  const existingProfile = await loadAdminProfileForTenantId(tenant.id)
+  const profileId = existingProfile?.id || createTenantAdminProfileId(tenant.id)
+
+  await assertAdminUsernameAvailable(nextUsername, profileId)
+
+  if (existingProfile) {
+    await pool.query(
+      `
+        UPDATE public.admin_auth
+        SET
+          username = $2,
+          admin_email = $3,
+          token_version = token_version + 1,
+          updated_at = now()
+        WHERE id = $1
+      `,
+      [existingProfile.id, nextUsername, nextAdminEmail]
+    )
+
+    return {
+      created: false,
+      tenant: await getTenantAdmin(tenant.id),
+    }
+  }
+
+  const passwordHash = await createPasswordHash(createHiddenTemporaryPassword())
+
+  await pool.query(
+    `
+      INSERT INTO public.admin_auth (
+        id,
+        tenant_id,
+        username,
+        admin_email,
+        password_hash
+      )
+      VALUES ($1, $2::uuid, $3, $4, $5)
+    `,
+    [profileId, tenant.id, nextUsername, nextAdminEmail, passwordHash]
+  )
+
+  const createdTenant = await getTenantAdmin(tenant.id)
+  let reset = null
+
+  if (createdTenant.admin?.adminEmail) {
+    reset = await createTenantAdminPasswordReset(tenant.id)
+  }
+
+  return {
+    created: true,
+    reset,
+    tenant: createdTenant,
+  }
+}
+
+export async function createTenantAdminPasswordReset(tenantId) {
+  const tenant = await getTenantAdmin(tenantId)
+
+  if (!tenant.admin) {
+    throw createAdminError('TENANT_ADMIN_NOT_FOUND', 'Tenant admin not found')
+  }
+
+  if (!tenant.admin.adminEmail) {
+    throw createAdminError(
+      'TENANT_ADMIN_EMAIL_REQUIRED',
+      'Tenant admin email is required before a reset link can be sent'
+    )
+  }
+
+  return createPasswordResetForAdminProfileId(tenant.admin.id)
+}
+
+export function isMasterAdminSession(admin) {
+  return admin?.accountType === 'master' || admin?.isMasterAdmin === true
+}
+
+export function requireMasterAdminAuth(req, res, next) {
+  return requireAdminAuth(req, res, () => {
+    if (!isMasterAdminSession(req.admin)) {
+      return res.status(403).json({ error: 'Master admin required' })
+    }
+
+    return next()
+  })
 }
 
 function getRequestHostname(req) {

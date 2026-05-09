@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useState } from 'react'
 import {
   Routes,
   Route,
@@ -18,6 +18,7 @@ import {
   LogOut,
   Lock,
   UserCog,
+  Building2,
 } from 'lucide-react'
 
 // Import Managers
@@ -27,6 +28,7 @@ import BottleManager from '../components/admin/BottleManager'
 import TastingManager from '../components/admin/TastingManager'
 import HoursManager from '../components/admin/HoursManager'
 import ProfileManager from '../components/admin/ProfileManager'
+import TenantAdminManager from '../components/admin/TenantAdminManager'
 import {
   confirmAdminPasswordReset,
   getAdminSession,
@@ -37,15 +39,23 @@ import {
 
 import '../admin.css'
 
+const AdminSessionContext = createContext(null)
+
+function useAdminSession() {
+  return useContext(AdminSessionContext)
+}
+
 function Protected({ children }) {
   const [status, setStatus] = useState('checking')
+  const [session, setSession] = useState(null)
 
   useEffect(() => {
     let active = true
 
     getAdminSession()
-      .then(() => {
+      .then((payload) => {
         if (active) {
+          setSession(payload)
           setStatus('authenticated')
         }
       })
@@ -65,9 +75,31 @@ function Protected({ children }) {
   }
 
   return status === 'authenticated' ? (
-    children
+    <AdminSessionContext.Provider value={session}>
+      {children}
+    </AdminSessionContext.Provider>
   ) : (
     <Navigate to="/ab-admin-portal/login" replace />
+  )
+}
+
+function MasterOnly({ children }) {
+  const session = useAdminSession()
+
+  return session?.isMasterAdmin ? (
+    children
+  ) : (
+    <Navigate to="/ab-admin-portal/news" replace />
+  )
+}
+
+function TenantOnly({ children }) {
+  const session = useAdminSession()
+
+  return session?.isMasterAdmin ? (
+    <Navigate to="/ab-admin-portal/tenant-admins" replace />
+  ) : (
+    children
   )
 }
 
@@ -345,6 +377,8 @@ function ResetPassword() {
 
 function DashboardLayout() {
   const navigate = useNavigate()
+  const session = useAdminSession()
+  const isMasterAdmin = session?.isMasterAdmin === true
 
   async function logout() {
     await logoutAdmin()
@@ -390,12 +424,26 @@ function DashboardLayout() {
           >
             <Clock size={18} /> Öppettider
           </NavLink>
-          <NavLink
-            to="profile"
-            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-          >
-            <UserCog size={18} /> Profil
-          </NavLink>
+          {isMasterAdmin && (
+            <NavLink
+              to="tenant-admins"
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'active' : ''}`
+              }
+            >
+              <Building2 size={18} /> Tenant admins
+            </NavLink>
+          )}
+          {!isMasterAdmin && (
+            <NavLink
+              to="profile"
+              className={({ isActive }) =>
+                `nav-item ${isActive ? 'active' : ''}`
+              }
+            >
+              <UserCog size={18} /> Profil
+            </NavLink>
+          )}
         </nav>
         <div className="sidebar-footer">
           <button onClick={logout} className="logout-btn-full">
@@ -429,7 +477,22 @@ export default function AdminRoutes() {
         <Route path="bottles" element={<BottleManager />} />
         <Route path="tastings" element={<TastingManager />} />
         <Route path="hours" element={<HoursManager />} />
-        <Route path="profile" element={<ProfileManager />} />
+        <Route
+          path="tenant-admins"
+          element={
+            <MasterOnly>
+              <TenantAdminManager />
+            </MasterOnly>
+          }
+        />
+        <Route
+          path="profile"
+          element={
+            <TenantOnly>
+              <ProfileManager />
+            </TenantOnly>
+          }
+        />
       </Route>
       <Route
         path="*"

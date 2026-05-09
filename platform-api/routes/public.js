@@ -4,7 +4,10 @@ import {
   normalizeBookingRequest,
   sendBookingNotification,
 } from '../helpers/bookings.js'
-import { requireAdminAuth } from '../helpers/adminAuth.js'
+import {
+  isMasterAdminSession,
+  requireAdminAuth,
+} from '../helpers/adminAuth.js'
 import {
   deleteItemByTenant,
   deleteTenantContent,
@@ -274,6 +277,22 @@ function handleRouteError(res, err, defaultMessage) {
   return res.status(500).json({ error: defaultMessage })
 }
 
+function requireAdminTenantAccess(req, res, next) {
+  if (isMasterAdminSession(req.admin)) {
+    return next()
+  }
+
+  if (
+    req.admin?.accountType === 'tenant' &&
+    req.admin?.tenantSlug &&
+    req.admin.tenantSlug === req.params.tenant
+  ) {
+    return next()
+  }
+
+  return res.status(403).json({ error: 'Tenant admin access denied' })
+}
+
 router.get('/:tenant/items', async (req, res) => {
   const { tenant } = req.params
   const { category } = req.query
@@ -398,6 +417,7 @@ router.post('/:tenant/bookings', async (req, res) => {
 router.post(
   '/:tenant/images/:scope',
   requireAdminAuth,
+  requireAdminTenantAccess,
   cmsImageUploadBody,
   async (req, res) => {
     const { tenant, scope } = req.params
@@ -426,96 +446,127 @@ router.post(
   }
 )
 
-router.put('/:tenant/items/replace', requireAdminAuth, async (req, res) => {
-  const { tenant } = req.params
-  const { items } = req.body || {}
+router.put(
+  '/:tenant/items/replace',
+  requireAdminAuth,
+  requireAdminTenantAccess,
+  async (req, res) => {
+    const { tenant } = req.params
+    const { items } = req.body || {}
 
-  if (!Array.isArray(items)) {
-    return res.status(400).json({ error: 'Request body must contain items[]' })
+    if (!Array.isArray(items)) {
+      return res.status(400).json({ error: 'Request body must contain items[]' })
+    }
+
+    try {
+      const result = await replaceItemsByTenant(pool, tenant, items)
+      invalidateTenantPublicCache(tenant, ['items', 'categories'])
+      return res.json({ ok: true, ...result })
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to save items')
+    }
   }
+)
 
-  try {
-    const result = await replaceItemsByTenant(pool, tenant, items)
-    invalidateTenantPublicCache(tenant, ['items', 'categories'])
-    return res.json({ ok: true, ...result })
-  } catch (err) {
-    return handleRouteError(res, err, 'Failed to save items')
+router.put(
+  '/:tenant/content/:key',
+  requireAdminAuth,
+  requireAdminTenantAccess,
+  async (req, res) => {
+    const { tenant, key } = req.params
+
+    if (!Object.prototype.hasOwnProperty.call(req.body || {}, 'value')) {
+      return res.status(400).json({ error: 'Request body must contain value' })
+    }
+
+    try {
+      const sanitizedValue =
+        key === 'news' ? sanitizeNewsValue(req.body.value) : req.body.value
+      const row = await upsertTenantContent(pool, tenant, key, sanitizedValue)
+      invalidateTenantPublicCache(
+        tenant,
+        key === 'hours' ? ['content', 'hours'] : ['content']
+      )
+      return res.json(row)
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to save content')
+    }
   }
-})
+)
 
-router.put('/:tenant/content/:key', requireAdminAuth, async (req, res) => {
-  const { tenant, key } = req.params
+router.put(
+  '/:tenant/hours',
+  requireAdminAuth,
+  requireAdminTenantAccess,
+  async (req, res) => {
+    const { tenant } = req.params
+    const value =
+      Object.prototype.hasOwnProperty.call(req.body || {}, 'value')
+        ? req.body.value
+        : req.body
 
-  if (!Object.prototype.hasOwnProperty.call(req.body || {}, 'value')) {
-    return res.status(400).json({ error: 'Request body must contain value' })
+    try {
+      const row = await upsertTenantContent(pool, tenant, 'hours', value)
+      invalidateTenantPublicCache(tenant, ['content', 'hours'])
+      return res.json(row)
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to save hours')
+    }
   }
+)
 
-  try {
-    const sanitizedValue = key === 'news' ? sanitizeNewsValue(req.body.value) : req.body.value
-    const row = await upsertTenantContent(pool, tenant, key, sanitizedValue)
-    invalidateTenantPublicCache(
-      tenant,
-      key === 'hours' ? ['content', 'hours'] : ['content']
-    )
-    return res.json(row)
-  } catch (err) {
-    return handleRouteError(res, err, 'Failed to save content')
+router.delete(
+  '/:tenant/items/:itemId',
+  requireAdminAuth,
+  requireAdminTenantAccess,
+  async (req, res) => {
+    const { tenant, itemId } = req.params
+
+    try {
+      const result = await deleteItemByTenant(pool, tenant, itemId)
+      invalidateTenantPublicCache(tenant, ['items', 'categories'])
+      return res.json(result)
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to delete item')
+    }
   }
-})
+)
 
-router.put('/:tenant/hours', requireAdminAuth, async (req, res) => {
-  const { tenant } = req.params
-  const value =
-    Object.prototype.hasOwnProperty.call(req.body || {}, 'value')
-      ? req.body.value
-      : req.body
+router.delete(
+  '/:tenant/content/:key',
+  requireAdminAuth,
+  requireAdminTenantAccess,
+  async (req, res) => {
+    const { tenant, key } = req.params
 
-  try {
-    const row = await upsertTenantContent(pool, tenant, 'hours', value)
-    invalidateTenantPublicCache(tenant, ['content', 'hours'])
-    return res.json(row)
-  } catch (err) {
-    return handleRouteError(res, err, 'Failed to save hours')
+    try {
+      const result = await deleteTenantContent(pool, tenant, key)
+      invalidateTenantPublicCache(
+        tenant,
+        key === 'hours' ? ['content', 'hours'] : ['content']
+      )
+      return res.json(result)
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to delete content')
+    }
   }
-})
+)
 
-router.delete('/:tenant/items/:itemId', requireAdminAuth, async (req, res) => {
-  const { tenant, itemId } = req.params
+router.delete(
+  '/:tenant/hours',
+  requireAdminAuth,
+  requireAdminTenantAccess,
+  async (req, res) => {
+    const { tenant } = req.params
 
-  try {
-    const result = await deleteItemByTenant(pool, tenant, itemId)
-    invalidateTenantPublicCache(tenant, ['items', 'categories'])
-    return res.json(result)
-  } catch (err) {
-    return handleRouteError(res, err, 'Failed to delete item')
+    try {
+      const result = await deleteTenantContent(pool, tenant, 'hours')
+      invalidateTenantPublicCache(tenant, ['content', 'hours'])
+      return res.json(result)
+    } catch (err) {
+      return handleRouteError(res, err, 'Failed to delete hours')
+    }
   }
-})
-
-router.delete('/:tenant/content/:key', requireAdminAuth, async (req, res) => {
-  const { tenant, key } = req.params
-
-  try {
-    const result = await deleteTenantContent(pool, tenant, key)
-    invalidateTenantPublicCache(
-      tenant,
-      key === 'hours' ? ['content', 'hours'] : ['content']
-    )
-    return res.json(result)
-  } catch (err) {
-    return handleRouteError(res, err, 'Failed to delete content')
-  }
-})
-
-router.delete('/:tenant/hours', requireAdminAuth, async (req, res) => {
-  const { tenant } = req.params
-
-  try {
-    const result = await deleteTenantContent(pool, tenant, 'hours')
-    invalidateTenantPublicCache(tenant, ['content', 'hours'])
-    return res.json(result)
-  } catch (err) {
-    return handleRouteError(res, err, 'Failed to delete hours')
-  }
-})
+)
 
 export default router

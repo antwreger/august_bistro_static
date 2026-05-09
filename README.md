@@ -150,7 +150,10 @@ Configured in `src/main.jsx` (BrowserRouter):
 - The admin login page has `Glömt lösenord?`, which opens an email reset request modal. The request response is always the same generic success text and does not reveal whether the email exists.
 - Two admin accounts exist:
   - The master admin is `ADMIN_USER` / `ADMIN_PASS` / `ADMIN_EMAIL` in backend env only. It is emergency/support access and is not editable or resettable from the CMS.
-  - The tenant admin is the single DB-backed row in `public.admin_auth`. It is the client-facing login and the only account used by forgot-password.
+  - Tenant admins are DB-backed rows in `public.admin_auth`, associated to `public.tenants` by `tenant_id`. There is one tenant admin per tenant for now.
+- The master admin sees the master-only `Tenant admins` section. Tenant admins do not see or access this section.
+- `Tenant admins` lets the master admin view tenant identifiers/slugs, create a missing tenant admin row, edit tenant admin username/email, and send a tenant admin reset link. It never displays password hashes, plaintext passwords, or reset tokens.
+- Tenant admins use `Profil` to edit only their own username, email, and password.
 - In `Profil` admin, `Admin e-postadress` stores the tenant admin email address used for password reset links. If it is empty, reset requests cannot send email.
 - In `Profil` admin, `Uppdatera lösenord` also saves pending username/admin email edits before completing the profile update.
 - In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
@@ -210,41 +213,58 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `POST /api/admin/logout`
   - Clears the admin session cookie
 - `GET /api/admin/session`
-  - Verifies the current admin session cookie and returns the CSRF token
+  - Verifies the current admin session cookie and returns the CSRF token plus `accountType` / `isMasterAdmin`
+- `GET /api/admin/tenants`
+  - Requires env master admin session
+  - Returns tenant identifiers/slugs/names and tenant admin username/email summaries
+- `GET /api/admin/tenants/:tenantId/admin`
+  - Requires env master admin session
+  - Returns one tenant and its tenant admin summary, without password hash or reset token data
+- `PUT /api/admin/tenants/:tenantId/admin`
+  - Requires env master admin session and CSRF token
+  - Creates or updates the tenant admin username/email:
+    - `{ "username": "...", "adminEmail": "..." }`
+  - When creating a missing tenant admin with an email, stores a hidden one-way-hashed temporary password and sends a reset link; no plaintext password is returned
+- `POST /api/admin/tenants/:tenantId/admin/reset-password`
+  - Requires env master admin session and CSRF token
+  - Sends a tenant admin reset link to the saved tenant admin email
 - `GET /api/admin/profile`
-  - Requires admin session cookie
-  - Returns the editable tenant admin username and reset email
+  - Requires tenant admin session cookie
+  - Returns the signed-in tenant admin username and reset email
 - `PUT /api/admin/profile`
-  - Requires admin session cookie and CSRF token
-  - Updates the tenant admin username and reset email:
+  - Requires tenant admin session cookie and CSRF token
+  - Updates the signed-in tenant admin username and reset email:
     - `{ "username": "...", "adminEmail": "..." }`
 - `PUT /api/admin/profile/password`
-  - Requires admin session cookie and CSRF token
-  - Updates the editable admin password after validating the current password:
+  - Requires tenant admin session cookie and CSRF token
+  - Updates the signed-in tenant admin password after validating the current password:
     - `{ "currentPassword": "...", "newPassword": "..." }`
-- `POST /api/admin/profile/password`
-  - Requires admin session cookie and CSRF token
-  - Generates a new password, stores its salted one-way hash, and returns the generated password once
 - `PUT /api/public/:tenant/items/replace`
   - Requires admin session cookie and CSRF token
+  - Tenant admins can write only their own tenant slug; master admin can write any tenant
   - Replaces items for categories present in request payload:
     - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
 - `PUT /api/public/:tenant/content/:key`
   - Requires admin session cookie and CSRF token
+  - Tenant admins can write only their own tenant slug; master admin can write any tenant
   - Upserts tenant content blob:
     - `{ "value": <any-json> }`
 - `PUT /api/public/:tenant/hours`
   - Requires admin session cookie and CSRF token
+  - Tenant admins can write only their own tenant slug; master admin can write any tenant
   - Alias write endpoint for hours content (`key = "hours"`)
 - `DELETE /api/public/:tenant/items/:itemId`
   - Requires admin session cookie and CSRF token
+  - Tenant admins can delete only within their own tenant slug; master admin can delete within any tenant
   - Deletes one tenant-scoped item
   - If that item was the last row in its category, the category row is deleted too
 - `DELETE /api/public/:tenant/content/:key`
   - Requires admin session cookie and CSRF token
+  - Tenant admins can delete only within their own tenant slug; master admin can delete within any tenant
   - Deletes one tenant content blob by key
 - `DELETE /api/public/:tenant/hours`
   - Requires admin session cookie and CSRF token
+  - Tenant admins can delete only within their own tenant slug; master admin can delete within any tenant
   - Alias delete endpoint for hours content (`key = "hours"`)
 
 ## Database migrations
@@ -257,7 +277,8 @@ Apply migrations in this order:
 4. `platform-api/migrations/006_drop_legacy_bottles.sql` (existing databases upgrading from the old legacy bottles schema only)
 5. `platform-api/migrations/007_admin_auth.sql`
 6. `platform-api/migrations/008_admin_password_reset.sql`
-7. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
+7. `platform-api/migrations/009_tenant_admins.sql`
+8. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
 
 Notes:
 
@@ -265,6 +286,7 @@ Notes:
 - `006` removes the legacy `public.bottles` table after you have moved fully to the tenant/category/item model.
 - `007` adds `public.admin_auth` for the editable tenant admin profile. `ADMIN_USER` / `ADMIN_PASS` never seed or overwrite this row; an empty row is seeded only from `TENANT_ADMIN_DEFAULT_*`.
 - `008` adds `admin_email` and one-time admin password reset token fields to `public.admin_auth`.
+- `009` adds `tenant_id` to `public.admin_auth`, removes the old singleton check, enforces one tenant admin per tenant, and assigns the legacy `primary` row to the only tenant when exactly one tenant exists.
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
   - sample items in each category
@@ -303,6 +325,7 @@ Notes:
   - Password reset confirm: `POST /api/admin/password-reset/confirm`
   - Session check: `GET /api/admin/session`
   - Logout: `POST /api/admin/logout`
+  - Tenant admin management, master-only: `GET /api/admin/tenants`, `GET|PUT /api/admin/tenants/:tenantId/admin`, `POST /api/admin/tenants/:tenantId/admin/reset-password`
   - Profile: `GET /api/admin/profile`
   - Username change: `PUT /api/admin/profile`
   - Password change: `PUT /api/admin/profile/password`

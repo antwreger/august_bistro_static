@@ -64,7 +64,7 @@ TENANT_ADMIN_DEFAULT_PASS=august2024
 TENANT_ADMIN_DEFAULT_EMAIL=anders.jakobsen.hofsten@gmail.com
 ```
 
-The master admin is env-only emergency/support access. The tenant admin is the editable client-facing `public.admin_auth` account.
+The master admin is env-only emergency/support access. Tenant admins are editable client-facing `public.admin_auth` rows associated to `public.tenants` by `tenant_id`; keep one tenant admin per tenant for now.
 
 For admin password reset email, configure:
 
@@ -102,6 +102,7 @@ Admin writes require:
 - Frontend admin/auth requests sent with `credentials: 'include'`
 - `public.admin_auth` from `platform-api/migrations/007_admin_auth.sql` for editable dashboard credentials
 - `platform-api/migrations/008_admin_password_reset.sql` for admin reset email and one-time reset token fields
+- `platform-api/migrations/009_tenant_admins.sql` for tenant-scoped admin ownership
 - Backend env values:
   - `ADMIN_USER`, `ADMIN_PASS`, and `ADMIN_EMAIL` for env-only master admin emergency/support access
   - `TENANT_ADMIN_DEFAULT_USER`, `TENANT_ADMIN_DEFAULT_PASS`, and `TENANT_ADMIN_DEFAULT_EMAIL` to seed an empty DB-backed tenant admin row
@@ -113,9 +114,11 @@ Admin writes require:
   - `ADMIN_RESET_LINK_BASE_URL`
   - `ADMIN_RESET_TOKEN_TTL_MS`
 
-`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links. Later tenant username changes, password changes, and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
+`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links; after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs. Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values. The API does not return plaintext tenant admin passwords or reset tokens.
 
 Forgot-password applies only to `public.admin_auth.admin_email`. It must not match or reset `ADMIN_EMAIL`; master admin recovery is a manual server/env operation.
+
+The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants.
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 
@@ -146,12 +149,13 @@ DOTENV_CONFIG_PATH=.env.production npm run start
 
 In production, run the process with a supervisor such as `pm2` or `systemd`, and put Nginx/Caddy in front of it for HTTPS.
 
-For the admin password reset release, deploy in this order:
+For the admin password reset and tenant admin management release, deploy in this order:
 
 1. Deploy the API code.
 2. Run `platform-api/migrations/008_admin_password_reset.sql`.
-3. Restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`.
-4. Deploy the frontend build.
+3. Run `platform-api/migrations/009_tenant_admins.sql`.
+4. Restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`.
+5. Deploy the frontend build.
 
 Expected public API health URL:
 
@@ -189,13 +193,20 @@ After deploy:
 - `https://api.augustbistro.se/health` returns healthy JSON.
 - Env-only master admin login succeeds.
 - DB-backed tenant admin login succeeds.
-- Admin profile edits affect only the tenant admin profile.
+- Master admin sees `/ab-admin-portal/tenant-admins`.
+- Tenant admin does not see `/ab-admin-portal/tenant-admins`.
+- Tenant admin receives `403` from `/api/admin/tenants`.
+- Master admin can edit tenant admin username/email.
+- Master admin can send a tenant admin reset link.
+- Admin profile edits affect only the signed-in tenant admin profile.
 - Tenant admin profile has an `Admin e-postadress` value for password reset links.
 - Unknown password reset email returns the generic success message and sends no email.
 - Master admin `ADMIN_EMAIL` returns the generic password reset success message but does not create or send a reset link unless it is also saved as the tenant `admin_email`.
 - Tenant admin password reset email returns the generic success message and sends a one-time reset link.
 - A used, expired, or invalid reset link fails and links back to admin login.
 - A valid reset link updates the admin password, invalidates old admin sessions, and the new password can log in.
+- Tenant admin cannot save content for another tenant slug.
+- No admin auth tokens are stored in `sessionStorage` or `localStorage`.
 - Editing a harmless content item in the CMS persists after page refresh.
 - Public pages read the updated content.
 - Booking form sends an email.

@@ -5,10 +5,14 @@ import {
   confirmAdminPasswordReset,
   createAdminPasswordReset,
   createAdminSession,
+  createTenantAdminPasswordReset,
   getAdminProfile,
   getAdminSessionToken,
+  getTenantAdmin,
+  listTenantAdmins,
   requireAdminAuth,
-  resetAdminPassword,
+  requireMasterAdminAuth,
+  saveTenantAdmin,
   setAdminSessionCookie,
   updateAdminPassword,
   updateAdminUsername,
@@ -191,7 +195,28 @@ function setAdminSession(req, res, profile) {
 }
 
 function getPublicAdminUsername(admin) {
-  return admin?.source === 'env-master' ? 'master-admin' : trimString(admin?.username)
+  return admin?.source === 'env-master'
+    ? 'master-admin'
+    : trimString(admin?.username)
+}
+
+function buildAdminSessionPayload(admin, session) {
+  return {
+    ok: true,
+    username: getPublicAdminUsername(admin),
+    accountType: admin?.accountType || 'tenant',
+    isMasterAdmin: admin?.isMasterAdmin === true,
+    tenant:
+      admin?.accountType === 'tenant' && admin?.tenantId
+        ? {
+            id: admin.tenantId,
+            slug: admin.tenantSlug || '',
+            name: admin.tenantName || '',
+          }
+        : null,
+    csrfToken: session.csrfToken,
+    expiresAt: session.expiresAt,
+  }
 }
 
 function handleAdminRouteError(res, err, defaultMessage) {
@@ -207,12 +232,42 @@ function handleAdminRouteError(res, err, defaultMessage) {
     return res.status(503).json({ error: err.message })
   }
 
+  if (err?.code === 'TENANT_ADMIN_AUTH_REQUIRED') {
+    return res.status(403).json({ error: err.message })
+  }
+
+  if (err?.code === 'TENANT_NOT_FOUND') {
+    return res.status(404).json({ error: err.message })
+  }
+
+  if (err?.code === 'TENANT_ADMIN_NOT_FOUND') {
+    return res.status(404).json({ error: err.message })
+  }
+
+  if (err?.code === 'TENANT_ADMIN_EMAIL_REQUIRED') {
+    return res.status(400).json({ error: err.message })
+  }
+
   if (err?.code === 'INVALID_ADMIN_PROFILE') {
     return res.status(400).json({ error: err.message })
   }
 
   if (err?.code === 'INVALID_ADMIN_PASSWORD_RESET_TOKEN') {
     return res.status(400).json({ error: err.message })
+  }
+
+  if (err?.code === 'ADMIN_RESET_EMAIL_NOT_CONFIGURED') {
+    return res.status(503).json({ error: err.message })
+  }
+
+  if (err?.code === 'ADMIN_RESET_EMAIL_SEND_FAILED') {
+    return res.status(502).json({ error: err.message })
+  }
+
+  if (err?.code === '42703') {
+    return res.status(503).json({
+      error: 'Tenant admin database migration is not configured',
+    })
   }
 
   console.error(defaultMessage, err)
@@ -288,12 +343,7 @@ router.post('/login', async (req, res) => {
     clearAdminLoginFailures(req, username)
     const session = setAdminSession(req, res, profile)
 
-    return res.json({
-      ok: true,
-      username: getPublicAdminUsername(profile),
-      csrfToken: session.csrfToken,
-      expiresAt: session.expiresAt,
-    })
+    return res.json(buildAdminSessionPayload(profile, session))
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to log in')
   }
@@ -313,25 +363,119 @@ router.get('/session', async (req, res) => {
       return res.status(401).json({ error: 'Admin authentication required' })
     }
 
-    return res.json({
-      ok: true,
-      username: getPublicAdminUsername(session),
-      csrfToken: session.csrfToken,
-      expiresAt: session.exp,
-    })
+    return res.json(
+      buildAdminSessionPayload(session, {
+        csrfToken: session.csrfToken,
+        expiresAt: session.exp,
+      })
+    )
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to verify admin session')
   }
 })
 
-router.get('/profile', requireAdminAuth, async (_req, res) => {
+router.get('/tenants', requireMasterAdminAuth, async (_req, res) => {
   try {
-    const profile = await getAdminProfile()
+    const tenants = await listTenantAdmins()
+
+    return res.json({
+      ok: true,
+      tenants,
+    })
+  } catch (err) {
+    return handleAdminRouteError(res, err, 'Failed to load tenant admins')
+  }
+})
+
+router.get(
+  '/tenants/:tenantId/admin',
+  requireMasterAdminAuth,
+  async (req, res) => {
+    try {
+      const tenant = await getTenantAdmin(req.params.tenantId)
+
+      return res.json({
+        ok: true,
+        tenant,
+      })
+    } catch (err) {
+      return handleAdminRouteError(res, err, 'Failed to load tenant admin')
+    }
+  }
+)
+
+router.put(
+  '/tenants/:tenantId/admin',
+  requireMasterAdminAuth,
+  async (req, res) => {
+    try {
+      const result = await saveTenantAdmin(
+        req.params.tenantId,
+        req.body?.username,
+        req.body?.adminEmail
+      )
+      let resetEmailSent = false
+
+      if (result.reset) {
+        await sendAdminPasswordResetEmail({
+          adminEmail: result.reset.adminEmail,
+          token: result.reset.token,
+          ttlMs: result.reset.ttlMs,
+        })
+        resetEmailSent = true
+      }
+
+      return res.json({
+        ok: true,
+        created: result.created,
+        resetEmailSent,
+        tenant: result.tenant,
+      })
+    } catch (err) {
+      return handleAdminRouteError(res, err, 'Failed to save tenant admin')
+    }
+  }
+)
+
+router.post(
+  '/tenants/:tenantId/admin/reset-password',
+  requireMasterAdminAuth,
+  async (req, res) => {
+    try {
+      const reset = await createTenantAdminPasswordReset(req.params.tenantId)
+
+      await sendAdminPasswordResetEmail({
+        adminEmail: reset.adminEmail,
+        token: reset.token,
+        ttlMs: reset.ttlMs,
+      })
+
+      return res.json({ ok: true })
+    } catch (err) {
+      return handleAdminRouteError(
+        res,
+        err,
+        'Failed to send tenant admin password reset'
+      )
+    }
+  }
+)
+
+router.get('/profile', requireAdminAuth, async (req, res) => {
+  try {
+    const profile = await getAdminProfile(req.admin)
 
     return res.json({
       ok: true,
       username: profile.username,
       adminEmail: profile.adminEmail || '',
+      tenant: profile.tenantId
+        ? {
+            id: profile.tenantId,
+            slug: profile.tenantSlug || '',
+            name: profile.tenantName || '',
+          }
+        : null,
     })
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to load admin profile')
@@ -341,17 +485,15 @@ router.get('/profile', requireAdminAuth, async (_req, res) => {
 router.put('/profile', requireAdminAuth, async (req, res) => {
   try {
     const profile = await updateAdminUsername(
+      req.admin,
       req.body?.username,
       req.body?.adminEmail
     )
     const session = setAdminSession(req, res, profile)
 
     return res.json({
-      ok: true,
-      username: profile.username,
+      ...buildAdminSessionPayload(profile, session),
       adminEmail: profile.adminEmail || '',
-      csrfToken: session.csrfToken,
-      expiresAt: session.expiresAt,
     })
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to update admin profile')
@@ -362,15 +504,16 @@ router.put('/profile/password', requireAdminAuth, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {}
 
   try {
-    const profile = await updateAdminPassword(currentPassword, newPassword)
+    const profile = await updateAdminPassword(
+      req.admin,
+      currentPassword,
+      newPassword
+    )
     const session = setAdminSession(req, res, profile)
 
     return res.json({
-      ok: true,
-      username: profile.username,
+      ...buildAdminSessionPayload(profile, session),
       adminEmail: profile.adminEmail || '',
-      csrfToken: session.csrfToken,
-      expiresAt: session.expiresAt,
     })
   } catch (err) {
     return handleAdminRouteError(res, err, 'Failed to update admin password')
@@ -378,21 +521,9 @@ router.put('/profile/password', requireAdminAuth, async (req, res) => {
 })
 
 router.post('/profile/password', requireAdminAuth, async (_req, res) => {
-  try {
-    const result = await resetAdminPassword()
-    const session = setAdminSession(req, res, result.profile)
-
-    return res.json({
-      ok: true,
-      username: result.profile.username,
-      adminEmail: result.profile.adminEmail || '',
-      generatedPassword: result.generatedPassword,
-      csrfToken: session.csrfToken,
-      expiresAt: session.expiresAt,
-    })
-  } catch (err) {
-    return handleAdminRouteError(res, err, 'Failed to reset admin password')
-  }
+  return res.status(405).json({
+    error: 'Use the password reset email flow or update password form',
+  })
 })
 
 export default router
