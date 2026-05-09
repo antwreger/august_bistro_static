@@ -1,11 +1,13 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Routes,
   Route,
   Navigate,
   useNavigate,
   NavLink,
+  Link,
   Outlet,
+  useSearchParams,
 } from 'react-router-dom'
 import {
   Newspaper,
@@ -26,15 +28,43 @@ import TastingManager from '../components/admin/TastingManager'
 import HoursManager from '../components/admin/HoursManager'
 import ProfileManager from '../components/admin/ProfileManager'
 import {
-  clearAdminAuthToken,
-  getAdminAuthToken,
+  confirmAdminPasswordReset,
+  getAdminSession,
   loginAdmin,
+  logoutAdmin,
+  requestAdminPasswordReset,
 } from '../utils/dataProvider'
 
 import '../admin.css'
 
 function Protected({ children }) {
-  return getAdminAuthToken() ? (
+  const [status, setStatus] = useState('checking')
+
+  useEffect(() => {
+    let active = true
+
+    getAdminSession()
+      .then(() => {
+        if (active) {
+          setStatus('authenticated')
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setStatus('unauthenticated')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  if (status === 'checking') {
+    return null
+  }
+
+  return status === 'authenticated' ? (
     children
   ) : (
     <Navigate to="/ab-admin-portal/login" replace />
@@ -45,6 +75,10 @@ function Login() {
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
   const [error, setError] = useState('')
+  const [resetModalOpen, setResetModalOpen] = useState(false)
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
+  const [resetSubmitting, setResetSubmitting] = useState(false)
   const navigate = useNavigate()
 
   async function submit(e) {
@@ -59,6 +93,34 @@ function Login() {
     }
   }
 
+  async function submitPasswordResetRequest(e) {
+    e.preventDefault()
+    setResetSubmitting(true)
+    setResetMessage('')
+
+    try {
+      const payload = await requestAdminPasswordReset(resetEmail)
+      setResetMessage(
+        payload?.message ||
+          'Om en administratör med den e-postadressen finns har en återställningslänk skickats.'
+      )
+    } catch (err) {
+      console.error('Admin password reset request failed', err)
+      setResetMessage(
+        'Om en administratör med den e-postadressen finns har en återställningslänk skickats.'
+      )
+    } finally {
+      setResetSubmitting(false)
+    }
+  }
+
+  function closePasswordResetModal() {
+    setResetModalOpen(false)
+    setResetEmail('')
+    setResetMessage('')
+    setResetSubmitting(false)
+  }
+
   return (
     <div className="admin-login-wrapper">
       <div className="login-box">
@@ -69,6 +131,7 @@ function Login() {
           <div className="form-group">
             <label className="text-muted">Användarnamn</label>
             <input
+              name="username"
               autoComplete="username"
               value={user}
               onChange={(e) => setUser(e.target.value)}
@@ -79,6 +142,7 @@ function Login() {
             <label className="text-muted">Lösenord</label>
             <input
               type="password"
+              name="current-password"
               autoComplete="current-password"
               value={pass}
               onChange={(e) => setPass(e.target.value)}
@@ -95,7 +159,185 @@ function Login() {
               Logga in
             </button>
           </div>
+          <button
+            type="button"
+            className="admin-link-button"
+            onClick={() => setResetModalOpen(true)}
+          >
+            Glömt lösenord?
+          </button>
         </form>
+      </div>
+
+      {resetModalOpen && (
+        <div className="modal-overlay" onClick={closePasswordResetModal}>
+          <div
+            className="login-box admin-reset-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Återställ lösenord</h2>
+            <form onSubmit={submitPasswordResetRequest} className="login-form">
+              <div className="form-group">
+                <label className="text-muted">Admin e-postadress</label>
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  className="form-control"
+                  disabled={resetSubmitting || Boolean(resetMessage)}
+                />
+              </div>
+
+              {resetMessage && (
+                <div className="success-message">{resetMessage}</div>
+              )}
+
+              <div className="admin-modal-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={closePasswordResetModal}
+                >
+                  Stäng
+                </button>
+                {!resetMessage && (
+                  <button
+                    type="submit"
+                    className="btn-gold"
+                    disabled={resetSubmitting}
+                  >
+                    {resetSubmitting ? 'Skickar...' : 'Skicka länk'}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ResetPassword() {
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') || ''
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [status, setStatus] = useState(token ? 'form' : 'invalid')
+  const [message, setMessage] = useState(
+    token ? '' : 'Återställningslänken är ogiltig eller har gått ut.'
+  )
+  const [submitting, setSubmitting] = useState(false)
+
+  async function submit(e) {
+    e.preventDefault()
+    setMessage('')
+
+    if (password !== confirmPassword) {
+      setMessage('Lösenorden matchar inte.')
+      return
+    }
+
+    if (password.length < 8) {
+      setMessage('Det nya lösenordet måste vara minst 8 tecken långt.')
+      return
+    }
+
+    setSubmitting(true)
+
+    try {
+      await confirmAdminPasswordReset(token, password)
+      setStatus('success')
+      setMessage('Lösenordet har uppdaterats.')
+      setPassword('')
+      setConfirmPassword('')
+    } catch (err) {
+      console.error('Admin password reset confirm failed', err)
+      setStatus('invalid')
+      setMessage(
+        typeof err?.message === 'string' && err.message.trim()
+          ? err.message
+          : 'Återställningslänken är ogiltig eller har gått ut.'
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="admin-login-wrapper">
+      <div className="login-box">
+        <h2 className="flex-center gap-8">
+          <Lock size={24} /> Återställ lösenord
+        </h2>
+
+        {status === 'success' && (
+          <>
+            <p className="success-message">{message}</p>
+            <Link
+              className="btn-gold admin-login-link"
+              to="/ab-admin-portal/login"
+            >
+              Till inloggning
+            </Link>
+          </>
+        )}
+
+        {status === 'invalid' && (
+          <>
+            <p className="text-alert text-align-center">{message}</p>
+            <Link
+              className="btn-gold admin-login-link"
+              to="/ab-admin-portal/login"
+            >
+              Till inloggning
+            </Link>
+          </>
+        )}
+
+        {status === 'form' && (
+          <form onSubmit={submit} className="login-form">
+            <div className="form-group">
+              <label className="text-muted">Nytt lösenord</label>
+              <input
+                type="password"
+                name="new-password"
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="form-control"
+                disabled={submitting}
+              />
+            </div>
+            <div className="form-group mt-20">
+              <label className="text-muted">Bekräfta lösenord</label>
+              <input
+                type="password"
+                name="confirm-password"
+                autoComplete="new-password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="form-control"
+                disabled={submitting}
+              />
+            </div>
+
+            {message && (
+              <div className="text-danger mt-20 text-center">{message}</div>
+            )}
+
+            <div className="mt-20">
+              <button type="submit" className="btn-gold" disabled={submitting}>
+                {submitting ? 'Sparar...' : 'Spara'}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   )
@@ -104,8 +346,8 @@ function Login() {
 function DashboardLayout() {
   const navigate = useNavigate()
 
-  function logout() {
-    clearAdminAuthToken()
+  async function logout() {
+    await logoutAdmin()
     navigate('/ab-admin-portal/login', { replace: true })
   }
 
@@ -172,6 +414,7 @@ export default function AdminRoutes() {
   return (
     <Routes>
       <Route path="login" element={<Login />} />
+      <Route path="reset-password" element={<ResetPassword />} />
       <Route
         path="/"
         element={

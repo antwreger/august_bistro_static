@@ -1,6 +1,7 @@
 const API_URL = import.meta.env.VITE_API_URL
 const TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
-const ADMIN_TOKEN_STORAGE_KEY = 'adminToken'
+const ADMIN_CSRF_HEADER = 'X-Admin-CSRF'
+let adminCsrfToken = ''
 import { sanitizeNewsItems } from './sanitizeHtml'
 
 function getApiBaseUrl() {
@@ -54,27 +55,33 @@ function buildAdminApiUrl(path) {
   return adminUrl
 }
 
-export function getAdminAuthToken() {
-  return sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || ''
+function setAdminSession(payload) {
+  adminCsrfToken = typeof payload?.csrfToken === 'string' ? payload.csrfToken : ''
 }
 
-export function clearAdminAuthToken() {
-  sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY)
+function clearAdminSession() {
+  adminCsrfToken = ''
 }
 
-function setAdminAuthToken(token) {
-  sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token)
+function isAdminRequestUrl(url) {
+  try {
+    return new URL(url).pathname.includes('/api/admin/')
+  } catch {
+    return false
+  }
+}
+
+function shouldIncludeCredentials(url, options = {}) {
+  return Boolean(
+    options.adminAuth || options.adminSession || isAdminRequestUrl(url)
+  )
 }
 
 function buildRequestHeaders(headers = {}, options = {}) {
   const requestHeaders = { ...headers }
 
-  if (options.adminAuth) {
-    const token = getAdminAuthToken()
-
-    if (token) {
-      requestHeaders.Authorization = `Bearer ${token}`
-    }
+  if (options.adminAuth && adminCsrfToken) {
+    requestHeaders[ADMIN_CSRF_HEADER] = adminCsrfToken
   }
 
   return requestHeaders
@@ -82,18 +89,21 @@ function buildRequestHeaders(headers = {}, options = {}) {
 
 function handleUnauthorizedResponse(res) {
   if (res.status === 401) {
-    clearAdminAuthToken()
+    clearAdminSession()
   }
 }
 
 // --- fetch helper ---
 async function getJson(url, options = {}) {
-  if (options.adminAuth) {
+  const includeCredentials = shouldIncludeCredentials(url, options)
+
+  if (includeCredentials) {
     assertSecureRequestOrigin(url)
   }
 
   const res = await fetch(url, {
     headers: buildRequestHeaders({}, options),
+    credentials: includeCredentials ? 'include' : 'same-origin',
   })
 
   if (!res.ok) {
@@ -121,7 +131,9 @@ async function fetchJson(url) {
 }
 
 async function putJson(url, payload, options = {}) {
-  if (options.adminAuth) {
+  const includeCredentials = shouldIncludeCredentials(url, options)
+
+  if (includeCredentials) {
     assertSecureRequestOrigin(url)
   }
 
@@ -134,6 +146,7 @@ async function putJson(url, payload, options = {}) {
       options
     ),
     body: JSON.stringify(payload),
+    credentials: includeCredentials ? 'include' : 'same-origin',
   })
   if (!res.ok) {
     handleUnauthorizedResponse(res)
@@ -145,7 +158,9 @@ async function putJson(url, payload, options = {}) {
 }
 
 async function postJson(url, payload, options = {}) {
-  if (options.adminAuth) {
+  const includeCredentials = shouldIncludeCredentials(url, options)
+
+  if (includeCredentials) {
     assertSecureRequestOrigin(url)
   }
 
@@ -158,6 +173,7 @@ async function postJson(url, payload, options = {}) {
       options
     ),
     body: JSON.stringify(payload),
+    credentials: includeCredentials ? 'include' : 'same-origin',
   })
   if (!res.ok) {
     handleUnauthorizedResponse(res)
@@ -180,7 +196,9 @@ async function postJson(url, payload, options = {}) {
 }
 
 async function postBinary(url, blob, options = {}) {
-  if (options.adminAuth) {
+  const includeCredentials = shouldIncludeCredentials(url, options)
+
+  if (includeCredentials) {
     assertSecureRequestOrigin(url)
   }
 
@@ -197,6 +215,7 @@ async function postBinary(url, blob, options = {}) {
       options
     ),
     body: blob,
+    credentials: includeCredentials ? 'include' : 'same-origin',
   })
 
   if (!res.ok) {
@@ -221,13 +240,16 @@ async function postBinary(url, blob, options = {}) {
 }
 
 async function deleteJson(url, options = {}) {
-  if (options.adminAuth) {
+  const includeCredentials = shouldIncludeCredentials(url, options)
+
+  if (includeCredentials) {
     assertSecureRequestOrigin(url)
   }
 
   const res = await fetch(url, {
     method: 'DELETE',
     headers: buildRequestHeaders({}, options),
+    credentials: includeCredentials ? 'include' : 'same-origin',
   })
   if (!res.ok) {
     handleUnauthorizedResponse(res)
@@ -378,32 +400,75 @@ export async function uploadCmsImage(blob, scope) {
 }
 
 export async function loginAdmin(username, password) {
-  const payload = await postJson(buildAdminApiUrl('login'), {
-    username,
-    password,
-  })
+  const payload = await postJson(
+    buildAdminApiUrl('login'),
+    {
+      username,
+      password,
+    },
+    { adminSession: true }
+  )
 
-  if (!payload?.token) {
-    throw new Error('Admin login response did not include a token')
+  if (!payload?.csrfToken) {
+    throw new Error('Admin login response did not include a CSRF token')
   }
 
-  setAdminAuthToken(payload.token)
+  setAdminSession(payload)
   return payload
+}
+
+export async function getAdminSession() {
+  const payload = await getJson(buildAdminApiUrl('session'), {
+    adminSession: true,
+  })
+
+  if (!payload?.csrfToken) {
+    throw new Error('Admin session response did not include a CSRF token')
+  }
+
+  setAdminSession(payload)
+  return payload
+}
+
+export async function logoutAdmin() {
+  try {
+    await postJson(buildAdminApiUrl('logout'), {}, { adminSession: true })
+  } catch {
+    // Local session state is cleared even if the API session was already gone.
+  } finally {
+    clearAdminSession()
+  }
+}
+
+export async function requestAdminPasswordReset(email) {
+  return postJson(
+    buildAdminApiUrl('password-reset/request'),
+    { email },
+    { adminSession: true }
+  )
+}
+
+export async function confirmAdminPasswordReset(token, password) {
+  return postJson(
+    buildAdminApiUrl('password-reset/confirm'),
+    { token, password },
+    { adminSession: true }
+  )
 }
 
 export async function getAdminProfile() {
   return getJson(buildAdminApiUrl('profile'), { adminAuth: true })
 }
 
-export async function updateAdminProfile(username) {
+export async function updateAdminProfile(username, adminEmail) {
   const payload = await putJson(
     buildAdminApiUrl('profile'),
-    { username },
+    { username, adminEmail },
     { adminAuth: true }
   )
 
-  if (payload?.token) {
-    setAdminAuthToken(payload.token)
+  if (payload?.csrfToken) {
+    setAdminSession(payload)
   }
 
   return payload
@@ -419,8 +484,8 @@ export async function updateAdminPassword(currentPassword, newPassword) {
     { adminAuth: true }
   )
 
-  if (payload?.token) {
-    setAdminAuthToken(payload.token)
+  if (payload?.csrfToken) {
+    setAdminSession(payload)
   }
 
   return payload
@@ -437,8 +502,8 @@ export async function resetAdminPassword() {
     throw new Error('Admin password reset response did not include a password')
   }
 
-  if (payload?.token) {
-    setAdminAuthToken(payload.token)
+  if (payload?.csrfToken) {
+    setAdminSession(payload)
   }
 
   return payload

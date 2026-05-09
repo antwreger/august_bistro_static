@@ -50,6 +50,31 @@ function getMailConfig() {
   }
 }
 
+function getAdminResetMailConfig() {
+  const apiKey = trimString(process.env.RESEND_API_KEY)
+  const fromEmail =
+    trimString(process.env.AUTH_FROM_EMAIL) ||
+    trimString(process.env.BOOKING_FROM_EMAIL)
+  const resetLinkBaseUrl = trimString(process.env.ADMIN_RESET_LINK_BASE_URL)
+  const requestTimeoutMs = parseDurationMs(
+    process.env.RESEND_REQUEST_TIMEOUT_MS,
+    10000
+  )
+
+  if (!apiKey || !fromEmail || !resetLinkBaseUrl) {
+    const err = new Error('Admin password reset email is not configured')
+    err.code = 'ADMIN_RESET_EMAIL_NOT_CONFIGURED'
+    throw err
+  }
+
+  return {
+    apiKey,
+    fromEmail,
+    resetLinkBaseUrl,
+    requestTimeoutMs,
+  }
+}
+
 function requireField(payload, key, label) {
   const value = trimString(payload?.[key])
 
@@ -173,6 +198,51 @@ function buildResendPayload({ booking, config }) {
   }
 }
 
+function formatDurationMinutes(durationMs) {
+  return Math.max(1, Math.ceil(Number(durationMs || 0) / 60000))
+}
+
+function buildAdminPasswordResetUrl(token, resetLinkBaseUrl) {
+  let resetUrl
+
+  try {
+    resetUrl = new URL(resetLinkBaseUrl)
+  } catch {
+    const err = new Error('Admin password reset URL is not configured')
+    err.code = 'ADMIN_RESET_EMAIL_NOT_CONFIGURED'
+    throw err
+  }
+
+  resetUrl.searchParams.set('token', token)
+  return resetUrl.toString()
+}
+
+function buildAdminPasswordResetEmailText({ resetUrl, ttlMs }) {
+  const expiresInMinutes = formatDurationMinutes(ttlMs)
+
+  return [
+    'En återställning av lösenordet för August Bistro admin har begärts.',
+    '',
+    `Öppna länken för att välja ett nytt lösenord: ${resetUrl}`,
+    '',
+    'Länken kan bara användas en gång.',
+    `Länken går ut om ${expiresInMinutes} minuter.`,
+    '',
+    'Om du inte begärde återställningen kan du ignorera det här mejlet.',
+  ].join('\n')
+}
+
+function buildAdminPasswordResetPayload({ adminEmail, token, ttlMs, config }) {
+  const resetUrl = buildAdminPasswordResetUrl(token, config.resetLinkBaseUrl)
+
+  return {
+    from: config.fromEmail,
+    to: [adminEmail],
+    subject: 'Återställ lösenord för August Bistro admin',
+    text: buildAdminPasswordResetEmailText({ resetUrl, ttlMs }),
+  }
+}
+
 function parseJsonBody(raw) {
   if (!raw) {
     return null
@@ -257,6 +327,42 @@ export async function sendBookingNotification({ booking }) {
   } catch (err) {
     if (!err?.code) {
       err.code = 'BOOKING_EMAIL_SEND_FAILED'
+    }
+
+    throw err
+  }
+}
+
+export async function sendAdminPasswordResetEmail({ adminEmail, token, ttlMs }) {
+  const config = getAdminResetMailConfig()
+  const requestBody = JSON.stringify(
+    buildAdminPasswordResetPayload({ adminEmail, token, ttlMs, config })
+  )
+
+  try {
+    const response = await postJson(RESEND_API_URL, requestBody, {
+      apiKey: config.apiKey,
+      timeoutMs: config.requestTimeoutMs,
+    })
+
+    const payload = parseJsonBody(response.body)
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      const err = new Error(
+        payload?.message ||
+          payload?.code ||
+          'Resend API request failed to send admin password reset'
+      )
+      err.code = 'ADMIN_RESET_EMAIL_SEND_FAILED'
+      err.responseCode = response.statusCode
+      err.response = payload
+      throw err
+    }
+
+    return payload
+  } catch (err) {
+    if (!err?.code) {
+      err.code = 'ADMIN_RESET_EMAIL_SEND_FAILED'
     }
 
     throw err

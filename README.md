@@ -59,7 +59,7 @@ PGDATABASE=production-db-name
 PGUSER=production-db-user
 PGPASSWORD=production-db-password
 
-CORS_ORIGINS=http://localhost:5174,http://localhost:5173
+CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se,http://localhost:5173,http://localhost:5174
 JSON_BODY_LIMIT=5mb
 CMS_IMAGE_UPLOAD_BODY_LIMIT=512kb
 
@@ -67,6 +67,10 @@ ADMIN_USER=admin
 ADMIN_PASS=changeme
 ADMIN_SESSION_SECRET=replace-with-local-session-secret
 ADMIN_SESSION_TTL_MS=43200000
+ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS=900000
+ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS=8
+ADMIN_RESET_LINK_BASE_URL=https://augustbistro.se/ab-admin-portal/reset-password
+ADMIN_RESET_TOKEN_TTL_MS=1800000
 
 DIRECTADMIN_API_URL=https://prime6.inleed.net:2222
 DIRECTADMIN_USERNAME=your-directadmin-username
@@ -77,6 +81,7 @@ DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
 
 RESEND_API_KEY=changeme
 RESEND_REQUEST_TIMEOUT_MS=10000
+AUTH_FROM_EMAIL=no-reply@augustbistro.se
 BOOKING_RATE_LIMIT_WINDOW_MS=60000
 BOOKING_RATE_LIMIT_MAX_REQUESTS=5
 BOOKING_FROM_NAME=August Bistro
@@ -87,8 +92,10 @@ BOOKING_ADMIN_EMAIL=admin@example.com
 With this setup, CMS edits made locally are production database edits.
 
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
+`AUTH_FROM_EMAIL` is used for admin password reset email and falls back to `BOOKING_FROM_EMAIL` when unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
-`ADMIN_SESSION_SECRET` is required for CMS login and CMS write requests. `ADMIN_USER` and `ADMIN_PASS` are the bootstrap/fallback credentials until `public.admin_auth` contains the editable admin profile.
+`ADMIN_SESSION_SECRET` is required for CMS login and CMS write requests. `ADMIN_USER` and `ADMIN_PASS` are the bootstrap/fallback credentials until `public.admin_auth` contains the editable admin profile. Admin sessions are stored in HttpOnly cookies and unsafe admin writes require the API-issued CSRF token. `ADMIN_RESET_LINK_BASE_URL` and `ADMIN_RESET_TOKEN_TTL_MS` configure one-time admin password reset links.
+`CORS_ORIGINS` must list exact frontend origins. Do not use `*`; the API echoes only origins that match the configured allowlist so admin cookies can be sent with `credentials: 'include'`.
 
 ### 2) Start frontend
 
@@ -115,6 +122,7 @@ Configured in `src/main.jsx` (BrowserRouter):
 
 - `/`
 - `/ab-admin-portal/*`
+  - `/ab-admin-portal/reset-password` accepts `?token=...` from password reset email.
 - `/aktuellt`
 - `/meny`
 - `/dryckesprovningar`
@@ -133,6 +141,9 @@ Configured in `src/main.jsx` (BrowserRouter):
 
 ## Admin behavior
 
+- The admin login page has `Glömt lösenord?`, which opens an email reset request modal. The request response is always the same generic success text and does not reveal whether the email exists.
+- In `Profil` admin, `Admin e-postadress` stores the email address used for password reset links. If it is empty, reset requests cannot send email.
+- In `Profil` admin, `Uppdatera lösenord` also saves pending username/admin email edits before completing the profile update.
 - In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
   - Click the section edit icon (`pencil`) to start editing.
   - `Spara` commits the new title, `Avbryt` discards it.
@@ -168,7 +179,7 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Request body:
     - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "tastingTitle": "..." }`
 - `POST /api/public/:tenant/images/:scope`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Uploads one optimized image body to DirectAdmin File Manager storage
   - Supported scopes: `news`, `tastings`
   - Supported request content types: `image/avif`, `image/gif`, `image/jpeg`, `image/png`, `image/webp`
@@ -176,43 +187,54 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `POST /api/admin/login`
   - Validates the DB-backed admin profile when it exists
   - Falls back to `ADMIN_USER` and `ADMIN_PASS` until the profile row is created
-  - Returns a signed admin bearer token for CMS write requests
+  - Sets an HttpOnly admin session cookie and returns a CSRF token for CMS write requests
+- `POST /api/admin/password-reset/request`
+  - Public route; does not require an admin session
+  - Request body: `{ "email": "..." }`
+  - Always returns the same generic success message
+  - If `public.admin_auth.admin_email` matches, stores only a one-time reset token hash and sends a reset email through Resend
+- `POST /api/admin/password-reset/confirm`
+  - Public route; does not require an admin session
+  - Request body: `{ "token": "...", "password": "..." }`
+  - Validates the one-time token, stores the new salted password hash, consumes the token, and increments `token_version` so old sessions are invalidated
+- `POST /api/admin/logout`
+  - Clears the admin session cookie
 - `GET /api/admin/session`
-  - Verifies the current admin bearer token
+  - Verifies the current admin session cookie and returns the CSRF token
 - `GET /api/admin/profile`
-  - Requires admin bearer token
-  - Returns the current editable admin username
+  - Requires admin session cookie
+  - Returns the current editable admin username and reset email
 - `PUT /api/admin/profile`
-  - Requires admin bearer token
-  - Updates the editable admin username:
-    - `{ "username": "..." }`
+  - Requires admin session cookie and CSRF token
+  - Updates the editable admin username and reset email:
+    - `{ "username": "...", "adminEmail": "..." }`
 - `PUT /api/admin/profile/password`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Updates the editable admin password after validating the current password:
     - `{ "currentPassword": "...", "newPassword": "..." }`
 - `POST /api/admin/profile/password`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Generates a new password, stores its salted one-way hash, and returns the generated password once
 - `PUT /api/public/:tenant/items/replace`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Replaces items for categories present in request payload:
     - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
 - `PUT /api/public/:tenant/content/:key`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Upserts tenant content blob:
     - `{ "value": <any-json> }`
 - `PUT /api/public/:tenant/hours`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Alias write endpoint for hours content (`key = "hours"`)
 - `DELETE /api/public/:tenant/items/:itemId`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Deletes one tenant-scoped item
   - If that item was the last row in its category, the category row is deleted too
 - `DELETE /api/public/:tenant/content/:key`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Deletes one tenant content blob by key
 - `DELETE /api/public/:tenant/hours`
-  - Requires admin bearer token
+  - Requires admin session cookie and CSRF token
   - Alias delete endpoint for hours content (`key = "hours"`)
 
 ## Database migrations
@@ -224,13 +246,15 @@ Apply migrations in this order:
 3. `platform-api/migrations/003_tenant_content.sql`
 4. `platform-api/migrations/006_drop_legacy_bottles.sql` (existing databases upgrading from the old legacy bottles schema only)
 5. `platform-api/migrations/007_admin_auth.sql`
-6. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
+6. `platform-api/migrations/008_admin_password_reset.sql`
+7. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
 
 Notes:
 
 - `003` adds generic tenant-scoped JSON content (`tenant_content`), including support for `hours` under key `"hours"`.
 - `006` removes the legacy `public.bottles` table after you have moved fully to the tenant/category/item model.
 - `007` adds `public.admin_auth` for the editable dashboard admin profile. The first successful env-based login seeds the row when the table exists and is empty.
+- `008` adds `admin_email` and one-time admin password reset token fields to `public.admin_auth`.
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
   - sample items in each category
@@ -263,7 +287,12 @@ Notes:
   - The API creates the tenant/scope directory through DirectAdmin `POST /api/filemanager-actions/mkdir`.
   - The API forwards the already optimized image body to DirectAdmin `POST /api/filemanager-actions/upload`.
 - Admin writes go directly to the API:
+  - Authenticated writes use an HttpOnly admin session cookie plus `X-Admin-CSRF`.
   - Login: `POST /api/admin/login`
+  - Password reset request: `POST /api/admin/password-reset/request`
+  - Password reset confirm: `POST /api/admin/password-reset/confirm`
+  - Session check: `GET /api/admin/session`
+  - Logout: `POST /api/admin/logout`
   - Profile: `GET /api/admin/profile`
   - Username change: `PUT /api/admin/profile`
   - Password change: `PUT /api/admin/profile/password`
@@ -301,4 +330,5 @@ Backend (`platform-api/package.json`):
 - CMS image upload body size is controlled by `CMS_IMAGE_UPLOAD_BODY_LIMIT` and defaults to `512kb`.
 - If a reverse proxy sits in front of the API, its request body limit must allow the configured CMS image upload limit.
 - DirectAdmin image uploads require `DIRECTADMIN_API_URL`, `DIRECTADMIN_USERNAME`, `DIRECTADMIN_LOGIN_KEY`, `DIRECTADMIN_UPLOAD_ROOT_DIR`, and `DIRECTADMIN_PUBLIC_BASE_URL` in the backend runtime environment.
+- Admin password reset deployment order: deploy API code, run `platform-api/migrations/008_admin_password_reset.sql`, restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`, then deploy the frontend build.
 - Public API caching is process-local memory. If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.

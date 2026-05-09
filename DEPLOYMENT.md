@@ -45,6 +45,24 @@ Backend API:
 
 The backend production env contains private values: database credentials, booking email credentials, admin bootstrap credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
 
+Production `CORS_ORIGINS` must contain exact frontend origins only, for example:
+
+```env
+CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se
+```
+
+Do not use wildcard CORS origins. Admin auth uses an HttpOnly cookie, so the browser must be allowed to send credentials and the API must echo only matched origins from this allowlist.
+
+For admin password reset email, configure:
+
+```env
+AUTH_FROM_EMAIL=no-reply@augustbistro.se
+ADMIN_RESET_LINK_BASE_URL=https://augustbistro.se/ab-admin-portal/reset-password
+ADMIN_RESET_TOKEN_TTL_MS=1800000
+```
+
+`AUTH_FROM_EMAIL` falls back to `BOOKING_FROM_EMAIL` when unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
+
 For hosted CMS image uploads, configure:
 
 ```env
@@ -66,14 +84,22 @@ Public reads and booking requests stay public.
 Admin writes require:
 
 - `POST /api/admin/login`
-- A signed bearer token on write requests
+- An HttpOnly admin session cookie
+- `X-Admin-CSRF` on unsafe admin write requests
+- Frontend admin/auth requests sent with `credentials: 'include'`
 - `public.admin_auth` from `platform-api/migrations/007_admin_auth.sql` for editable dashboard credentials
+- `platform-api/migrations/008_admin_password_reset.sql` for admin reset email and one-time reset token fields
 - Backend env values:
   - `ADMIN_USER` and `ADMIN_PASS` as bootstrap/fallback credentials until the admin profile row exists
   - `ADMIN_SESSION_SECRET`
   - `ADMIN_SESSION_TTL_MS`
+  - `ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS`
+  - `ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS`
+  - `AUTH_FROM_EMAIL`
+  - `ADMIN_RESET_LINK_BASE_URL`
+  - `ADMIN_RESET_TOKEN_TTL_MS`
 
-After `007_admin_auth.sql` is applied, the first successful login with `ADMIN_USER` / `ADMIN_PASS` seeds the editable admin profile. Later username changes, password changes, and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
+After `007_admin_auth.sql` is applied, the first successful login with `ADMIN_USER` / `ADMIN_PASS` seeds the editable admin profile. After `008_admin_password_reset.sql` is applied, the profile can store `admin_email` for reset links. Later username changes, password changes, and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 
@@ -103,6 +129,13 @@ DOTENV_CONFIG_PATH=.env.production npm run start
 ```
 
 In production, run the process with a supervisor such as `pm2` or `systemd`, and put Nginx/Caddy in front of it for HTTPS.
+
+For the admin password reset release, deploy in this order:
+
+1. Deploy the API code.
+2. Run `platform-api/migrations/008_admin_password_reset.sql`.
+3. Restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`.
+4. Deploy the frontend build.
 
 Expected public API health URL:
 
@@ -139,6 +172,11 @@ After deploy:
 - `https://augustbistro.se/504` shows the custom timeout page.
 - `https://api.augustbistro.se/health` returns healthy JSON.
 - Admin login succeeds.
+- Admin profile has an `Admin e-postadress` value for password reset links.
+- Unknown admin password reset email returns the generic success message and sends no email.
+- Known admin password reset email returns the generic success message and sends a one-time reset link.
+- A used, expired, or invalid reset link fails and links back to admin login.
+- A valid reset link updates the admin password, invalidates old admin sessions, and the new password can log in.
 - Editing a harmless content item in the CMS persists after page refresh.
 - Public pages read the updated content.
 - Booking form sends an email.

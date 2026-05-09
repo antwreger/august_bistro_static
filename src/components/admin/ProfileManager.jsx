@@ -24,6 +24,9 @@ function createReadablePassword() {
 
 export default function ProfileManager() {
   const [username, setUsername] = useState('')
+  const [savedUsername, setSavedUsername] = useState('')
+  const [adminEmail, setAdminEmail] = useState('')
+  const [savedAdminEmail, setSavedAdminEmail] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState(() => createReadablePassword())
   const [loading, setLoading] = useState(true)
@@ -38,7 +41,12 @@ export default function ProfileManager() {
     getAdminProfile()
       .then((profile) => {
         if (!active) return
-        setUsername(profile?.username || '')
+        const profileUsername = profile?.username || ''
+        const profileAdminEmail = profile?.adminEmail || ''
+        setUsername(profileUsername)
+        setSavedUsername(profileUsername)
+        setAdminEmail(profileAdminEmail)
+        setSavedAdminEmail(profileAdminEmail.trim().toLowerCase())
       })
       .catch((err) => {
         if (!active) return
@@ -63,8 +71,11 @@ export default function ProfileManager() {
     setError('')
 
     try {
-      const profile = await updateAdminProfile(username)
+      const profile = await updateAdminProfile(username, adminEmail)
       setUsername(profile.username)
+      setSavedUsername(profile.username)
+      setAdminEmail(profile.adminEmail || '')
+      setSavedAdminEmail((profile.adminEmail || '').trim().toLowerCase())
       setMessage('Profilen sparad.')
     } catch (err) {
       console.error('Failed to update admin profile', err)
@@ -92,9 +103,29 @@ export default function ProfileManager() {
     setUpdatingPassword(true)
 
     try {
-      await updateAdminPassword(currentPassword, newPassword)
+      const profileChanged =
+        username.trim() !== savedUsername ||
+        adminEmail.trim().toLowerCase() !== savedAdminEmail
+      const passwordProfile = await updateAdminPassword(
+        currentPassword,
+        newPassword
+      )
+      let profile = passwordProfile
+
+      if (profileChanged) {
+        profile = await updateAdminProfile(username, adminEmail)
+      }
+
+      setUsername(profile.username)
+      setSavedUsername(profile.username)
+      setAdminEmail(profile.adminEmail || '')
+      setSavedAdminEmail((profile.adminEmail || '').trim().toLowerCase())
       setCurrentPassword('')
-      setMessage('Lösenordet uppdaterades.')
+      setMessage(
+        profileChanged
+          ? 'Profilen och lösenordet uppdaterades.'
+          : 'Lösenordet uppdaterades.'
+      )
     } catch (err) {
       console.error('Failed to update admin password', err)
       if (typeof err?.message === 'string' && err.message.trim()) {
@@ -120,12 +151,30 @@ export default function ProfileManager() {
             <label className="form-label">Användarnamn</label>
             <input
               required
+              name="username"
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="form-control"
               disabled={loading || saving}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Admin e-postadress</label>
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              value={adminEmail}
+              onChange={(e) => setAdminEmail(e.target.value)}
+              className="form-control"
+              disabled={loading || saving}
+            />
+            <p className="text-color-muted margin-none">
+              Används för återställningslänkar. Om fältet är tomt kan
+              lösenordet inte återställas via e-post.
+            </p>
           </div>
 
           <div className="form-actions">
@@ -147,10 +196,19 @@ export default function ProfileManager() {
         </p>
 
         <form onSubmit={savePassword}>
+          <input
+            type="hidden"
+            name="username"
+            autoComplete="username"
+            value={username}
+            readOnly
+          />
+
           <div className="form-group">
             <label className="form-label">Nuvarande lösenord</label>
             <input
               type="password"
+              name="current-password"
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -163,6 +221,7 @@ export default function ProfileManager() {
             <label className="form-label">Nytt lösenord</label>
             <input
               type="text"
+              name="new-password"
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}

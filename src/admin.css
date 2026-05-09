@@ -187,6 +187,47 @@ h1 {
   color: #ca9e72;
 }
 
+.admin-link-button {
+  align-self: center;
+  background: transparent;
+  border: 0;
+  color: #ca9e72;
+  cursor: pointer;
+  font: inherit;
+  margin-top: 4px;
+  padding: 4px 0;
+  text-decoration: underline;
+}
+
+.admin-link-button:hover {
+  color: #fff;
+}
+
+.admin-reset-modal {
+  max-width: 420px;
+}
+
+.admin-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.admin-modal-actions .btn-gold {
+  width: auto;
+  padding: 10px 20px;
+}
+
+.admin-login-link {
+  box-sizing: border-box;
+  display: block;
+  margin-top: 20px;
+  text-align: center;
+  text-decoration: none;
+}
+
 /* --- Semantic Helper Classes --- */
 .layout-row-between {
   display: flex;

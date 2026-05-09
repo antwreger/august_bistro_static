@@ -9,12 +9,31 @@ import { parseCorsOrigins } from './helpers/cors.js'
 const app = express()
 const port = Number(process.env.PORT || 3001)
 const jsonBodyLimit = process.env.JSON_BODY_LIMIT || '5mb'
+const allowedCorsOrigins = parseCorsOrigins(process.env.CORS_ORIGINS)
 const corsOptions = {
-  origin: parseCorsOrigins(process.env.CORS_ORIGINS),
+  origin(origin, callback) {
+    if (!origin) {
+      return callback(null, false)
+    }
+
+    if (allowedCorsOrigins.includes(origin)) {
+      return callback(null, origin)
+    }
+
+    return callback(null, false)
+  },
+  credentials: true,
 }
 
+app.set('trust proxy', 1)
 app.use(cors(corsOptions))
 app.options('*', cors(corsOptions))
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff')
+  res.set('Referrer-Policy', 'no-referrer')
+  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  return next()
+})
 app.use(express.json({ limit: jsonBodyLimit }))
 
 app.use(healthRoutes)

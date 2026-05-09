@@ -1,10 +1,16 @@
 export function parseCorsOrigins(value) {
   if (!value) {
-    return true
+    return []
   }
 
-  return value
+  const origins = value
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean)
+
+  if (origins.includes('*')) {
+    throw new Error('CORS_ORIGINS must list exact origins and must not include *')
+  }
+
+  return origins
 }

@@ -3,12 +3,16 @@ import { promisify } from 'node:util'
 import pool from '../db.js'
 
 const DEFAULT_ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000
+const DEFAULT_ADMIN_RESET_TOKEN_TTL_MS = 30 * 60 * 1000
 const ADMIN_PROFILE_ID = 'primary'
+const ADMIN_SESSION_COOKIE_NAME = 'august_admin_session'
+const ADMIN_CSRF_HEADER = 'x-admin-csrf'
 const PASSWORD_HASH_KEY_LENGTH = 64
 const MIN_ADMIN_PASSWORD_LENGTH = 8
 const GENERATED_PASSWORD_LENGTH = 18
 const READABLE_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
 const scryptAsync = promisify(crypto.scrypt)
+const UNSAFE_METHODS = new Set(['DELETE', 'PATCH', 'POST', 'PUT'])
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : ''
@@ -59,8 +63,19 @@ function getAdminSessionConfig() {
   }
 }
 
+function getAdminResetTokenTtlMs() {
+  return parseDurationMs(
+    process.env.ADMIN_RESET_TOKEN_TTL_MS,
+    DEFAULT_ADMIN_RESET_TOKEN_TTL_MS
+  )
+}
+
 function sha256(value) {
   return crypto.createHash('sha256').update(value).digest()
+}
+
+function hashResetToken(token) {
+  return crypto.createHash('sha256').update(trimString(token)).digest('hex')
 }
 
 function constantTimeEqual(left, right) {
@@ -82,10 +97,55 @@ function signPayload(encodedPayload, sessionSecret) {
     .digest('base64url')
 }
 
+function createCsrfToken() {
+  return crypto.randomBytes(32).toString('base64url')
+}
+
 function createAdminError(code, message) {
   const err = new Error(message)
   err.code = code
   return err
+}
+
+function normalizeAdminEmail(email) {
+  return trimString(email).toLowerCase()
+}
+
+function validateOptionalAdminEmail(email) {
+  const normalizedEmail = normalizeAdminEmail(email)
+
+  if (!normalizedEmail) {
+    return null
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'Admin email must be a valid email address'
+    )
+  }
+
+  return normalizedEmail
+}
+
+function validateNewAdminPassword(password) {
+  const next = trimString(password)
+
+  if (!next) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'New password must not be empty'
+    )
+  }
+
+  if (next.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      `New password must contain at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`
+    )
+  }
+
+  return next
 }
 
 function isMissingAdminAuthTableError(err) {
@@ -100,6 +160,7 @@ function mapStoredAdminProfile(row) {
   return {
     id: row.id,
     username: row.username,
+    adminEmail: row.admin_email || '',
     passwordHash: row.password_hash,
     tokenVersion: Number(row.token_version) || 0,
     source: 'db',
@@ -110,7 +171,7 @@ async function loadStoredAdminProfile() {
   try {
     const { rows } = await pool.query(
       `
-        SELECT id, username, password_hash, token_version
+        SELECT id, username, admin_email, password_hash, token_version
         FROM public.admin_auth
         WHERE id = $1
         LIMIT 1
@@ -123,6 +184,23 @@ async function loadStoredAdminProfile() {
       profile: mapStoredAdminProfile(rows[0]),
     }
   } catch (err) {
+    if (err?.code === '42703') {
+      const { rows } = await pool.query(
+        `
+          SELECT id, username, NULL::text AS admin_email, password_hash, token_version
+          FROM public.admin_auth
+          WHERE id = $1
+          LIMIT 1
+        `,
+        [ADMIN_PROFILE_ID]
+      )
+
+      return {
+        tableAvailable: true,
+        profile: mapStoredAdminProfile(rows[0]),
+      }
+    }
+
     if (isMissingAdminAuthTableError(err)) {
       return {
         tableAvailable: false,
@@ -178,7 +256,7 @@ async function createStoredAdminProfileFromEnv() {
       INSERT INTO public.admin_auth (id, username, password_hash)
       VALUES ($1, $2, $3)
       ON CONFLICT (id) DO NOTHING
-      RETURNING id, username, password_hash, token_version
+      RETURNING id, username, admin_email, password_hash, token_version
     `,
     [ADMIN_PROFILE_ID, config.username, passwordHash]
   )
@@ -206,7 +284,7 @@ async function restoreStoredAdminProfileFromEnv() {
         token_version = token_version + 1,
         updated_at = now()
       WHERE id = $1
-      RETURNING id, username, password_hash, token_version
+      RETURNING id, username, admin_email, password_hash, token_version
     `,
     [ADMIN_PROFILE_ID, config.username, passwordHash]
   )
@@ -244,6 +322,7 @@ async function getActiveAdminProfile() {
     id: ADMIN_PROFILE_ID,
     username: config.username,
     password: config.password,
+    adminEmail: '',
     tokenVersion: 0,
     source: stored.tableAvailable ? 'env-bootstrap' : 'env',
   }
@@ -251,10 +330,11 @@ async function getActiveAdminProfile() {
 
 export async function authenticateAdminCredentials(username, password) {
   const stored = await loadStoredAdminProfile()
+  const inputUsername = trimString(username)
 
   if (stored.profile) {
     const usernameValid = constantTimeEqual(
-      trimString(username),
+      inputUsername,
       stored.profile.username
     )
     const passwordValid = await validatePassword(password, stored.profile.passwordHash)
@@ -265,7 +345,7 @@ export async function authenticateAdminCredentials(username, password) {
 
     try {
       const config = getEnvAdminCredentials()
-      const envUsernameValid = constantTimeEqual(trimString(username), config.username)
+      const envUsernameValid = constantTimeEqual(inputUsername, config.username)
       const envPasswordValid = constantTimeEqual(trimString(password), config.password)
 
       if (envUsernameValid && envPasswordValid) {
@@ -283,7 +363,7 @@ export async function authenticateAdminCredentials(username, password) {
 
   const config = getEnvAdminCredentials()
 
-  const usernameValid = constantTimeEqual(trimString(username), config.username)
+  const usernameValid = constantTimeEqual(inputUsername, config.username)
   const passwordValid = constantTimeEqual(trimString(password), config.password)
 
   if (!usernameValid || !passwordValid) {
@@ -297,30 +377,45 @@ export async function authenticateAdminCredentials(username, password) {
   return {
     id: ADMIN_PROFILE_ID,
     username: config.username,
+    adminEmail: '',
     tokenVersion: 0,
     source: 'env',
   }
 }
 
-export function createAdminToken(profile) {
+function createAdminToken(profile, csrfToken, expiresAt) {
   const config = getAdminSessionConfig()
-  const now = Date.now()
   const payload =
     profile?.source === 'db'
       ? {
           sub: ADMIN_PROFILE_ID,
           username: profile.username,
           ver: profile.tokenVersion,
-          exp: now + config.sessionTtlMs,
+          csrf: csrfToken,
+          exp: expiresAt,
         }
       : {
           sub: trimString(profile?.username),
-          exp: now + config.sessionTtlMs,
+          csrf: csrfToken,
+          exp: expiresAt,
         }
   const encodedPayload = base64UrlEncode(JSON.stringify(payload))
   const signature = signPayload(encodedPayload, config.sessionSecret)
 
   return `${encodedPayload}.${signature}`
+}
+
+export function createAdminSession(profile) {
+  const config = getAdminSessionConfig()
+  const csrfToken = createCsrfToken()
+  const expiresAt = Date.now() + config.sessionTtlMs
+
+  return {
+    token: createAdminToken(profile, csrfToken, expiresAt),
+    csrfToken,
+    expiresAt,
+    maxAgeMs: config.sessionTtlMs,
+  }
 }
 
 export async function verifyAdminToken(token) {
@@ -351,6 +446,10 @@ export async function verifyAdminToken(token) {
     return null
   }
 
+  if (typeof payload?.csrf !== 'string' || !payload.csrf.trim()) {
+    return null
+  }
+
   const profile = await getActiveAdminProfile()
 
   if (profile.source === 'db') {
@@ -365,6 +464,7 @@ export async function verifyAdminToken(token) {
     return {
       sub: profile.username,
       username: profile.username,
+      csrfToken: payload.csrf,
       exp: payload.exp,
       source: 'db',
     }
@@ -377,6 +477,7 @@ export async function verifyAdminToken(token) {
   return {
     sub: profile.username,
     username: profile.username,
+    csrfToken: payload.csrf,
     exp: payload.exp,
     source: profile.source,
   }
@@ -387,12 +488,14 @@ export async function getAdminProfile() {
 
   return {
     username: profile.username,
+    adminEmail: profile.adminEmail || '',
     source: profile.source,
   }
 }
 
-export async function updateAdminUsername(username) {
+export async function updateAdminUsername(username, adminEmail) {
   const nextUsername = trimString(username)
+  const nextAdminEmail = validateOptionalAdminEmail(adminEmail)
 
   if (!nextUsername) {
     throw createAdminError(
@@ -408,12 +511,13 @@ export async function updateAdminUsername(username) {
       UPDATE public.admin_auth
       SET
         username = $2,
+        admin_email = $3,
         token_version = token_version + 1,
         updated_at = now()
       WHERE id = $1
-      RETURNING id, username, password_hash, token_version
+      RETURNING id, username, admin_email, password_hash, token_version
     `,
-    [ADMIN_PROFILE_ID, nextUsername]
+    [ADMIN_PROFILE_ID, nextUsername, nextAdminEmail]
   )
 
   return mapStoredAdminProfile(rows[0])
@@ -439,7 +543,7 @@ export async function resetAdminPassword() {
         token_version = token_version + 1,
         updated_at = now()
       WHERE id = $1
-      RETURNING id, username, password_hash, token_version
+      RETURNING id, username, admin_email, password_hash, token_version
     `,
     [ADMIN_PROFILE_ID, passwordHash]
   )
@@ -452,7 +556,6 @@ export async function resetAdminPassword() {
 
 export async function updateAdminPassword(currentPassword, nextPassword) {
   const current = trimString(currentPassword)
-  const next = trimString(nextPassword)
 
   if (!current) {
     throw createAdminError(
@@ -461,19 +564,7 @@ export async function updateAdminPassword(currentPassword, nextPassword) {
     )
   }
 
-  if (!next) {
-    throw createAdminError(
-      'INVALID_ADMIN_PROFILE',
-      'New password must not be empty'
-    )
-  }
-
-  if (next.length < MIN_ADMIN_PASSWORD_LENGTH) {
-    throw createAdminError(
-      'INVALID_ADMIN_PROFILE',
-      `New password must contain at least ${MIN_ADMIN_PASSWORD_LENGTH} characters`
-    )
-  }
+  const next = validateNewAdminPassword(nextPassword)
 
   const profile = await ensureStoredAdminProfile()
   const currentPasswordValid = await validatePassword(current, profile.passwordHash)
@@ -492,7 +583,7 @@ export async function updateAdminPassword(currentPassword, nextPassword) {
         token_version = token_version + 1,
         updated_at = now()
       WHERE id = $1
-      RETURNING id, username, password_hash, token_version
+      RETURNING id, username, admin_email, password_hash, token_version
     `,
     [ADMIN_PROFILE_ID, passwordHash]
   )
@@ -500,23 +591,266 @@ export async function updateAdminPassword(currentPassword, nextPassword) {
   return mapStoredAdminProfile(rows[0])
 }
 
-export function getBearerToken(req) {
-  const header = req.headers.authorization
+export async function createAdminPasswordReset(email) {
+  const normalizedEmail = normalizeAdminEmail(email)
 
-  if (typeof header !== 'string') {
-    return ''
+  if (!normalizedEmail) {
+    return null
   }
 
-  const match = /^Bearer\s+(.+)$/i.exec(header)
-  return match ? match[1].trim() : ''
+  let adminEmail = ''
+
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT btrim(admin_email) AS admin_email
+        FROM public.admin_auth
+        WHERE id = $1
+          AND admin_email IS NOT NULL
+          AND lower(btrim(admin_email)) = $2
+        LIMIT 1
+      `,
+      [ADMIN_PROFILE_ID, normalizedEmail]
+    )
+
+    adminEmail = rows[0]?.admin_email || ''
+  } catch (err) {
+    if (isMissingAdminAuthTableError(err) || err?.code === '42703') {
+      return null
+    }
+
+    throw err
+  }
+
+  if (!adminEmail) {
+    return null
+  }
+
+  const token = crypto.randomBytes(32).toString('hex')
+  const tokenHash = hashResetToken(token)
+  const ttlMs = getAdminResetTokenTtlMs()
+  const expiresAt = new Date(Date.now() + ttlMs)
+  const { rows } = await pool.query(
+    `
+      UPDATE public.admin_auth
+      SET
+        reset_token_hash = $2,
+        reset_token_expires_at = $3,
+        reset_token_used_at = NULL,
+        updated_at = now()
+      WHERE id = $1
+      RETURNING btrim(admin_email) AS admin_email
+    `,
+    [ADMIN_PROFILE_ID, tokenHash, expiresAt]
+  )
+
+  if (!rows[0]?.admin_email) {
+    return null
+  }
+
+  return {
+    adminEmail: rows[0].admin_email,
+    token,
+    ttlMs,
+  }
+}
+
+function createInvalidResetTokenError(message) {
+  return createAdminError('INVALID_ADMIN_PASSWORD_RESET_TOKEN', message)
+}
+
+export async function confirmAdminPasswordReset(token, password) {
+  const resetToken = trimString(token)
+
+  if (!resetToken) {
+    throw createInvalidResetTokenError(
+      'Återställningslänken är ogiltig eller har gått ut.'
+    )
+  }
+
+  const tokenHash = hashResetToken(resetToken)
+  const { rows } = await pool.query(
+    `
+      SELECT
+        id,
+        username,
+        admin_email,
+        password_hash,
+        token_version,
+        reset_token_expires_at,
+        reset_token_used_at
+      FROM public.admin_auth
+      WHERE id = $1
+        AND reset_token_hash = $2
+      LIMIT 1
+    `,
+    [ADMIN_PROFILE_ID, tokenHash]
+  )
+  const profile = rows[0]
+
+  if (!profile) {
+    throw createInvalidResetTokenError(
+      'Återställningslänken är ogiltig eller har gått ut.'
+    )
+  }
+
+  if (profile.reset_token_used_at) {
+    throw createInvalidResetTokenError(
+      'Återställningslänken har redan använts.'
+    )
+  }
+
+  const expiresAt = profile.reset_token_expires_at
+    ? new Date(profile.reset_token_expires_at)
+    : null
+
+  if (!expiresAt || expiresAt.getTime() <= Date.now()) {
+    throw createInvalidResetTokenError('Återställningslänken har gått ut.')
+  }
+
+  const nextPassword = validateNewAdminPassword(password)
+  const passwordHash = await createPasswordHash(nextPassword)
+  const updated = await pool.query(
+    `
+      UPDATE public.admin_auth
+      SET
+        password_hash = $2,
+        token_version = token_version + 1,
+        reset_token_used_at = now(),
+        updated_at = now()
+      WHERE id = $1
+        AND reset_token_hash = $3
+        AND reset_token_used_at IS NULL
+        AND reset_token_expires_at > now()
+      RETURNING id, username, admin_email, password_hash, token_version
+    `,
+    [ADMIN_PROFILE_ID, passwordHash, tokenHash]
+  )
+
+  if (!updated.rows[0]) {
+    throw createInvalidResetTokenError(
+      'Återställningslänken är ogiltig eller har gått ut.'
+    )
+  }
+
+  return mapStoredAdminProfile(updated.rows[0])
+}
+
+function getRequestHostname(req) {
+  const hostHeader = req.headers.host
+
+  if (typeof hostHeader === 'string' && hostHeader.trim()) {
+    return hostHeader.split(':')[0].trim().toLowerCase()
+  }
+
+  return ''
+}
+
+function isLocalRequest(req) {
+  return ['localhost', '127.0.0.1', '::1'].includes(getRequestHostname(req))
+}
+
+function shouldUseSecureCookie(req) {
+  const forwardedProto = req.headers['x-forwarded-proto']
+
+  if (typeof forwardedProto === 'string') {
+    const proto = forwardedProto.split(',')[0].trim().toLowerCase()
+
+    if (proto === 'https') {
+      return true
+    }
+  }
+
+  return Boolean(req.secure) || !isLocalRequest(req)
+}
+
+function buildSessionCookieOptions(req, maxAgeMs) {
+  return {
+    httpOnly: true,
+    secure: shouldUseSecureCookie(req),
+    sameSite: 'lax',
+    path: '/',
+    maxAge: maxAgeMs,
+  }
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie
+
+  if (typeof header !== 'string' || !header.trim()) {
+    return {}
+  }
+
+  return header.split(';').reduce((cookies, part) => {
+    const separatorIndex = part.indexOf('=')
+
+    if (separatorIndex === -1) {
+      return cookies
+    }
+
+    const name = part.slice(0, separatorIndex).trim()
+    const value = part.slice(separatorIndex + 1).trim()
+
+    if (name) {
+      try {
+        cookies[name] = decodeURIComponent(value)
+      } catch {
+        cookies[name] = value
+      }
+    }
+
+    return cookies
+  }, {})
+}
+
+export function getAdminSessionToken(req) {
+  return parseCookies(req)[ADMIN_SESSION_COOKIE_NAME] || ''
+}
+
+export function setAdminSessionCookie(req, res, session) {
+  res.cookie(
+    ADMIN_SESSION_COOKIE_NAME,
+    session.token,
+    buildSessionCookieOptions(req, session.maxAgeMs)
+  )
+}
+
+export function clearAdminSessionCookie(req, res) {
+  res.clearCookie(ADMIN_SESSION_COOKIE_NAME, buildSessionCookieOptions(req, 0))
+}
+
+function getAdminCsrfHeader(req) {
+  const header = req.headers[ADMIN_CSRF_HEADER]
+
+  if (Array.isArray(header)) {
+    return trimString(header[0])
+  }
+
+  return trimString(header)
+}
+
+function isUnsafeMethod(method) {
+  return UNSAFE_METHODS.has(String(method || '').toUpperCase())
+}
+
+function isValidAdminCsrf(req, session) {
+  const headerToken = getAdminCsrfHeader(req)
+  const sessionToken = trimString(session?.csrfToken)
+
+  return Boolean(headerToken && sessionToken && constantTimeEqual(headerToken, sessionToken))
 }
 
 export async function requireAdminAuth(req, res, next) {
   try {
-    const session = await verifyAdminToken(getBearerToken(req))
+    const session = await verifyAdminToken(getAdminSessionToken(req))
 
     if (!session) {
+      clearAdminSessionCookie(req, res)
       return res.status(401).json({ error: 'Admin authentication required' })
+    }
+
+    if (isUnsafeMethod(req.method) && !isValidAdminCsrf(req, session)) {
+      return res.status(403).json({ error: 'Admin CSRF token required' })
     }
 
     req.admin = session
