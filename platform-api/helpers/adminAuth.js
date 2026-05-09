@@ -28,12 +28,13 @@ function parseDurationMs(value, fallback) {
   return parsed
 }
 
-function getEnvAdminCredentials() {
+function getEnvMasterAdminCredentials() {
   const username = trimString(process.env.ADMIN_USER)
   const password = trimString(process.env.ADMIN_PASS)
+  const adminEmail = validateOptionalAdminEmail(process.env.ADMIN_EMAIL)
 
   if (!username || !password) {
-    const err = new Error('Admin bootstrap credentials are not configured')
+    const err = new Error('Master admin credentials are not configured')
     err.code = 'ADMIN_AUTH_NOT_CONFIGURED'
     throw err
   }
@@ -41,6 +42,27 @@ function getEnvAdminCredentials() {
   return {
     username,
     password,
+    adminEmail,
+  }
+}
+
+function getTenantAdminBootstrapCredentials() {
+  const username = trimString(process.env.TENANT_ADMIN_DEFAULT_USER)
+  const password = trimString(process.env.TENANT_ADMIN_DEFAULT_PASS)
+  const adminEmail = validateOptionalAdminEmail(
+    process.env.TENANT_ADMIN_DEFAULT_EMAIL
+  )
+
+  if (!username || !password) {
+    const err = new Error('Tenant admin bootstrap credentials are not configured')
+    err.code = 'TENANT_ADMIN_BOOTSTRAP_NOT_CONFIGURED'
+    throw err
+  }
+
+  return {
+    username,
+    password,
+    adminEmail,
   }
 }
 
@@ -248,17 +270,17 @@ async function validatePassword(password, passwordHash) {
   return constantTimeEqual(candidateHash, parsedHash.hash)
 }
 
-async function createStoredAdminProfileFromEnv() {
-  const config = getEnvAdminCredentials()
+async function createStoredAdminProfileFromTenantBootstrap() {
+  const config = getTenantAdminBootstrapCredentials()
   const passwordHash = await createPasswordHash(config.password)
   const { rows } = await pool.query(
     `
-      INSERT INTO public.admin_auth (id, username, password_hash)
-      VALUES ($1, $2, $3)
+      INSERT INTO public.admin_auth (id, username, admin_email, password_hash)
+      VALUES ($1, $2, $3, $4)
       ON CONFLICT (id) DO NOTHING
       RETURNING id, username, admin_email, password_hash, token_version
     `,
-    [ADMIN_PROFILE_ID, config.username, passwordHash]
+    [ADMIN_PROFILE_ID, config.username, config.adminEmail, passwordHash]
   )
 
   if (rows[0]) {
@@ -267,29 +289,6 @@ async function createStoredAdminProfileFromEnv() {
 
   const stored = await loadStoredAdminProfile()
   return stored.profile
-}
-
-async function restoreStoredAdminProfileFromEnv() {
-  const config = getEnvAdminCredentials()
-  const passwordHash = await createPasswordHash(config.password)
-
-  await ensureStoredAdminProfile()
-
-  const { rows } = await pool.query(
-    `
-      UPDATE public.admin_auth
-      SET
-        username = $2,
-        password_hash = $3,
-        token_version = token_version + 1,
-        updated_at = now()
-      WHERE id = $1
-      RETURNING id, username, admin_email, password_hash, token_version
-    `,
-    [ADMIN_PROFILE_ID, config.username, passwordHash]
-  )
-
-  return mapStoredAdminProfile(rows[0])
 }
 
 async function ensureStoredAdminProfile() {
@@ -306,81 +305,80 @@ async function ensureStoredAdminProfile() {
     return stored.profile
   }
 
-  return createStoredAdminProfileFromEnv()
+  return createStoredAdminProfileFromTenantBootstrap()
 }
 
-async function getActiveAdminProfile() {
-  const stored = await loadStoredAdminProfile()
-
-  if (stored.profile) {
-    return stored.profile
-  }
-
-  const config = getEnvAdminCredentials()
-
+function mapMasterAdminProfile(config) {
   return {
-    id: ADMIN_PROFILE_ID,
+    id: 'master',
     username: config.username,
-    password: config.password,
-    adminEmail: '',
+    adminEmail: config.adminEmail || '',
     tokenVersion: 0,
-    source: stored.tableAvailable ? 'env-bootstrap' : 'env',
+    source: 'env-master',
   }
 }
 
 export async function authenticateAdminCredentials(username, password) {
   const stored = await loadStoredAdminProfile()
   const inputUsername = trimString(username)
+  const inputPassword = trimString(password)
 
   if (stored.profile) {
     const usernameValid = constantTimeEqual(
       inputUsername,
       stored.profile.username
     )
-    const passwordValid = await validatePassword(password, stored.profile.passwordHash)
+    const passwordValid = await validatePassword(
+      inputPassword,
+      stored.profile.passwordHash
+    )
 
     if (usernameValid && passwordValid) {
       return stored.profile
     }
-
+  } else if (stored.tableAvailable) {
     try {
-      const config = getEnvAdminCredentials()
-      const envUsernameValid = constantTimeEqual(inputUsername, config.username)
-      const envPasswordValid = constantTimeEqual(trimString(password), config.password)
+      const tenantConfig = getTenantAdminBootstrapCredentials()
+      const tenantUsernameValid = constantTimeEqual(
+        inputUsername,
+        tenantConfig.username
+      )
+      const tenantPasswordValid = constantTimeEqual(
+        inputPassword,
+        tenantConfig.password
+      )
 
-      if (envUsernameValid && envPasswordValid) {
-        // Break-glass path: allow .env credentials to restore access if DB state diverged.
-        return restoreStoredAdminProfileFromEnv()
+      if (tenantUsernameValid && tenantPasswordValid) {
+        return createStoredAdminProfileFromTenantBootstrap()
       }
     } catch (err) {
-      if (err?.code !== 'ADMIN_AUTH_NOT_CONFIGURED') {
+      if (err?.code !== 'TENANT_ADMIN_BOOTSTRAP_NOT_CONFIGURED') {
         throw err
       }
     }
-
-    return null
   }
 
-  const config = getEnvAdminCredentials()
+  try {
+    const masterConfig = getEnvMasterAdminCredentials()
+    const masterUsernameValid = constantTimeEqual(
+      inputUsername,
+      masterConfig.username
+    )
+    const masterPasswordValid = constantTimeEqual(
+      inputPassword,
+      masterConfig.password
+    )
 
-  const usernameValid = constantTimeEqual(inputUsername, config.username)
-  const passwordValid = constantTimeEqual(trimString(password), config.password)
-
-  if (!usernameValid || !passwordValid) {
-    return null
+    if (masterUsernameValid && masterPasswordValid) {
+      return mapMasterAdminProfile(masterConfig)
+    }
+  } catch (err) {
+    if (err?.code !== 'ADMIN_AUTH_NOT_CONFIGURED' || !stored.profile) {
+      throw err
+    }
   }
 
-  if (stored.tableAvailable) {
-    return createStoredAdminProfileFromEnv()
-  }
-
-  return {
-    id: ADMIN_PROFILE_ID,
-    username: config.username,
-    adminEmail: '',
-    tokenVersion: 0,
-    source: 'env',
-  }
+  return null
 }
 
 function createAdminToken(profile, csrfToken, expiresAt) {
@@ -388,6 +386,7 @@ function createAdminToken(profile, csrfToken, expiresAt) {
   const payload =
     profile?.source === 'db'
       ? {
+          acct: 'tenant',
           sub: ADMIN_PROFILE_ID,
           username: profile.username,
           ver: profile.tokenVersion,
@@ -395,7 +394,9 @@ function createAdminToken(profile, csrfToken, expiresAt) {
           exp: expiresAt,
         }
       : {
+          acct: 'master',
           sub: trimString(profile?.username),
+          username: trimString(profile?.username),
           csrf: csrfToken,
           exp: expiresAt,
         }
@@ -450,9 +451,14 @@ export async function verifyAdminToken(token) {
     return null
   }
 
-  const profile = await getActiveAdminProfile()
+  if (payload?.acct === 'tenant' || payload?.sub === ADMIN_PROFILE_ID) {
+    const stored = await loadStoredAdminProfile()
+    const profile = stored.profile
 
-  if (profile.source === 'db') {
+    if (!profile) {
+      return null
+    }
+
     if (
       payload?.sub !== ADMIN_PROFILE_ID ||
       payload?.username !== profile.username ||
@@ -470,21 +476,36 @@ export async function verifyAdminToken(token) {
     }
   }
 
-  if (payload?.sub !== profile.username) {
+  let masterConfig
+
+  try {
+    masterConfig = getEnvMasterAdminCredentials()
+  } catch (err) {
+    if (err?.code === 'ADMIN_AUTH_NOT_CONFIGURED') {
+      return null
+    }
+
+    throw err
+  }
+
+  if (
+    payload?.sub !== masterConfig.username ||
+    (payload?.username && payload.username !== masterConfig.username)
+  ) {
     return null
   }
 
   return {
-    sub: profile.username,
-    username: profile.username,
+    sub: masterConfig.username,
+    username: masterConfig.username,
     csrfToken: payload.csrf,
     exp: payload.exp,
-    source: profile.source,
+    source: 'env-master',
   }
 }
 
 export async function getAdminProfile() {
-  const profile = await getActiveAdminProfile()
+  const profile = await ensureStoredAdminProfile()
 
   return {
     username: profile.username,
@@ -861,6 +882,10 @@ export async function requireAdminAuth(req, res, next) {
     }
 
     if (err?.code === 'ADMIN_AUTH_STORE_NOT_CONFIGURED') {
+      return res.status(503).json({ error: err.message })
+    }
+
+    if (err?.code === 'TENANT_ADMIN_BOOTSTRAP_NOT_CONFIGURED') {
       return res.status(503).json({ error: err.message })
     }
 

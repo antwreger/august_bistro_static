@@ -190,12 +190,20 @@ function setAdminSession(req, res, profile) {
   }
 }
 
+function getPublicAdminUsername(admin) {
+  return admin?.source === 'env-master' ? 'master-admin' : trimString(admin?.username)
+}
+
 function handleAdminRouteError(res, err, defaultMessage) {
   if (err?.code === 'ADMIN_AUTH_NOT_CONFIGURED') {
     return res.status(503).json({ error: err.message })
   }
 
   if (err?.code === 'ADMIN_AUTH_STORE_NOT_CONFIGURED') {
+    return res.status(503).json({ error: err.message })
+  }
+
+  if (err?.code === 'TENANT_ADMIN_BOOTSTRAP_NOT_CONFIGURED') {
     return res.status(503).json({ error: err.message })
   }
 
@@ -282,8 +290,7 @@ router.post('/login', async (req, res) => {
 
     return res.json({
       ok: true,
-      username: profile.username,
-      adminEmail: profile.adminEmail || '',
+      username: getPublicAdminUsername(profile),
       csrfToken: session.csrfToken,
       expiresAt: session.expiresAt,
     })
@@ -308,7 +315,7 @@ router.get('/session', async (req, res) => {
 
     return res.json({
       ok: true,
-      username: session.sub,
+      username: getPublicAdminUsername(session),
       csrfToken: session.csrfToken,
       expiresAt: session.exp,
     })

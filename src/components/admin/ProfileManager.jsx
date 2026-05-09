@@ -172,8 +172,9 @@ export default function ProfileManager() {
               disabled={loading || saving}
             />
             <p className="text-color-muted margin-none">
-              Används för återställningslänkar. Om fältet är tomt kan
-              lösenordet inte återställas via e-post.
+              {adminEmail.trim()
+                ? 'Den här e-postadressen används för lösenordsåterställning.'
+                : 'Lösenordsåterställning fungerar först när en e-postadress är sparad.'}
             </p>
           </div>
 

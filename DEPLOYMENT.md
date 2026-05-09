@@ -43,7 +43,7 @@ Backend API:
 - Production server: `platform-api/.env.production` or server-managed environment variables
 - Template: `platform-api/.env.production.example`
 
-The backend production env contains private values: database credentials, booking email credentials, admin bootstrap credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
+The backend production env contains private values: database credentials, booking email credentials, admin account credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
 
 Production `CORS_ORIGINS` must contain exact frontend origins only, for example:
 
@@ -52,6 +52,19 @@ CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se
 ```
 
 Do not use wildcard CORS origins. Admin auth uses an HttpOnly cookie, so the browser must be allowed to send credentials and the API must echo only matched origins from this allowlist.
+
+For admin accounts, configure:
+
+```env
+ADMIN_USER=replace-with-master-admin-username
+ADMIN_PASS=replace-with-long-random-master-admin-password
+ADMIN_EMAIL=replace-with-master-admin-email
+TENANT_ADMIN_DEFAULT_USER=jeanette_bistro
+TENANT_ADMIN_DEFAULT_PASS=august2024
+TENANT_ADMIN_DEFAULT_EMAIL=anders.jakobsen.hofsten@gmail.com
+```
+
+The master admin is env-only emergency/support access. The tenant admin is the editable client-facing `public.admin_auth` account.
 
 For admin password reset email, configure:
 
@@ -90,7 +103,8 @@ Admin writes require:
 - `public.admin_auth` from `platform-api/migrations/007_admin_auth.sql` for editable dashboard credentials
 - `platform-api/migrations/008_admin_password_reset.sql` for admin reset email and one-time reset token fields
 - Backend env values:
-  - `ADMIN_USER` and `ADMIN_PASS` as bootstrap/fallback credentials until the admin profile row exists
+  - `ADMIN_USER`, `ADMIN_PASS`, and `ADMIN_EMAIL` for env-only master admin emergency/support access
+  - `TENANT_ADMIN_DEFAULT_USER`, `TENANT_ADMIN_DEFAULT_PASS`, and `TENANT_ADMIN_DEFAULT_EMAIL` to seed an empty DB-backed tenant admin row
   - `ADMIN_SESSION_SECRET`
   - `ADMIN_SESSION_TTL_MS`
   - `ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS`
@@ -99,7 +113,9 @@ Admin writes require:
   - `ADMIN_RESET_LINK_BASE_URL`
   - `ADMIN_RESET_TOKEN_TTL_MS`
 
-After `007_admin_auth.sql` is applied, the first successful login with `ADMIN_USER` / `ADMIN_PASS` seeds the editable admin profile. After `008_admin_password_reset.sql` is applied, the profile can store `admin_email` for reset links. Later username changes, password changes, and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
+`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links. Later tenant username changes, password changes, and generated password resets are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
+
+Forgot-password applies only to `public.admin_auth.admin_email`. It must not match or reset `ADMIN_EMAIL`; master admin recovery is a manual server/env operation.
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 
@@ -171,10 +187,13 @@ After deploy:
 - An unknown frontend URL shows the custom 404 page.
 - `https://augustbistro.se/504` shows the custom timeout page.
 - `https://api.augustbistro.se/health` returns healthy JSON.
-- Admin login succeeds.
-- Admin profile has an `Admin e-postadress` value for password reset links.
-- Unknown admin password reset email returns the generic success message and sends no email.
-- Known admin password reset email returns the generic success message and sends a one-time reset link.
+- Env-only master admin login succeeds.
+- DB-backed tenant admin login succeeds.
+- Admin profile edits affect only the tenant admin profile.
+- Tenant admin profile has an `Admin e-postadress` value for password reset links.
+- Unknown password reset email returns the generic success message and sends no email.
+- Master admin `ADMIN_EMAIL` returns the generic password reset success message but does not create or send a reset link unless it is also saved as the tenant `admin_email`.
+- Tenant admin password reset email returns the generic success message and sends a one-time reset link.
 - A used, expired, or invalid reset link fails and links back to admin login.
 - A valid reset link updates the admin password, invalidates old admin sessions, and the new password can log in.
 - Editing a harmless content item in the CMS persists after page refresh.

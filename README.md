@@ -35,7 +35,7 @@ The short version:
 - Upload only the built `docs/` contents to the Inleed web root.
 - Run `platform-api` on DigitalOcean, not on FTP hosting.
 - Use `.env.production` for frontend build-time values and `platform-api/.env.production` or server-managed environment variables for backend secrets.
-- Keep `VITE_ADMIN_USER` and `VITE_ADMIN_PASS` out of production builds; admin bootstrap credentials are backend-only (`ADMIN_USER`, `ADMIN_PASS`) and editable credentials are stored by the API.
+- Keep `VITE_ADMIN_USER` and `VITE_ADMIN_PASS` out of production builds; admin credentials are backend-only. `ADMIN_USER` / `ADMIN_PASS` are the env-only master admin, while the editable tenant admin is stored by the API in `public.admin_auth`.
 
 ## Local development
 
@@ -63,8 +63,12 @@ CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se,http://localhos
 JSON_BODY_LIMIT=5mb
 CMS_IMAGE_UPLOAD_BODY_LIMIT=512kb
 
-ADMIN_USER=admin
-ADMIN_PASS=changeme
+ADMIN_USER=master-admin
+ADMIN_PASS=replace-with-long-random-master-password
+ADMIN_EMAIL=owner@example.com
+TENANT_ADMIN_DEFAULT_USER=jeanette_bistro
+TENANT_ADMIN_DEFAULT_PASS=august2024
+TENANT_ADMIN_DEFAULT_EMAIL=anders.jakobsen.hofsten@gmail.com
 ADMIN_SESSION_SECRET=replace-with-local-session-secret
 ADMIN_SESSION_TTL_MS=43200000
 ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS=900000
@@ -94,7 +98,9 @@ With this setup, CMS edits made locally are production database edits.
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
 `AUTH_FROM_EMAIL` is used for admin password reset email and falls back to `BOOKING_FROM_EMAIL` when unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
-`ADMIN_SESSION_SECRET` is required for CMS login and CMS write requests. `ADMIN_USER` and `ADMIN_PASS` are the bootstrap/fallback credentials until `public.admin_auth` contains the editable admin profile. Admin sessions are stored in HttpOnly cookies and unsafe admin writes require the API-issued CSRF token. `ADMIN_RESET_LINK_BASE_URL` and `ADMIN_RESET_TOKEN_TTL_MS` configure one-time admin password reset links.
+`ADMIN_USER`, `ADMIN_PASS`, and `ADMIN_EMAIL` are the env-only master admin account for owner/support access. They are not shown in the UI, are not editable from the CMS, and are not resettable through forgot-password.
+`TENANT_ADMIN_DEFAULT_USER`, `TENANT_ADMIN_DEFAULT_PASS`, and `TENANT_ADMIN_DEFAULT_EMAIL` are only used to seed an empty `public.admin_auth` tenant admin row. After that, the tenant admin is DB-backed and edited from `Profil`.
+`ADMIN_SESSION_SECRET` is required for CMS login and CMS write requests. Admin sessions are stored in HttpOnly cookies and unsafe admin writes require the API-issued CSRF token. `ADMIN_RESET_LINK_BASE_URL` and `ADMIN_RESET_TOKEN_TTL_MS` configure one-time tenant admin password reset links.
 `CORS_ORIGINS` must list exact frontend origins. Do not use `*`; the API echoes only origins that match the configured allowlist so admin cookies can be sent with `credentials: 'include'`.
 
 ### 2) Start frontend
@@ -142,7 +148,10 @@ Configured in `src/main.jsx` (BrowserRouter):
 ## Admin behavior
 
 - The admin login page has `Glömt lösenord?`, which opens an email reset request modal. The request response is always the same generic success text and does not reveal whether the email exists.
-- In `Profil` admin, `Admin e-postadress` stores the email address used for password reset links. If it is empty, reset requests cannot send email.
+- Two admin accounts exist:
+  - The master admin is `ADMIN_USER` / `ADMIN_PASS` / `ADMIN_EMAIL` in backend env only. It is emergency/support access and is not editable or resettable from the CMS.
+  - The tenant admin is the single DB-backed row in `public.admin_auth`. It is the client-facing login and the only account used by forgot-password.
+- In `Profil` admin, `Admin e-postadress` stores the tenant admin email address used for password reset links. If it is empty, reset requests cannot send email.
 - In `Profil` admin, `Uppdatera lösenord` also saves pending username/admin email edits before completing the profile update.
 - In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
   - Click the section edit icon (`pencil`) to start editing.
@@ -185,8 +194,9 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Supported request content types: `image/avif`, `image/gif`, `image/jpeg`, `image/png`, `image/webp`
   - Returns `{ "url": "https://...", "mimeType": "...", "byteSize": 123 }`
 - `POST /api/admin/login`
-  - Validates the DB-backed admin profile when it exists
-  - Falls back to `ADMIN_USER` and `ADMIN_PASS` until the profile row is created
+  - Tries the DB-backed tenant admin first
+  - Also allows env-only master admin credentials from `ADMIN_USER` and `ADMIN_PASS`
+  - If the tenant admin row is missing, `TENANT_ADMIN_DEFAULT_*` can seed that row without using or mutating the master admin identity
   - Sets an HttpOnly admin session cookie and returns a CSRF token for CMS write requests
 - `POST /api/admin/password-reset/request`
   - Public route; does not require an admin session
@@ -203,10 +213,10 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Verifies the current admin session cookie and returns the CSRF token
 - `GET /api/admin/profile`
   - Requires admin session cookie
-  - Returns the current editable admin username and reset email
+  - Returns the editable tenant admin username and reset email
 - `PUT /api/admin/profile`
   - Requires admin session cookie and CSRF token
-  - Updates the editable admin username and reset email:
+  - Updates the tenant admin username and reset email:
     - `{ "username": "...", "adminEmail": "..." }`
 - `PUT /api/admin/profile/password`
   - Requires admin session cookie and CSRF token
@@ -253,7 +263,7 @@ Notes:
 
 - `003` adds generic tenant-scoped JSON content (`tenant_content`), including support for `hours` under key `"hours"`.
 - `006` removes the legacy `public.bottles` table after you have moved fully to the tenant/category/item model.
-- `007` adds `public.admin_auth` for the editable dashboard admin profile. The first successful env-based login seeds the row when the table exists and is empty.
+- `007` adds `public.admin_auth` for the editable tenant admin profile. `ADMIN_USER` / `ADMIN_PASS` never seed or overwrite this row; an empty row is seeded only from `TENANT_ADMIN_DEFAULT_*`.
 - `008` adds `admin_email` and one-time admin password reset token fields to `public.admin_auth`.
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
