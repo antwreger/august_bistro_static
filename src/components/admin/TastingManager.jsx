@@ -50,7 +50,7 @@ export default function TastingManager() {
   useEffect(() => {
     let active = true
 
-    loadTastings()
+    loadTastings({ admin: true })
       .then((rows) => {
         if (active) setItems(rows)
       })

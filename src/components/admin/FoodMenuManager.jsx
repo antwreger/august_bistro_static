@@ -19,7 +19,7 @@ export default function FoodMenuManager() {
   useEffect(() => {
     let active = true
 
-    loadMenu()
+    loadMenu({ admin: true })
       .then((rows) => {
         if (active) setSections(rows)
       })

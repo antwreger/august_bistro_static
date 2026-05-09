@@ -33,7 +33,7 @@ export default function NewsManager() {
   useEffect(() => {
     let active = true
 
-    loadNews()
+    loadNews({ admin: true })
       .then((rows) => {
         if (active) setNews(rows)
       })

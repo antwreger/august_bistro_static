@@ -121,6 +121,8 @@ Forgot-password applies only to `public.admin_auth.admin_email`. It must not mat
 
 The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants. Tenant deletion is intentionally not implemented; set `active=false` instead.
 
+The public website remains configured by `VITE_TENANT_SLUG`. The authenticated admin CMS uses the tenant slug from `GET /api/admin/session` for tenant admins, so a tenant admin for a newly created tenant edits that tenant instead of the frontend build's public tenant slug. Master admin content editing falls back to `VITE_TENANT_SLUG`.
+
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 
 ## Build Frontend for Inleed

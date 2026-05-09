@@ -155,6 +155,7 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `Tenant management` lets the master admin view tenant identifiers/slugs, create tenants with slug/display name, edit tenant display name and active status, create a missing tenant admin row, edit tenant admin username/email, and send a tenant admin reset link. It never displays password hashes, plaintext passwords, or reset tokens.
 - Tenant deletion is intentionally not implemented. Disable a tenant by setting `active` to `false`.
 - Tenant admins use `Profil` to edit only their own username, email, and password.
+- Tenant admin CMS editors read and write the tenant slug from the authenticated admin session. They do not use the public site `VITE_TENANT_SLUG`.
 - In `Profil` admin, `Admin e-postadress` stores the tenant admin email address used for password reset links. If it is empty, reset requests cannot send email.
 - In `Profil` admin, `Uppdatera lösenord` also saves pending username/admin email edits before completing the profile update.
 - In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
@@ -310,6 +311,8 @@ Notes:
   - `${VITE_API_URL}/api/public/${VITE_TENANT_SLUG || 'a3d_dev'}/*`
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
+- Public website pages use `VITE_TENANT_SLUG`.
+- Authenticated admin CMS pages use the tenant slug returned by `GET /api/admin/session` for tenant admins, so another tenant admin can use the same admin bundle without editing the `a3d_dev` tenant. Master admin CMS content editing falls back to `VITE_TENANT_SLUG`.
 - Frontend runtime content is DB-backed API only. News, menu, tastings, drink items, and hours are read from the API and are not cached in `localStorage`.
 - News rich-text images and tasting thumbnails are uploaded to hosted DirectAdmin File Manager storage before saving content.
 - The default CMS image optimizer limits are:

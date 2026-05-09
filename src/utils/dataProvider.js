@@ -1,7 +1,8 @@
 const API_URL = import.meta.env.VITE_API_URL
-const TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
+const PUBLIC_TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
 const ADMIN_CSRF_HEADER = 'X-Admin-CSRF'
 let adminCsrfToken = ''
+let adminTenantSlug = ''
 import { sanitizeNewsItems } from './sanitizeHtml'
 
 function getApiBaseUrl() {
@@ -45,8 +46,24 @@ function assertSecureRequestOrigin(url) {
   }
 }
 
+function getAdminTenantSlug() {
+  return adminTenantSlug || PUBLIC_TENANT_SLUG
+}
+
+function buildTenantApiUrl(path, options = {}) {
+  const tenantSlug = options.adminTenant
+    ? getAdminTenantSlug()
+    : PUBLIC_TENANT_SLUG
+
+  return `${getApiBaseUrl()}/api/public/${encodeURIComponent(tenantSlug)}/${path}`
+}
+
 function buildPublicApiUrl(path) {
-  return `${getApiBaseUrl()}/api/public/${TENANT_SLUG}/${path}`
+  return buildTenantApiUrl(path)
+}
+
+function buildAdminTenantApiUrl(path) {
+  return buildTenantApiUrl(path, { adminTenant: true })
 }
 
 function buildAdminApiUrl(path) {
@@ -57,10 +74,13 @@ function buildAdminApiUrl(path) {
 
 function setAdminSession(payload) {
   adminCsrfToken = typeof payload?.csrfToken === 'string' ? payload.csrfToken : ''
+  adminTenantSlug =
+    typeof payload?.tenant?.slug === 'string' ? payload.tenant.slug.trim() : ''
 }
 
 function clearAdminSession() {
   adminCsrfToken = ''
+  adminTenantSlug = ''
 }
 
 function isAdminRequestUrl(url) {
@@ -348,13 +368,17 @@ function normalizeArrayData(value) {
   return []
 }
 
-async function fetchContentFromApi(key) {
-  return fetchJson(buildPublicApiUrl(`content/${encodeURIComponent(key)}`))
+async function fetchContentFromApi(key, options = {}) {
+  return fetchJson(
+    buildTenantApiUrl(`content/${encodeURIComponent(key)}`, {
+      adminTenant: options.admin === true,
+    })
+  )
 }
 
-async function loadArrayContent(contentKey) {
+async function loadArrayContent(contentKey, options = {}) {
   try {
-    const payload = await fetchContentFromApi(contentKey)
+    const payload = await fetchContentFromApi(contentKey, options)
     return normalizeArrayData(payload?.value)
   } catch (err) {
     if (err?.status === 404) {
@@ -366,7 +390,7 @@ async function loadArrayContent(contentKey) {
 
 async function persistContentToApi(contentKey, value) {
   await putJson(
-    buildPublicApiUrl(`content/${encodeURIComponent(contentKey)}`),
+    buildAdminTenantApiUrl(`content/${encodeURIComponent(contentKey)}`),
     {
       value,
     },
@@ -379,8 +403,8 @@ async function persistContentToApi(contentKey, value) {
 export function getNews() {
   return []
 }
-export async function loadNews() {
-  return sanitizeNewsItems(await loadArrayContent('news'))
+export async function loadNews(options = {}) {
+  return sanitizeNewsItems(await loadArrayContent('news', options))
 }
 export async function saveNews(data) {
   const sanitizedData = sanitizeNewsItems(data)
@@ -398,7 +422,7 @@ export async function uploadCmsImage(blob, scope) {
   }
 
   const payload = await postBinary(
-    buildPublicApiUrl(`images/${encodeURIComponent(scope)}`),
+    buildAdminTenantApiUrl(`images/${encodeURIComponent(scope)}`),
     blob,
     { adminAuth: true }
   )
@@ -628,7 +652,7 @@ async function persistBottlesToApi(data) {
   )
 
   await putJson(
-    buildPublicApiUrl('items/replace'),
+    buildAdminTenantApiUrl('items/replace'),
     {
       items: [...whiskeyItems, ...rumItems],
     },
@@ -647,7 +671,7 @@ async function persistHoursToApi(data) {
   }
 
   await putJson(
-    buildPublicApiUrl('content/hours'),
+    buildAdminTenantApiUrl('content/hours'),
     { value },
     { adminAuth: true }
   )
@@ -666,7 +690,11 @@ async function fetchTenantItemsRaw(options = {}) {
 
   const suffix = params.toString()
   const endpoint = suffix ? `items?${suffix}` : 'items'
-  return fetchJson(buildPublicApiUrl(endpoint))
+  return fetchJson(
+    buildTenantApiUrl(endpoint, {
+      adminTenant: options.admin === true,
+    })
+  )
 }
 
 export async function getTenantItems(options = {}) {
@@ -680,9 +708,12 @@ export async function getTenantItems(options = {}) {
 }
 
 export async function deleteTenantItem(itemId) {
-  return deleteJson(buildPublicApiUrl(`items/${encodeURIComponent(itemId)}`), {
-    adminAuth: true,
-  })
+  return deleteJson(
+    buildAdminTenantApiUrl(`items/${encodeURIComponent(itemId)}`),
+    {
+      adminAuth: true,
+    }
+  )
 }
 
 export async function getTenantCategories() {
@@ -713,6 +744,19 @@ export async function getTenantContent(key) {
 export async function getPublicHours() {
   try {
     const payload = await fetchJson(buildPublicApiUrl('hours'))
+    const normalized = normalizeHoursData(payload?.value)
+    return normalized
+  } catch (err) {
+    if (err?.status === 404) {
+      return createEmptyHours()
+    }
+    throw err
+  }
+}
+
+export async function getAdminHours() {
+  try {
+    const payload = await fetchJson(buildAdminTenantApiUrl('hours'))
     const normalized = normalizeHoursData(payload?.value)
     return normalized
   } catch (err) {
@@ -760,8 +804,8 @@ export async function saveBottles(data) {
 export function getTastings() {
   return []
 }
-export async function loadTastings() {
-  return loadArrayContent('tastings')
+export async function loadTastings(options = {}) {
+  return loadArrayContent('tastings', options)
 }
 export async function saveTastings(data) {
   await persistContentToApi('tastings', data)
@@ -771,8 +815,8 @@ export async function saveTastings(data) {
 export function getMenu() {
   return []
 }
-export async function loadMenu() {
-  return loadArrayContent('menu')
+export async function loadMenu(options = {}) {
+  return loadArrayContent('menu', options)
 }
 export async function saveMenu(data) {
   await persistContentToApi('menu', data)

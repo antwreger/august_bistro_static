@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { getHours, getPublicHours, saveHours } from '../../utils/dataProvider'
+import { getAdminHours, getHours, saveHours } from '../../utils/dataProvider'
 import { Save, Trash2, Plus } from 'lucide-react'
 
 export default function HoursManager() {
@@ -14,7 +14,7 @@ export default function HoursManager() {
   useEffect(() => {
     let active = true
 
-    getPublicHours()
+    getAdminHours()
       .then((loaded) => {
         if (!active) return
         if (!loaded.extraLines) loaded.extraLines = []

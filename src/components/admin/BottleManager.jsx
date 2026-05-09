@@ -60,7 +60,7 @@ export default function BottleManager() {
 
   const loadData = async () => {
     try {
-      const loaded = await getBottles({ activeOnly: false })
+      const loaded = await getBottles({ activeOnly: false, admin: true })
       setData(loaded)
     } catch (_err) {
       setData({ whiskey: [], rums: [] })
