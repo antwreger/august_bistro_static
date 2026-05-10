@@ -447,7 +447,7 @@ section {
   width: 100%;
   height: 400px;
   object-fit: cover;
-  object-position: center 75%;
+  object-position: center 10%;
   opacity: 0.65;
   padding-top: 4.5rem;
 }

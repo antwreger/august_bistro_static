@@ -48,7 +48,7 @@ export default function Menu() {
   return (
     <section className="menu-section fade-near-header-text" id="meny">
       <img
-        src={new URL('../images/table.jpg', import.meta.url).href}
+        src={new URL('../images/table.webp', import.meta.url).href}
         loading="lazy"
         className="booking-img"
         alt="August Bistro interiör"
