@@ -85,10 +85,12 @@ Recovery:
 
 1. Log in as the env-only master admin.
 2. Open `/ab-admin-portal/tenant-admins`.
+
 3. Create or re-add the tenant with:
    - Slug: `a3d_dev`
    - Display name: `August Bistro`
    - Active: `true`
+
 4. Create or update the tenant admin row for that tenant with the correct admin username and admin email.
 5. Send a tenant admin reset link instead of writing a password into documentation.
 6. Restore missing content, categories, and items from the latest database backup or re-enter them through the CMS.
