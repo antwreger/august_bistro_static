@@ -2,10 +2,19 @@
   position: relative;
   min-height: 100vh;
   color: #fff;
-  background-image: url('../src/images/intebrakvalle.jpg');
+  background-image: url('../src/images/tasting.webp');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
+}
+
+.dryck-page-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--image-overlay-color);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .dryck-content-wrapper {

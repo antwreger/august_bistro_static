@@ -8,7 +8,7 @@ import { loadNews } from '../utils/dataProvider'
 import React, { useEffect, useState } from 'react'
 import Footer from '../components/Footer'
 import BackgroundImage from '../components/BackgroundImage'
-import aktuelltBgImg from '../images/august2.avif'
+import aktuelltBgImg from '../images/enigma.webp'
 import '../aktuellt.css'
 
 export default function Aktuellt() {
@@ -45,7 +45,6 @@ export default function Aktuellt() {
             src={aktuelltBgImg}
             alt="Aktuellt background"
             dim={0.65}
-            style={{ borderRadius: 0, height: 'auto', minHeight: '100vh' }}
           >
             <div className="news-content aktuellt-content">
               <div className="news-text-content">

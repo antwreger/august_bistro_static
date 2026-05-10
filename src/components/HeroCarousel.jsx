@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 const images = [
-  new URL('../images/carousel/2.jpg', import.meta.url).href,
-  new URL('../images/carousel/3.jpg', import.meta.url).href,
-  new URL('../images/carousel/5.jpg', import.meta.url).href,
-  new URL('../images/carousel/6.jpg', import.meta.url).href,
-  new URL('../images/carousel/7.jpg', import.meta.url).href,
-  new URL('../images/carousel/8.jpg', import.meta.url).href,
-  new URL('../images/carousel/9.jpg', import.meta.url).href,
-  new URL('../images/carousel/11.jpg', import.meta.url).href,
+  new URL('../images/bust_2.webp', import.meta.url).href,
+  new URL('../images/bottles.webp', import.meta.url).href,
+  new URL('../images/beer.webp', import.meta.url).href,
+  new URL('../images/tasting.webp', import.meta.url).href,
+  new URL('../images/books.webp', import.meta.url).href,
+  new URL('../images/table.webp', import.meta.url).href,
+  new URL('../images/perfection.webp', import.meta.url).href,
+  new URL('../images/joker.webp', import.meta.url).href,
+  new URL('../images/interior.webp', import.meta.url).href,
 ]
 
 export default function HeroCarousel() {

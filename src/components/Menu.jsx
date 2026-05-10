@@ -47,12 +47,14 @@ export default function Menu() {
 
   return (
     <section className="menu-section fade-near-header-text" id="meny">
-      <img
-        src={new URL('../images/table.webp', import.meta.url).href}
-        loading="lazy"
-        className="booking-img"
-        alt="August Bistro interiör"
-      />
+      <div className="image-overlay">
+        <img
+          src={new URL('../images/table.webp', import.meta.url).href}
+          loading="lazy"
+          className="booking-img"
+          alt="August Bistro interiör"
+        />
+      </div>
       <div className="menu-content">
         <div id="dynamic-menu">
           {sections &&

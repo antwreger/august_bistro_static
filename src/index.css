@@ -18,6 +18,7 @@
   --background-color: #000000;
   --font-family: 'Playfair Display', serif;
   --site-header-height: 64px;
+  --image-overlay-color: rgba(0, 0, 0, 0.55);
 }
 * {
   font-family: 'Playfair Display', serif;
@@ -262,7 +263,7 @@ section {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--image-overlay-color);
   z-index: 1;
   pointer-events: none;
 }
@@ -448,8 +449,32 @@ section {
   height: 400px;
   object-fit: cover;
   object-position: center 10%;
-  opacity: 0.65;
   padding-top: 4.5rem;
+}
+
+.findus-img {
+  width: 100%;
+  height: 400px;
+  object-fit: cover;
+  /* object-position: center -5%; */
+}
+
+.image-overlay {
+  position: relative;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.image-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--image-overlay-color);
+  pointer-events: none;
+}
+
+.image-overlay > img {
+  display: block;
 }
 
 /* yes we need to scale the images properly in real production lol */
@@ -603,7 +628,6 @@ body .form-group input[type='date'] {
 .findus-section {
   padding: 80px 20px;
   text-align: center;
-  min-height: calc(100vh - var(--site-header-height));
   box-sizing: border-box;
 }
 
@@ -646,11 +670,27 @@ footer {
   text-align: center;
   padding-top: 64px;
   padding-bottom: 20px;
+
 }
 
 footer p {
   font-size: small;
   margin: 0;
+}
+
+.footer_CTA {
+  margin-top: 1rem;
+  color: var(--CTA_Color);
+  font-size: var(--CTA_Font-Size);
+  font-weight: 500;
+}
+
+.footer_CTA_Right {
+  margin-top: 1rem;
+  color: var(--CTA_Color);
+  font-size: var(--CTA_Font-Size);
+  font-weight: 500;
+  text-align: right;
 }
 
 /* ====== HAMBURGER ====== */
@@ -812,7 +852,7 @@ footer p {
   .booking-hero {
     height: auto;
   }
-
+  
   /* Forms stack */
   .form-row {
     flex-direction: column;
@@ -821,8 +861,14 @@ footer p {
   .booking-content {
     padding: 28px;
   }
-
+  
   /* Find us grid wraps tighter */
+  .findus-img {
+     width: 100%;
+  height: 400px;
+  object-fit: cover;
+  object-position: center 15%;
+  }
   .findus-section {
     padding-top: 80px;
   }

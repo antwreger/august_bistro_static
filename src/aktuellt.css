@@ -41,9 +41,8 @@
 }
 
 .aktuellt-section .background-image-img {
-  width: 155%;
-  left: -54.5%;
-  object-position: center;
+  width: 100%;
+  object-position: center -5%;
 }
 
 .news-header-content {
