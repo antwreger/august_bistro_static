@@ -133,12 +133,19 @@ Admin writes require:
 
 - `POST /api/admin/login`
 - An HttpOnly admin session cookie
+
 - `X-Admin-CSRF` on unsafe admin write requests
+
 - Frontend admin/auth requests sent with `credentials: 'include'`
+
 - `public.admin_auth` from `platform-api/migrations/007_admin_auth.sql` for editable dashboard credentials
+
 - `platform-api/migrations/008_admin_password_reset.sql` for admin reset email and one-time reset token fields
+
 - `platform-api/migrations/009_tenant_admins.sql` for tenant-scoped admin ownership
+
 - `platform-api/migrations/010_tenant_active.sql` for non-destructive tenant disabling
+
 - Backend env values:
   - `ADMIN_USER`, `ADMIN_PASS`, and `ADMIN_EMAIL` for env-only master admin emergency/support access
   - `TENANT_ADMIN_DEFAULT_USER`, `TENANT_ADMIN_DEFAULT_PASS`, and `TENANT_ADMIN_DEFAULT_EMAIL` to seed an empty DB-backed tenant admin row
@@ -150,11 +157,22 @@ Admin writes require:
   - `ADMIN_RESET_LINK_BASE_URL`
   - `ADMIN_RESET_TOKEN_TTL_MS`
 
-`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links; after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs; after `010_tenant_active.sql` is applied, tenants have an `active` flag for non-destructive disabling. Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values. The API does not return plaintext tenant admin passwords or reset tokens.
+`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. 
+After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; 
+after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links; 
+after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs; 
+after `010_tenant_active.sql` is applied, tenants have an `active` flag for non-destructive disabling. 
+
+Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values. 
+The API does not return plaintext tenant admin passwords or reset tokens.
 
 Forgot-password applies only to `public.admin_auth.admin_email`. It must not match or reset `ADMIN_EMAIL`; master admin recovery is a manual server/env operation.
 
-The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants. Tenant deletion is intentionally not implemented; set `active=false` instead.
+The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. 
+Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. 
+Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants. 
+
+Tenant deletion is intentionally not implemented; set `active=false` instead.
 
 The public website remains configured by `VITE_TENANT_SLUG`. The authenticated admin CMS uses the tenant slug from `GET /api/admin/session` for tenant admins, so a tenant admin for a newly created tenant edits that tenant instead of the frontend build's public tenant slug. Master admin content editing falls back to `VITE_TENANT_SLUG`.
 
@@ -170,14 +188,16 @@ To re-add the production tenant:
 
 1. Log in as the env-only master admin.
 2. Open `/ab-admin-portal/tenant-admins`.
+
 3. Create the tenant with:
-   - Slug: `a3d_dev`
-   - Display name: `August Bistro`
+   - Slug: `slugName`
+   - Display name: `displayName`
    - Active: `true`
+   
 4. Create or update the tenant admin row for that tenant with the correct admin username and admin email.
 5. Send a tenant admin reset link instead of writing a password into documentation.
 6. Restore missing content, categories, and items from the latest database backup or re-enter them through the CMS.
-7. Verify `https://api.augustbistro.se/api/public/a3d_dev/hours` and the public site.
+7. Verify `https://api.augustbistro.se/api/public/slugName/hours` and the public site.
 
 Important: `tenant_content`, `categories`, `items`, and DB-backed tenant admin rows cascade from `public.tenants`. Re-adding a missing tenant creates a new empty tenant row; it does not restore deleted content by itself.
 
@@ -203,9 +223,11 @@ Confirm `docs/` contains the current built static output.
 
 Upload the contents of `docs/` to the Inleed web root, normally `public_html`, with `lftp` or the configured FTP/SFTP client.
 
-Use mirror/delete behavior only after confirming the remote path is the actual public web root. Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to Inleed.
+Use mirror/delete behavior only after confirming the remote path is the actual public web root. 
+Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to Inleed.
 
-The `public/.htaccess` file is copied into `docs/.htaccess` by Vite. It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
+The `public/.htaccess` file is copied into `docs/.htaccess` by Vite. 
+It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
 
 ### 3. Sync API to DigitalOcean
 
