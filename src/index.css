@@ -65,6 +65,19 @@ p {
   color: #cccccc;
 }
 
+.about-content p,
+.sprit-content p,
+.booking-content p,
+.contact-info > div > p,
+.news-section .news-text-content p,
+.news-section .news-excerpt,
+.news-section .more-info,
+.blob-content p,
+.blob-not-found p,
+.error-page__text {
+  font-size: 1.1rem;
+}
+
 .description {
   color: white;
   margin-bottom: 2rem;
