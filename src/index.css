@@ -36,10 +36,6 @@
   font-display: swap;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 .dyn-section h3 {
   color: var(--CTA_Color);
 }

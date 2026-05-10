@@ -5,10 +5,10 @@ let scrollToMiddleSubscribers = 0
 let scrollToMiddleOnHashChange = null
 
 const customScrollRules = {
-  '#meny': { behavior: 'smooth', block: 'start', offset: 80 },
-  '#dynamic-menu': { behavior: 'smooth', block: 'start', offset: 80 },
-  '#about': { behavior: 'smooth', block: 'start', offset: 80 },
-  '#findus': { behavior: 'smooth', block: 'start', offset: 80 },
+  '#meny': { behavior: 'auto', block: 'start', offset: 80 },
+  '#dynamic-menu': { behavior: 'auto', block: 'start', offset: 80 },
+  '#about': { behavior: 'auto', block: 'start', offset: 80 },
+  '#findus': { behavior: 'auto', block: 'start', offset: 80 },
 }
 
 export function scrollToId(id) {
@@ -23,7 +23,7 @@ export function scrollToId(id) {
     const scrollTop = window.scrollY + rect.top - rule.offset
     window.scrollTo({ top: scrollTop, behavior: rule.behavior })
   } else {
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target.scrollIntoView({ behavior: 'auto', block: 'center' })
   }
 
   return true

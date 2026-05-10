@@ -8,7 +8,7 @@ import { loadTastings } from '../utils/dataProvider'
 import HittaOss from '../components/HittaOss'
 import React, { useEffect, useState } from 'react'
 import BackgroundImage from '../components/BackgroundImage'
-import intebrakvalleImg from '../images/enhalvaugsut.png'
+import intebrakvalleImg from '../images/bust.webp'
 import { useBooking } from '../context/BookingContext'
 import '../aktuellt.css'
 
@@ -47,7 +47,6 @@ export default function DryckesprovningarPage() {
           src={intebrakvalleImg}
           alt="August Bistro dryckesprovningar background"
           dim={0.65}
-          style={{ borderRadius: 0, minHeight: 480 }}
         >
           <div className="news-content aktuellt-content">
             <div className="news-text-content">
