@@ -90,6 +90,34 @@ DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
 
 The DirectAdmin Login Key must allow `filemanager-actions` and should be restricted to the DigitalOcean droplet outbound IP. The upload root directory is relative to the DirectAdmin user home. The API uses that permission for `mkdir` and `upload`.
 
+## Public Read Protection
+
+`robots.txt` allows normal search crawling and points to `sitemap.xml`, while politely blocking common AI/training crawlers. Robots rules are voluntary; real cost protection is handled by the API.
+
+The public API caches successful GET responses in memory. Configure the TTL with:
+
+```env
+PUBLIC_CACHE_TTL_MS=600000
+```
+
+CMS saves/deletes invalidate the related public cache immediately. Public GET responses also send:
+
+```text
+Cache-Control: public, max-age=60, stale-while-revalidate=600
+```
+
+Public API GET requests are rate-limited per IP. Configure the defaults with:
+
+```env
+PUBLIC_API_RATE_LIMIT_WINDOW_MS=60000
+PUBLIC_API_RATE_LIMIT_MAX_REQUESTS=120
+PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS=30
+```
+
+The large-list limit applies to `/api/public/:tenant/items`, which serves the whisky/rum catalog. Static frontend assets are served by Inleed and are not rate-limited by `platform-api`.
+
+The Node API uses Express compression middleware for JSON/text responses. Do not add duplicate gzip/brotli handling in a reverse proxy unless it is configured to avoid recompressing already-compressed responses.
+
 ## Minimal Production Security
 
 Public reads and booking requests stay public.

@@ -62,6 +62,10 @@ PGPASSWORD=production-db-password
 CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se,http://localhost:5173,http://localhost:5174
 JSON_BODY_LIMIT=5mb
 CMS_IMAGE_UPLOAD_BODY_LIMIT=512kb
+PUBLIC_CACHE_TTL_MS=600000
+PUBLIC_API_RATE_LIMIT_WINDOW_MS=60000
+PUBLIC_API_RATE_LIMIT_MAX_REQUESTS=120
+PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS=30
 
 ADMIN_USER=master-admin
 ADMIN_PASS=replace-with-long-random-master-password
@@ -98,6 +102,7 @@ With this setup, CMS edits made locally are production database edits.
 `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
 `AUTH_FROM_EMAIL` is used for admin password reset email and falls back to `BOOKING_FROM_EMAIL` when unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
+`PUBLIC_CACHE_TTL_MS` controls the in-memory cache for successful public API GET responses. CMS saves/deletes invalidate the related public cache immediately; if the process restarts, the cache is rebuilt on demand. `PUBLIC_API_RATE_LIMIT_*` throttles public API reads per IP, and `PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS` applies a tighter per-IP limit to the large `/items` bottle list endpoint.
 `ADMIN_USER`, `ADMIN_PASS`, and `ADMIN_EMAIL` are the env-only master admin account for owner/support access. They are not shown in the UI, are not editable from the CMS, and are not resettable through forgot-password.
 `TENANT_ADMIN_DEFAULT_USER`, `TENANT_ADMIN_DEFAULT_PASS`, and `TENANT_ADMIN_DEFAULT_EMAIL` are only used to seed an empty `public.admin_auth` tenant admin row. After that, the tenant admin is DB-backed and edited from `Profil`.
 `ADMIN_SESSION_SECRET` is required for CMS login and CMS write requests. Admin sessions are stored in HttpOnly cookies and unsafe admin writes require the API-issued CSRF token. `ADMIN_RESET_LINK_BASE_URL` and `ADMIN_RESET_TOKEN_TTL_MS` configure one-time tenant admin password reset links.

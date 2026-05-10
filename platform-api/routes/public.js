@@ -35,7 +35,32 @@ const parsedPublicCacheTtlMs = Number(process.env.PUBLIC_CACHE_TTL_MS)
 const PUBLIC_CACHE_TTL_MS =
   Number.isFinite(parsedPublicCacheTtlMs) && parsedPublicCacheTtlMs >= 0
     ? parsedPublicCacheTtlMs
-    : 30000
+    : 10 * 60 * 1000
+const PUBLIC_API_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=600'
+const parsedPublicApiRateLimitWindowMs = Number(
+  process.env.PUBLIC_API_RATE_LIMIT_WINDOW_MS
+)
+const PUBLIC_API_RATE_LIMIT_WINDOW_MS =
+  Number.isFinite(parsedPublicApiRateLimitWindowMs) &&
+  parsedPublicApiRateLimitWindowMs > 0
+    ? parsedPublicApiRateLimitWindowMs
+    : 60000
+const parsedPublicApiRateLimitMaxRequests = Number(
+  process.env.PUBLIC_API_RATE_LIMIT_MAX_REQUESTS
+)
+const PUBLIC_API_RATE_LIMIT_MAX_REQUESTS =
+  Number.isFinite(parsedPublicApiRateLimitMaxRequests) &&
+  parsedPublicApiRateLimitMaxRequests > 0
+    ? parsedPublicApiRateLimitMaxRequests
+    : 120
+const parsedPublicApiLargeListRateLimitMaxRequests = Number(
+  process.env.PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS
+)
+const PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS =
+  Number.isFinite(parsedPublicApiLargeListRateLimitMaxRequests) &&
+  parsedPublicApiLargeListRateLimitMaxRequests > 0
+    ? parsedPublicApiLargeListRateLimitMaxRequests
+    : 30
 const parsedBookingRateLimitWindowMs = Number(
   process.env.BOOKING_RATE_LIMIT_WINDOW_MS
 )
@@ -56,6 +81,7 @@ const BOOKING_RATE_LIMIT_MAX_REQUESTS =
 const publicCache = new Map()
 const publicCacheLoads = new Map()
 const publicCacheGenerations = new Map()
+const publicReadRateLimitEntries = new Map()
 const bookingRateLimitEntries = new Map()
 
 function isPublicCacheEnabled() {
@@ -183,7 +209,7 @@ function invalidateTenantPublicCache(tenant, scopes = []) {
   }
 }
 
-function getBookingClientIp(req) {
+function getClientIp(req) {
   const forwardedFor = req.headers['x-forwarded-for']
 
   if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
@@ -199,6 +225,74 @@ function getBookingClientIp(req) {
   return req.ip || req.socket?.remoteAddress || 'unknown'
 }
 
+function getRecentRateLimitEntries(entries, key, windowMs) {
+  const windowStart = Date.now() - windowMs
+  const timestamps = (entries.get(key) || []).filter(
+    (timestamp) => timestamp > windowStart
+  )
+
+  entries.set(key, timestamps)
+  return timestamps
+}
+
+function isLargePublicListRequest(req) {
+  return /^\/[^/]+\/items\/?$/.test(req.path)
+}
+
+function consumePublicReadQuota(req) {
+  const ip = getClientIp(req)
+  const now = Date.now()
+  const generalKey = `public-read::${ip}`
+  const generalEntries = getRecentRateLimitEntries(
+    publicReadRateLimitEntries,
+    generalKey,
+    PUBLIC_API_RATE_LIMIT_WINDOW_MS
+  )
+
+  if (generalEntries.length >= PUBLIC_API_RATE_LIMIT_MAX_REQUESTS) {
+    return false
+  }
+
+  generalEntries.push(now)
+  publicReadRateLimitEntries.set(generalKey, generalEntries)
+
+  if (!isLargePublicListRequest(req)) {
+    return true
+  }
+
+  const largeListKey = `public-read-large-list::${ip}`
+  const largeListEntries = getRecentRateLimitEntries(
+    publicReadRateLimitEntries,
+    largeListKey,
+    PUBLIC_API_RATE_LIMIT_WINDOW_MS
+  )
+
+  if (largeListEntries.length >= PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS) {
+    return false
+  }
+
+  largeListEntries.push(now)
+  publicReadRateLimitEntries.set(largeListKey, largeListEntries)
+  return true
+}
+
+function limitPublicReadRequests(req, res, next) {
+  if (req.method !== 'GET') {
+    return next()
+  }
+
+  if (!consumePublicReadQuota(req)) {
+    return res.status(429).json({ error: 'Too many public API requests' })
+  }
+
+  return next()
+}
+
+function sendPublicJson(res, payload) {
+  res.set('Cache-Control', PUBLIC_API_CACHE_CONTROL)
+  return res.json(payload)
+}
+
 function createBookingRateLimitKey(tenant, scope, value) {
   return `${tenant}::${scope}::${value}`
 }
@@ -207,7 +301,7 @@ function assertBookingRateLimit(req, tenant, booking) {
   const now = Date.now()
   const windowStart = now - BOOKING_RATE_LIMIT_WINDOW_MS
   const rateLimitKeys = [
-    createBookingRateLimitKey(tenant, 'ip', getBookingClientIp(req)),
+    createBookingRateLimitKey(tenant, 'ip', getClientIp(req)),
     createBookingRateLimitKey(tenant, 'email', booking.email.toLowerCase()),
   ]
 
@@ -293,6 +387,8 @@ function requireAdminTenantAccess(req, res, next) {
   return res.status(403).json({ error: 'Tenant admin access denied' })
 }
 
+router.use(limitPublicReadRequests)
+
 router.get('/:tenant/items', async (req, res) => {
   const { tenant } = req.params
   const { category } = req.query
@@ -315,7 +411,7 @@ router.get('/:tenant/items', async (req, res) => {
           activeOnly,
         })
     )
-    res.json(rows)
+    sendPublicJson(res, rows)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load items')
   }
@@ -330,7 +426,7 @@ router.get('/:tenant/categories', async (req, res) => {
       buildPublicCacheKey(tenant, 'categories'),
       () => getCategoriesByTenant(pool, tenant)
     )
-    res.json(rows)
+    sendPublicJson(res, rows)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load categories')
   }
@@ -345,7 +441,7 @@ router.get('/:tenant/content', async (req, res) => {
       buildPublicCacheKey(tenant, 'content'),
       () => getTenantContents(pool, tenant)
     )
-    res.json(rows)
+    sendPublicJson(res, rows)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load content')
   }
@@ -360,7 +456,7 @@ router.get('/:tenant/content/:key', async (req, res) => {
       buildPublicCacheKey(tenant, 'content', `key=${encodeURIComponent(key)}`),
       () => getTenantContent(pool, tenant, key)
     )
-    res.json(row)
+    sendPublicJson(res, row)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load content')
   }
@@ -375,7 +471,7 @@ router.get('/:tenant/hours', async (req, res) => {
       buildPublicCacheKey(tenant, 'hours'),
       () => getTenantContent(pool, tenant, 'hours')
     )
-    res.json(row)
+    sendPublicJson(res, row)
   } catch (err) {
     handleRouteError(res, err, 'Failed to load hours')
   }

@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import compression from 'compression'
 import cors from 'cors'
 import express from 'express'
 import adminRoutes from './routes/admin.js'
@@ -26,6 +27,7 @@ const corsOptions = {
 }
 
 app.set('trust proxy', 1)
+app.use(compression())
 app.use(cors(corsOptions))
 app.options('*', cors(corsOptions))
 app.use((_req, res, next) => {
