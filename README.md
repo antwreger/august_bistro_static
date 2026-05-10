@@ -177,17 +177,23 @@ Configured in `src/main.jsx` (BrowserRouter):
 - Two admin accounts exist:
   - The master admin is `ADMIN_USER` / `ADMIN_PASS` / `ADMIN_EMAIL` in backend env only. It is emergency/support access and is not editable or resettable from the CMS.
   - Tenant admins are DB-backed rows in `public.admin_auth`, associated to `public.tenants` by `tenant_id`. There is one tenant admin per tenant for now.
+  
 - The master admin sees the master-only `Tenant management` section. Tenant admins do not see or access this section.
 - `Tenant management` lets the master admin view tenant identifiers/slugs, create tenants with slug/display name, edit tenant display name and active status, create a missing tenant admin row, edit tenant admin username/email, and send a tenant admin reset link. It never displays password hashes, plaintext passwords, or reset tokens.
+
 - Tenant deletion is intentionally not implemented. Disable a tenant by setting `active` to `false`.
 - Tenant admins use `Profil` to edit only their own username, email, and password.
 - Tenant admin CMS editors read and write the tenant slug from the authenticated admin session. They do not use the public site `VITE_TENANT_SLUG`.
+
 - In `Profil` admin, `Admin e-postadress` stores the tenant admin email address used for password reset links. If it is empty, reset requests cannot send email.
 - In `Profil` admin, `Uppdatera lösenord` also saves pending username/admin email edits before completing the profile update.
+
 - In `Matmeny` admin (`/ab-admin-portal/menu`), section titles are edited explicitly:
   - Click the section edit icon (`pencil`) to start editing.
   - `Spara` commits the new title, `Avbryt` discards it.
+
   - Keyboard shortcuts: `Enter` = save, `Escape` = cancel.
+
 - In `Aktuellt` and `Dryckesprovningar` admin:
   - News inline images and tasting thumbnails are resized and compressed in the browser before saving.
   - Optimized images are uploaded through `platform-api` to DirectAdmin File Manager storage before the content is saved.
@@ -199,106 +205,133 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `GET /health`
   - Healthy DB: `200` with `{ "ok": true, "db": true }`
   - Unhealthy DB: `500` with `{ "ok": true, "db": false }`
+
 - `GET /api/public/:tenant/items`
   - Returns tenant-scoped items joined with category data
   - Optional query params:
     - `category=<category-name-or-slug>`
     - `activeOnly=true|false` (default: `true`)
+
 - `GET /api/public/:tenant/categories`
   - Returns category rows from `public.categories`
+
 - `GET /api/public/:tenant/content/:key`
   - Returns tenant content blob:
     - `{ "key": "...", "value": { ... }, "updated_at": "..." }`
+
 - `GET /api/public/:tenant/content`
   - Returns all tenant content entries:
     - `[{ "key": "...", "value": <json>, "updated_at": "..." }]`
+
 - `GET /api/public/:tenant/hours`
   - Alias for `GET /api/public/:tenant/content/hours`
+
 - `POST /api/public/:tenant/bookings`
   - Sends an admin email for a booking request
   - Request body:
     - `{ "booking_type": "middag", "name": "...", "email": "...", "date": "...", "time": "...", "guests": "...", "special_needs": "...", "tastingTitle": "..." }`
+
 - `POST /api/public/:tenant/images/:scope`
   - Requires admin session cookie and CSRF token
   - Uploads one optimized image body to DirectAdmin File Manager storage
   - Supported scopes: `news`, `tastings`
   - Supported request content types: `image/avif`, `image/gif`, `image/jpeg`, `image/png`, `image/webp`
   - Returns `{ "url": "https://...", "mimeType": "...", "byteSize": 123 }`
+
 - `POST /api/admin/login`
   - Tries the DB-backed tenant admin first
   - Also allows env-only master admin credentials from `ADMIN_USER` and `ADMIN_PASS`
   - If the tenant admin row is missing, `TENANT_ADMIN_DEFAULT_*` can seed that row without using or mutating the master admin identity
   - Sets an HttpOnly admin session cookie and returns a CSRF token for CMS write requests
+
 - `POST /api/admin/password-reset/request`
   - Public route; does not require an admin session
   - Request body: `{ "email": "..." }`
   - Always returns the same generic success message
   - If `public.admin_auth.admin_email` matches, stores only a one-time reset token hash and sends a reset email through Resend
+
 - `POST /api/admin/password-reset/confirm`
   - Public route; does not require an admin session
   - Request body: `{ "token": "...", "password": "..." }`
   - Validates the one-time token, stores the new salted password hash, consumes the token, and increments `token_version` so old sessions are invalidated
+
 - `POST /api/admin/logout`
   - Clears the admin session cookie
+
 - `GET /api/admin/session`
   - Verifies the current admin session cookie and returns the CSRF token plus `accountType` / `isMasterAdmin`
+
 - `GET /api/admin/tenants`
   - Requires env master admin session
   - Returns tenant identifiers/slugs/names, active status, and tenant admin username/email summaries
+
 - `POST /api/admin/tenants`
   - Requires env master admin session and CSRF token
   - Creates a tenant:
     - `{ "slug": "tenant_slug", "name": "Tenant Display Name" }`
   - Slugs must be unique and contain only lowercase letters, numbers, hyphens, or underscores
+
 - `PUT /api/admin/tenants/:tenantId`
   - Requires env master admin session and CSRF token
   - Updates tenant display name and active status:
     - `{ "name": "Tenant Display Name", "active": true }`
+
 - `GET /api/admin/tenants/:tenantId/admin`
   - Requires env master admin session
   - Returns one tenant and its tenant admin summary, without password hash or reset token data
+
 - `PUT /api/admin/tenants/:tenantId/admin`
   - Requires env master admin session and CSRF token
   - Creates or updates the tenant admin username/email:
     - `{ "username": "...", "adminEmail": "..." }`
   - When creating a missing tenant admin with an email, stores a hidden one-way-hashed temporary password and sends a reset link; no plaintext password is returned
+
 - `POST /api/admin/tenants/:tenantId/admin/reset-password`
   - Requires env master admin session and CSRF token
   - Sends a tenant admin reset link to the saved tenant admin email
+
 - `GET /api/admin/profile`
   - Requires tenant admin session cookie
   - Returns the signed-in tenant admin username and reset email
+
 - `PUT /api/admin/profile`
   - Requires tenant admin session cookie and CSRF token
   - Updates the signed-in tenant admin username and reset email:
     - `{ "username": "...", "adminEmail": "..." }`
+
 - `PUT /api/admin/profile/password`
   - Requires tenant admin session cookie and CSRF token
   - Updates the signed-in tenant admin password after validating the current password:
     - `{ "currentPassword": "...", "newPassword": "..." }`
+
 - `PUT /api/public/:tenant/items/replace`
   - Requires admin session cookie and CSRF token
   - Tenant admins can write only their own tenant slug; master admin can write any tenant
   - Replaces items for categories present in request payload:
     - `{ "items": [{ "category": "...", "name": "...", "price_text": "...", "metadata": { ... } }] }`
+
 - `PUT /api/public/:tenant/content/:key`
   - Requires admin session cookie and CSRF token
   - Tenant admins can write only their own tenant slug; master admin can write any tenant
   - Upserts tenant content blob:
     - `{ "value": <any-json> }`
+
 - `PUT /api/public/:tenant/hours`
   - Requires admin session cookie and CSRF token
   - Tenant admins can write only their own tenant slug; master admin can write any tenant
   - Alias write endpoint for hours content (`key = "hours"`)
+
 - `DELETE /api/public/:tenant/items/:itemId`
   - Requires admin session cookie and CSRF token
   - Tenant admins can delete only within their own tenant slug; master admin can delete within any tenant
   - Deletes one tenant-scoped item
   - If that item was the last row in its category, the category row is deleted too
+
 - `DELETE /api/public/:tenant/content/:key`
   - Requires admin session cookie and CSRF token
   - Tenant admins can delete only within their own tenant slug; master admin can delete within any tenant
   - Deletes one tenant content blob by key
+
 - `DELETE /api/public/:tenant/hours`
   - Requires admin session cookie and CSRF token
   - Tenant admins can delete only within their own tenant slug; master admin can delete within any tenant
@@ -306,7 +339,7 @@ Configured in `src/main.jsx` (BrowserRouter):
 
 ## Database migrations
 
-Apply migrations in this order:
+Apply migrations in this order (if needed):
 
 1. `platform-api/migrations/001_init.sql`
 2. `platform-api/migrations/002_categories_items.sql`
@@ -316,16 +349,21 @@ Apply migrations in this order:
 6. `platform-api/migrations/008_admin_password_reset.sql`
 7. `platform-api/migrations/009_tenant_admins.sql`
 8. `platform-api/migrations/010_tenant_active.sql`
-9. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed)
+9. `platform-api/migrations/005_seed_dev_tenant.sql` (optional local/dev seed, currently unused)
 
 Notes:
 
 - `003` adds generic tenant-scoped JSON content (`tenant_content`), including support for `hours` under key `"hours"`.
+
 - `006` removes the legacy `public.bottles` table after you have moved fully to the tenant/category/item model.
+
 - `007` adds `public.admin_auth` for the editable tenant admin profile. `ADMIN_USER` / `ADMIN_PASS` never seed or overwrite this row; an empty row is seeded only from `TENANT_ADMIN_DEFAULT_*`.
+
 - `008` adds `admin_email` and one-time admin password reset token fields to `public.admin_auth`.
 - `009` adds `tenant_id` to `public.admin_auth`, removes the old singleton check, enforces one tenant admin per tenant, and assigns the legacy `primary` row to the only tenant when exactly one tenant exists.
+
 - `010` adds `public.tenants.active` as the non-destructive tenant disable flag.
+
 - `005` seeds `dev_tenant` with:
   - categories: `Whiskey`, `Rum`
   - sample items in each category
@@ -335,47 +373,67 @@ Notes:
 
 - Tenant public fetches use:
   - `${VITE_API_URL}/api/public/${VITE_TENANT_SLUG || 'a3d_dev'}/*`
+
 - For local seeded testing, set:
   - `VITE_TENANT_SLUG=dev_tenant`
+
 - Public website pages use `VITE_TENANT_SLUG`.
+
 - Authenticated admin CMS pages use the tenant slug returned by `GET /api/admin/session` for tenant admins, so another tenant admin can use the same admin bundle without editing the `a3d_dev` tenant. Master admin CMS content editing falls back to `VITE_TENANT_SLUG`.
+
 - Frontend runtime content is DB-backed API only. News, menu, tastings, drink items, and hours are read from the API and are not cached in `localStorage`.
+
 - News rich-text images and tasting thumbnails are uploaded to hosted DirectAdmin File Manager storage before saving content.
 - The default CMS image optimizer limits are:
   - News inline images: `1000x1000`, `143360` bytes, WebP preferred.
   - Tasting images: `1000x700`, `122880` bytes, WebP preferred.
+
 - Image optimization can be tuned at build time with `VITE_CMS_INLINE_IMAGE_MAX_WIDTH`, `VITE_CMS_INLINE_IMAGE_MAX_HEIGHT`, `VITE_CMS_INLINE_IMAGE_MAX_BYTES`, `VITE_CMS_THUMBNAIL_IMAGE_MAX_WIDTH`, `VITE_CMS_THUMBNAIL_IMAGE_MAX_HEIGHT`, `VITE_CMS_THUMBNAIL_IMAGE_MAX_BYTES`, `VITE_CMS_IMAGE_QUALITY`, `VITE_CMS_IMAGE_MIN_QUALITY`, `VITE_CMS_IMAGE_QUALITY_STEP`, `VITE_CMS_IMAGE_SCALE_STEP`, and `VITE_CMS_IMAGE_MAX_ATTEMPTS`.
+
 - Public API read responses are cached in-process inside `platform-api/routes/public.js` for `PUBLIC_CACHE_TTL_MS` milliseconds (default `30000`).
 - Public API cache entries are invalidated immediately on API writes for the affected tenant/scope (`items`, `categories`, `content`, `hours`).
+
 - TTL remains as a fallback for out-of-band DB writes that bypass the API process.
+
 - `getBottles()` fetches generic `/items` and maps them to the current `{ whiskey, rums }` UI shape used by the drink list editor and frontend pages.
+
 - Opening hours (`Hitta Oss`, booking modal) fetch from:
   - `GET /api/public/:tenant/hours`
+
 - Booking requests post to:
   - `POST /api/public/:tenant/bookings`
   - The API sends the notification email using the configured Resend API key over HTTPS.
+
 - CMS image uploads post to:
   - `POST /api/public/:tenant/images/news`
   - `POST /api/public/:tenant/images/tastings`
+
   - The API creates the tenant/scope directory through DirectAdmin `POST /api/filemanager-actions/mkdir`.
   - The API forwards the already optimized image body to DirectAdmin `POST /api/filemanager-actions/upload`.
+
 - Admin writes go directly to the API:
   - Authenticated writes use an HttpOnly admin session cookie plus `X-Admin-CSRF`.
   - Login: `POST /api/admin/login`
+
   - Password reset request: `POST /api/admin/password-reset/request`
   - Password reset confirm: `POST /api/admin/password-reset/confirm`
+  
   - Session check: `GET /api/admin/session`
   - Logout: `POST /api/admin/logout`
   - Tenant management, master-only: `GET|POST /api/admin/tenants`, `PUT /api/admin/tenants/:tenantId`, `GET|PUT /api/admin/tenants/:tenantId/admin`, `POST /api/admin/tenants/:tenantId/admin/reset-password`
+  
   - Profile: `GET /api/admin/profile`
   - Username change: `PUT /api/admin/profile`
   - Password change: `PUT /api/admin/profile/password`
+  
   - Bottles add/edit: `PUT /api/public/:tenant/items/replace`
   - Bottles delete: `DELETE /api/public/:tenant/items/:itemId`
+  
   - Hours: `PUT /api/public/:tenant/content/hours`
   - News: `PUT /api/public/:tenant/content/news`
   - Menu: `PUT /api/public/:tenant/content/menu`
   - Tastings: `PUT /api/public/:tenant/content/tastings`
+
 - Missing tenant content keys resolve to empty UI state until content is created in the DB.
 
 ## Scripts
@@ -399,10 +457,17 @@ Backend (`platform-api/package.json`):
   - `outDir: 'docs'`
 - Frontend routing uses `BrowserRouter`, so production hosting must rewrite app routes to `index.html`.
 - If the frontend is served from a subpath instead of `/`, set Vite `base` to that subpath.
+
 - Nginx and PM2 are not managed in this repository.
+
 - The API JSON parser limit is controlled by `JSON_BODY_LIMIT` and defaults to `5mb`.
 - CMS image upload body size is controlled by `CMS_IMAGE_UPLOAD_BODY_LIMIT` and defaults to `512kb`.
+
 - If a reverse proxy sits in front of the API, its request body limit must allow the configured CMS image upload limit.
+
 - DirectAdmin image uploads require `DIRECTADMIN_API_URL`, `DIRECTADMIN_USERNAME`, `DIRECTADMIN_LOGIN_KEY`, `DIRECTADMIN_UPLOAD_ROOT_DIR`, and `DIRECTADMIN_PUBLIC_BASE_URL` in the backend runtime environment.
+
 - Deployment/update order is documented in [DEPLOYMENT.md](./DEPLOYMENT.md#deployment--update-path) and [UPDATE.MD](./UPDATE.MD#deployment-order-summary). Run unapplied migrations in the order above before restarting the API.
-- Public API caching is process-local memory. If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.
+
+- Public API caching is process-local memory. 
+If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.
