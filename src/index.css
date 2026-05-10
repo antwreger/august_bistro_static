@@ -9,6 +9,7 @@
   --secondary-color: #555555;
   --CTA_Color: #ca9f72;
   --CTA_Font-Size: 16px;
+  --CTA_Footer_Font-Size: 14px;
   --CTA_Hover_Color: #000000;
   --CTA_Border-Radius: 32px;
   --CTA_Border: 1px solid #ca9f72;
@@ -673,23 +674,32 @@ footer {
 
 }
 
+.footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 1rem;
+  padding-inline: 20px;
+}
+
 footer p {
-  font-size: small;
   margin: 0;
 }
 
 .footer_CTA {
-  margin-top: 1rem;
+  grid-column: 2;
+  justify-self: center;
   color: var(--CTA_Color);
-  font-size: var(--CTA_Font-Size);
+  font-size: var(--CTA_Footer_Font-Size);
   font-weight: 500;
 }
 
 .footer_CTA_Right {
-  margin-top: 1rem;
+  grid-column: 3;
+  justify-self: end;
   color: var(--CTA_Color);
-  font-size: var(--CTA_Font-Size);
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 400;
   text-align: right;
 }
 
@@ -925,6 +935,20 @@ section {
 
   header.is-fading::after {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer {
+    grid-template-columns: 1fr;
+    row-gap: 0.5rem;
+  }
+
+  .footer_CTA,
+  .footer_CTA_Right {
+    grid-column: 1;
+    justify-self: center;
+    text-align: center;
   }
 }
 
