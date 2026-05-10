@@ -165,12 +165,6 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `/504`
 - `*` catch-all -> custom 404 page
 
-## Header UI
-
-- The header language dropdown (`src/components/Header.jsx`) uses `SV`/`EN` option labels and custom SVG flag icons for Sweden (`sv`) and UK (`en`) rendered from CSS in `src/index.css`.
-- The Instagram icon link and language dropdown are aligned with shared fixed control heights in `src/index.css`.
-- The language flag graphics are sized to match the Instagram icon size for consistent header icon scale.
-
 ## Admin behavior
 
 - The admin login page has `Glömt lösenord?`, which opens an email reset request modal. The request response is always the same generic success text and does not reveal whether the email exists.
