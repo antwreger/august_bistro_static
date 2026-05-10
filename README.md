@@ -5,6 +5,11 @@ This repository contains:
 - A Vite + React frontend (`/`)
 - A Node.js + Express + PostgreSQL API (`/platform-api`)
 
+## Operational docs
+
+- [DEPLOYMENT.md](./DEPLOYMENT.md) - production deployment, backend env requirements, and missing production tenant recovery.
+- [UPDATE.MD](./UPDATE.MD) - routine update checklist, post-deploy checks, and the `a3d_dev` production tenant recovery path.
+
 ## Repository structure
 
 ```text
@@ -28,14 +33,16 @@ This repository contains:
 
 ## Deployment
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for the production deployment walkthrough.
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the production deployment walkthrough and [UPDATE.MD](./UPDATE.MD) for the routine update checklist.
 
 The short version:
 
 - Upload only the built `docs/` contents to the Inleed web root.
 - Run `platform-api` on DigitalOcean, not on FTP hosting.
-- Use `.env.production` for frontend build-time values and `platform-api/.env.production` or server-managed environment variables for backend secrets.
+- Use `.env.production` for frontend build-time values.
+- The backend production env on DigitalOcean should match the required keys in `platform-api/.env.production.example`, but with real rotated credentials kept only on the server.
 - Keep `VITE_ADMIN_USER` and `VITE_ADMIN_PASS` out of production builds; admin credentials are backend-only. `ADMIN_USER` / `ADMIN_PASS` are the env-only master admin, while the editable tenant admin is stored by the API in `public.admin_auth`.
+- The current production public tenant slug is `a3d_dev`; if that tenant is missing, re-add it with that exact slug and restore content from backup or the CMS.
 
 ## Local development
 
@@ -67,12 +74,12 @@ PUBLIC_API_RATE_LIMIT_WINDOW_MS=60000
 PUBLIC_API_RATE_LIMIT_MAX_REQUESTS=120
 PUBLIC_API_LARGE_LIST_RATE_LIMIT_MAX_REQUESTS=30
 
-ADMIN_USER=master-admin
+ADMIN_USER=replace-with-master-admin-username
 ADMIN_PASS=replace-with-long-random-master-password
-ADMIN_EMAIL=owner@example.com
-TENANT_ADMIN_DEFAULT_USER=user-here
-TENANT_ADMIN_DEFAULT_PASS=password-here
-TENANT_ADMIN_DEFAULT_EMAIL=email@example.com
+ADMIN_EMAIL=replace-with-master-admin-email
+TENANT_ADMIN_DEFAULT_USER=replace-with-tenant-admin-username
+TENANT_ADMIN_DEFAULT_PASS=replace-with-long-random-tenant-admin-password
+TENANT_ADMIN_DEFAULT_EMAIL=replace-with-tenant-admin-email
 ADMIN_SESSION_SECRET=replace-with-local-session-secret
 ADMIN_SESSION_TTL_MS=43200000
 ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS=900000
@@ -80,21 +87,21 @@ ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS=8
 ADMIN_RESET_LINK_BASE_URL=https://augustbistro.se/ab-admin-portal/reset-password
 ADMIN_RESET_TOKEN_TTL_MS=1800000
 
-DIRECTADMIN_API_URL=https://prime6.inleed.net:2222
+DIRECTADMIN_API_URL=https://replace-with-directadmin-host:2222
 DIRECTADMIN_USERNAME=your-directadmin-username
 DIRECTADMIN_LOGIN_KEY=your-directadmin-login-key-value
 DIRECTADMIN_UPLOAD_ROOT_DIR=domains/augustbistro.se/public_html/public
 DIRECTADMIN_PUBLIC_BASE_URL=https://augustbistro.se/public
 DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
 
-RESEND_API_KEY=changeme
+RESEND_API_KEY=replace-with-resend-api-key
 RESEND_REQUEST_TIMEOUT_MS=10000
 AUTH_FROM_EMAIL=no-reply@augustbistro.se
 BOOKING_RATE_LIMIT_WINDOW_MS=60000
 BOOKING_RATE_LIMIT_MAX_REQUESTS=5
 BOOKING_FROM_NAME=August Bistro
-BOOKING_FROM_EMAIL=mailer@example.com
-BOOKING_ADMIN_EMAIL=admin@example.com
+BOOKING_FROM_EMAIL=replace-with-booking-sender-email
+BOOKING_ADMIN_EMAIL=replace-with-booking-recipient-email
 ```
 
 With this setup, CMS edits made locally are production database edits.
@@ -383,5 +390,5 @@ Backend (`platform-api/package.json`):
 - CMS image upload body size is controlled by `CMS_IMAGE_UPLOAD_BODY_LIMIT` and defaults to `512kb`.
 - If a reverse proxy sits in front of the API, its request body limit must allow the configured CMS image upload limit.
 - DirectAdmin image uploads require `DIRECTADMIN_API_URL`, `DIRECTADMIN_USERNAME`, `DIRECTADMIN_LOGIN_KEY`, `DIRECTADMIN_UPLOAD_ROOT_DIR`, and `DIRECTADMIN_PUBLIC_BASE_URL` in the backend runtime environment.
-- Admin password reset deployment order: deploy API code, run `platform-api/migrations/008_admin_password_reset.sql`, restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`, then deploy the frontend build.
+- Deployment/update order is documented in [DEPLOYMENT.md](./DEPLOYMENT.md#deployment--update-path) and [UPDATE.MD](./UPDATE.MD#deployment-order-summary). Run unapplied migrations in the order above before restarting the API.
 - Public API caching is process-local memory. If the API is later scaled to multiple Node processes or updated directly in the DB, use a shared invalidation mechanism such as Postgres `LISTEN/NOTIFY` or Redis.

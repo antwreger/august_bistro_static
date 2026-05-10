@@ -9,6 +9,13 @@
 
 The admin CMS is part of the frontend build at `/ab-admin-portal`, but CMS saves go through `platform-api`.
 
+## Secret Handling
+
+- Do not commit or paste real passwords, API keys, login keys, session secrets, FTP credentials, database credentials, or reset tokens into this file.
+- Use placeholders in documentation and keep real values only in local ignored env files, the production server env, or the relevant provider consoles.
+- If an env file already exists in production, edit only the required keys. Do not replace it from an example file.
+- Frontend `VITE_` values are public because they are bundled into browser JavaScript.
+
 ## Environment Files
 
 Use separate local and production env files.
@@ -43,7 +50,7 @@ Backend API:
 - Production server: `platform-api/.env.production` or server-managed environment variables
 - Template: `platform-api/.env.production.example`
 
-The backend production env contains private values: database credentials, booking email credentials, admin account credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
+The backend production env should match the required keys in `platform-api/.env.production.example`, but with the real rotated production credentials on the server. It contains private values: database credentials, booking email credentials, admin account credentials, session secrets, Resend credentials, and the DirectAdmin Login Key used for hosted CMS image uploads.
 
 Production `CORS_ORIGINS` must contain exact frontend origins only, for example:
 
@@ -59,9 +66,9 @@ For admin accounts, configure:
 ADMIN_USER=replace-with-master-admin-username
 ADMIN_PASS=replace-with-long-random-master-admin-password
 ADMIN_EMAIL=replace-with-master-admin-email
-TENANT_ADMIN_DEFAULT_USER=jeanette_bistro
-TENANT_ADMIN_DEFAULT_PASS=august2024
-TENANT_ADMIN_DEFAULT_EMAIL=anders.jakobsen.hofsten@gmail.com
+TENANT_ADMIN_DEFAULT_USER=replace-with-tenant-admin-username
+TENANT_ADMIN_DEFAULT_PASS=replace-with-long-random-tenant-admin-password
+TENANT_ADMIN_DEFAULT_EMAIL=replace-with-tenant-admin-email
 ```
 
 The master admin is env-only emergency/support access. Tenant admins are editable client-facing `public.admin_auth` rows associated to `public.tenants` by `tenant_id`; keep one tenant admin per tenant for now.
@@ -153,41 +160,98 @@ The public website remains configured by `VITE_TENANT_SLUG`. The authenticated a
 
 Do not use `VITE_ADMIN_USER` or `VITE_ADMIN_PASS` in production. Any `VITE_` variable is bundled into browser JavaScript.
 
-## Build Frontend for Inleed
+## Missing Production Tenant Recovery
 
-From the repo root:
+The current production public tenant slug is `a3d_dev`. This must match the frontend production `VITE_TENANT_SLUG`; otherwise public pages will read from the wrong tenant. The optional `dev_tenant` slug is only for local/dev seed data.
+
+The API returns `404` with `Tenant "a3d_dev" not found` when the production tenant row is missing.
+
+To re-add the production tenant:
+
+1. Log in as the env-only master admin.
+2. Open `/ab-admin-portal/tenant-admins`.
+3. Create the tenant with:
+   - Slug: `a3d_dev`
+   - Display name: `August Bistro`
+   - Active: `true`
+4. Create or update the tenant admin row for that tenant with the correct admin username and admin email.
+5. Send a tenant admin reset link instead of writing a password into documentation.
+6. Restore missing content, categories, and items from the latest database backup or re-enter them through the CMS.
+7. Verify `https://api.augustbistro.se/api/public/a3d_dev/hours` and the public site.
+
+Important: `tenant_content`, `categories`, `items`, and DB-backed tenant admin rows cascade from `public.tenants`. Re-adding a missing tenant creates a new empty tenant row; it does not restore deleted content by itself.
+
+## Deployment / Update Path
+
+Use this path for both a full deployment and a routine update.
+
+### 1. Build Frontend Locally
+
+From the repo root, check and build the frontend:
 
 ```bash
-cp .env.production.example .env.production
 npm install
+npm run lint
 npm run build
 ```
 
-Then upload the contents of `docs/` to the Inleed web root, normally `public_html`.
+Before building, create or update `.env.production` from `.env.production.example` only if needed. It must contain only public `VITE_` build-time values.
+
+Confirm `docs/` contains the current built static output.
+
+### 2. Upload Frontend to Inleed
+
+Upload the contents of `docs/` to the Inleed web root, normally `public_html`, with `lftp` or the configured FTP/SFTP client.
+
+Use mirror/delete behavior only after confirming the remote path is the actual public web root. Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to Inleed.
 
 The `public/.htaccess` file is copied into `docs/.htaccess` by Vite. It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
 
-## Run API on DigitalOcean
+### 3. Sync API to DigitalOcean
+
+Sync `platform-api/` to the DigitalOcean server with `rsync`.
+
+Example:
+
+```bash
+rsync -avz --delete \
+  --exclude node_modules \
+  --exclude .git \
+  ./platform-api/ user@server:/path/to/platform-api/
+```
 
 On the DigitalOcean server:
 
 ```bash
-cd /path/to/august_bistro/platform-api
-cp .env.production.example .env.production
-npm install --omit=dev
-DOTENV_CONFIG_PATH=.env.production npm run start
+cd /path/to/platform-api
+npm install
 ```
 
-In production, run the process with a supervisor such as `pm2` or `systemd`, and put Nginx/Caddy in front of it for HTTPS.
+Run `npm install` after `platform-api/package.json` changes. This is required when backend dependencies change, for example compression.
 
-For the admin password reset and tenant admin management release, deploy in this order:
+Compare env requirements before restarting:
 
-1. Deploy the API code.
-2. Run `platform-api/migrations/008_admin_password_reset.sql`.
-3. Run `platform-api/migrations/009_tenant_admins.sql`.
-4. Run `platform-api/migrations/010_tenant_active.sql`.
-5. Restart PM2 or the API process with `AUTH_FROM_EMAIL`, `ADMIN_RESET_LINK_BASE_URL`, and `ADMIN_RESET_TOKEN_TTL_MS`.
-6. Deploy the frontend build.
+- `platform-api/.env.example`
+- `platform-api/.env.production.example`
+- The real production env file or server-managed environment
+
+Only add or update required keys. Do not overwrite existing production secrets.
+
+If migrations changed or the production database has unapplied migrations, run the required migration files in the order documented in [README.md](./README.md#database-migrations) before restarting the API.
+
+Restart and inspect the API:
+
+```bash
+pm2 restart august-bistro-api --update-env
+pm2 status
+pm2 logs august-bistro-api --lines 100
+```
+
+In production, keep the Node process under a supervisor such as `pm2` or `systemd`, and put Nginx/Caddy in front of it for HTTPS.
+
+If the browser shows CORS errors but the network request is actually `502 Bad Gateway`, the API is probably down or crashing. Check PM2 logs first. A missing `npm install` after a new dependency can cause this.
+
+### 4. Verify
 
 Expected public API health URL:
 
@@ -199,6 +263,7 @@ Expected frontend API setting:
 
 ```env
 VITE_API_URL=https://api.augustbistro.se
+VITE_TENANT_SLUG=a3d_dev
 ```
 
 ## DNS
@@ -223,6 +288,7 @@ After deploy:
 - An unknown frontend URL shows the custom 404 page.
 - `https://augustbistro.se/504` shows the custom timeout page.
 - `https://api.augustbistro.se/health` returns healthy JSON.
+- `https://api.augustbistro.se/api/public/a3d_dev/hours` returns HTTP 200.
 - Env-only master admin login succeeds.
 - DB-backed tenant admin login succeeds.
 - Master admin sees `/ab-admin-portal/tenant-admins`.
