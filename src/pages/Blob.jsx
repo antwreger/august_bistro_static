@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { loadNews, loadTastings } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
+import MobileNav from '../components/MobileNav'
 import { sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 import '../index.css'
 import '../blob.css'
@@ -72,6 +73,7 @@ export default function Blob({ type }) {
   return (
     <>
       <Header />
+      <MobileNav />
 
       <div className="blob-container">
         <div className="blob-date-wrapper">
