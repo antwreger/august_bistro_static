@@ -35,10 +35,14 @@
 }
 
 .dryck-top-bar {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-areas:
+    'filters search clear'
+    'boka    boka   boka';
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 12px;
   position: sticky;
   top: 36px;
   background: linear-gradient(
@@ -49,6 +53,27 @@
   );
   padding: 42px 0px;
   z-index: 999999999;
+}
+
+.dryck-top-bar .controls-left {
+  grid-area: filters;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dryck-top-bar .search-wrap {
+  grid-area: search;
+}
+
+.dryck-top-bar .clear-filter-btn {
+  grid-area: clear;
+}
+
+.dryck-top-bar .btn {
+  grid-area: boka;
+  margin-top: 0;
+  justify-self: start;
 }
 
 .filter-category-title {
@@ -384,20 +409,10 @@
 
 /* --- New Controls Styles --- */
 
-.controls-left,
-.controls-right {
+.controls-left {
   display: flex;
   align-items: center;
   gap: 16px;
-}
-
-.control-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  justify-content: space-between;
-  margin-bottom: 20px;
 }
 
 /* Category Toggles (Pill style, joined) */
@@ -520,24 +535,16 @@
 /* Mobile responsive tweaks for controls */
 @media (max-width: 900px) {
   .dryck-top-bar {
-    flex-direction: column;
-    gap: 16px;
-    align-items: flex-start;
     padding: 24px 0;
-  }
-  .controls-left,
-  .controls-right {
-    width: 100%;
-    justify-content: space-between;
+    column-gap: 10px;
   }
 }
 @media (max-width: 800px) {
   .dryck-page-section {
     min-height: auto;
-    padding-top: 0;
   }
   .dryck-content-wrapper {
-    padding-top: 2rem;
+    padding-top: 3.5rem;
     padding-bottom: 2.25rem;
   }
   .dryck-content-container {
@@ -545,39 +552,21 @@
     border-radius: 0;
     margin: 0;
     box-shadow: none;
-    margin-top: 0;
   }
   .dryck-top-bar {
-    gap: 8px;
     padding: 8px 0;
     top: 0;
     position: relative;
+    column-gap: 8px;
+    row-gap: 8px;
+    overflow: hidden;
   }
-  .control-row {
-    display: flex;
-    flex-direction: row;
-    gap: 6px;
-    align-items: center;
-    margin-bottom: 8px;
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  .controls-left {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
+  .dryck-top-bar .search-wrap {
     width: auto;
-  }
-  .controls-right {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    flex: 1 1 auto;
     min-width: 0;
+  }
+  .dryck-top-bar .controls-left {
+    gap: 6px;
   }
   .filter-btn,
   .cat-btn,
@@ -585,18 +574,14 @@
   .filter-tag {
     min-height: 36px;
     font-size: 0.82rem;
-    flex-shrink: 0;
   }
   .filter-btn {
     padding: 7px 12px;
-    gap: 4px;
   }
   .cat-btn {
     padding: 7px 12px;
   }
   .search-wrap {
-    flex: 1 1 120px;
-    min-width: 120px;
     min-height: 36px;
     padding: 0 8px;
   }
@@ -604,17 +589,11 @@
     min-height: 36px;
     font-size: 0.9rem;
   }
-  .search-icon {
-    font-size: 0.75rem;
-  }
   .clear-filter-btn {
-    flex-shrink: 0;
-    width: auto;
     padding: 7px 10px;
     white-space: nowrap;
   }
   .dryck-top-bar .btn {
-    margin-top: 0;
     padding: 6px 12px;
     font-size: 0.88rem;
   }
@@ -657,14 +636,23 @@
   }
 }
 
+/* 520px: search expands on its row, clear moves down next to booking button */
 @media (max-width: 520px) {
   .dryck-content-wrapper {
-    padding-top: 3rem;
+    padding-top: 2rem;
   }
   .dryck-content-container {
     padding: 10px 10px 18px 10px;
-    border-radius: 0;
-    margin: 0;
+  }
+  .dryck-top-bar {
+    grid-template-areas:
+      'filters search'
+      'boka    clear';
+    grid-template-columns: auto 1fr;
+  }
+  .dryck-top-bar .search-wrap {
+    width: auto;
+    min-width: 0;
   }
   .filter-btn,
   .cat-btn,
@@ -672,11 +660,8 @@
   .filter-tag {
     min-height: 34px;
     font-size: 0.78rem;
-    flex-shrink: 0;
   }
   .search-wrap {
-    flex: 1 0 40px;
-    min-width: 80px;
     min-height: 34px;
     padding: 0 7px;
   }
@@ -688,49 +673,35 @@
     padding: 5px 10px;
     font-size: 0.84rem;
   }
-  .clear-filter-btn {
-    flex-shrink: 0;
+  .dryck-top-bar .clear-filter-btn {
+    justify-self: end;
   }
   .dryck-column h2.dryck-cat-title {
     font-size: 1.1rem;
   }
 }
 
+/* 380px: filter row on top, search+clear on second row, booking on third */
 @media (max-width: 380px) {
   .dryck-content-wrapper {
-    padding-top: 6rem;
+    padding-top: 2rem;
   }
-  .dryck-content-container {
-    padding: 10px 10px 18px 10px;
-    border-radius: 0;
-    margin: 0;
+  .dryck-top-bar {
+    grid-template-areas:
+      'filters filters'
+      'search  clear'
+      'boka    boka';
+    grid-template-columns: 1fr auto;
   }
-  .filter-btn,
-  .cat-btn,
-  .clear-filter-btn,
-  .filter-tag {
-    min-height: 34px;
-    font-size: 0.78rem;
-    flex-shrink: 0;
+  .dryck-top-bar .controls-left {
+    flex-wrap: wrap;
   }
-  .search-wrap {
-    flex: 1 0 40px;
-    min-width: 80px;
-    min-height: 34px;
-    padding: 0 7px;
-  }
-  .search-wrap input {
-    min-height: 34px;
-    font-size: 0.85rem;
+  .dryck-top-bar .clear-filter-btn {
+    justify-self: auto;
+    align-self: center;
   }
   .dryck-top-bar .btn {
-    padding: 5px 10px;
-    font-size: 0.84rem;
-  }
-  .clear-filter-btn {
-    flex-shrink: 0;
-  }
-  .dryck-column h2.dryck-cat-title {
-    font-size: 1.1rem;
+    justify-self: stretch;
+    text-align: center;
   }
 }

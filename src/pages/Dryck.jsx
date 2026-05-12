@@ -329,64 +329,60 @@ export default function App() {
           <div className="dryck-content-container">
             {/* Top Bar inside content logic */}
             <div className="dryck-top-bar">
-              {/* ... controls ... */}
-              <div className="control-row">
-                <div className="controls-left">
+              <div className="controls-left">
+                <button
+                  className={`filter-btn ${showFilter ? 'active' : ''}`}
+                  onClick={() => setShowFilter(!showFilter)}
+                >
+                  Filter{' '}
+                  {selectedTags.length > 0 && `(${selectedTags.length})`}
+                </button>
+
+                <div className="category-toggles">
                   <button
-                    className={`filter-btn ${showFilter ? 'active' : ''}`}
-                    onClick={() => setShowFilter(!showFilter)}
+                    className={`cat-btn ${
+                      categoryFilter === 'all' ? 'active' : ''
+                    }`}
+                    onClick={() => setCategoryFilter('all')}
                   >
-                    Filter{' '}
-                    {selectedTags.length > 0 && `(${selectedTags.length})`}
+                    Alla
                   </button>
-
-                  <div className="category-toggles">
-                    <button
-                      className={`cat-btn ${
-                        categoryFilter === 'all' ? 'active' : ''
-                      }`}
-                      onClick={() => setCategoryFilter('all')}
-                    >
-                      Alla
-                    </button>
-                    <button
-                      className={`cat-btn ${
-                        categoryFilter === 'whiskey' ? 'active' : ''
-                      }`}
-                      onClick={() => setCategoryFilter('whiskey')}
-                    >
-                      Whiskey
-                    </button>
-                    <button
-                      className={`cat-btn ${
-                        categoryFilter === 'rom' ? 'active' : ''
-                      }`}
-                      onClick={() => setCategoryFilter('rom')}
-                    >
-                      Rom
-                    </button>
-                  </div>
-                </div>
-
-                <div className="controls-right">
-                  <div className="search-wrap">
-                    <input
-                      type="text"
-                      placeholder="Sök dryck..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                    <span className="search-icon">🔍</span>
-                  </div>
                   <button
-                    className="clear-filter-btn"
-                    onClick={() => setSelectedTags([])}
-                    disabled={selectedTags.length === 0}
+                    className={`cat-btn ${
+                      categoryFilter === 'whiskey' ? 'active' : ''
+                    }`}
+                    onClick={() => setCategoryFilter('whiskey')}
                   >
-                    Rensa alla filter
+                    Whiskey
+                  </button>
+                  <button
+                    className={`cat-btn ${
+                      categoryFilter === 'rom' ? 'active' : ''
+                    }`}
+                    onClick={() => setCategoryFilter('rom')}
+                  >
+                    Rom
                   </button>
                 </div>
               </div>
+
+              <div className="search-wrap">
+                <input
+                  type="text"
+                  placeholder="Sök dryck..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <span className="search-icon">🔍</span>
+              </div>
+
+              <button
+                className="clear-filter-btn"
+                onClick={() => setSelectedTags([])}
+                disabled={selectedTags.length === 0}
+              >
+                Rensa alla filter
+              </button>
 
               <Link to="/dryckesprovningar" className="btn">
                 Boka dryckesprovning
