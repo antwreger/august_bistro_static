@@ -531,31 +531,116 @@
     justify-content: space-between;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 800px) {
+  .dryck-page-section {
+    min-height: auto;
+    padding-top: 0;
+  }
+  .dryck-content-wrapper {
+    padding-top: 2rem;
+    padding-bottom: 2.25rem;
+  }
+  .dryck-content-container {
+    padding: 12px 12px 22px 12px;
+    border-radius: 0;
+    margin: 0;
+    box-shadow: none;
+    margin-top: 0;
+  }
+  .dryck-top-bar {
+    gap: 8px;
+    padding: 8px 0;
+    top: 0;
+    position: relative;
+  }
   .control-row {
-    flex-direction: column;
-    align-items: stretch;
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
   .controls-left {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    width: auto;
   }
   .controls-right {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .filter-btn,
+  .cat-btn,
+  .clear-filter-btn,
+  .filter-tag {
+    min-height: 36px;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+  .filter-btn {
+    padding: 7px 12px;
+    gap: 4px;
+  }
+  .cat-btn {
+    padding: 7px 12px;
   }
   .search-wrap {
-    width: 100%;
+    flex: 1 1 120px;
+    min-width: 120px;
+    min-height: 36px;
+    padding: 0 8px;
+  }
+  .search-wrap input {
+    min-height: 36px;
+    font-size: 0.9rem;
+  }
+  .search-icon {
+    font-size: 0.75rem;
   }
   .clear-filter-btn {
-    width: 100%;
+    flex-shrink: 0;
+    width: auto;
+    padding: 7px 10px;
+    white-space: nowrap;
+  }
+  .dryck-top-bar .btn {
+    margin-top: 0;
+    padding: 6px 12px;
+    font-size: 0.88rem;
+  }
+  .filter-tags-container.open {
+    max-height: 210px;
+    margin-bottom: 14px;
+  }
+  .filter-category-title {
+    margin: 8px 0 6px;
+    font-size: 1rem;
+  }
+  .tags-wrapper {
+    padding: 6px 0;
+    gap: 6px;
+  }
+  .dryck-column h2.dryck-cat-title {
+    margin-bottom: 8px;
+    font-size: 1.22rem;
+  }
+  .dryck-cat-title.collapsible::after {
+    font-size: 1.2rem;
   }
   .dryck-item-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
   }
   .dryck-info-left {
     padding-right: 0;
@@ -566,5 +651,86 @@
   .view-mode-list .dryck-info-left {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .view-mode-list .dryck-name {
+    font-size: 0.94rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .dryck-content-wrapper {
+    padding-top: 3rem;
+  }
+  .dryck-content-container {
+    padding: 10px 10px 18px 10px;
+    border-radius: 0;
+    margin: 0;
+  }
+  .filter-btn,
+  .cat-btn,
+  .clear-filter-btn,
+  .filter-tag {
+    min-height: 34px;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+  .search-wrap {
+    flex: 1 0 40px;
+    min-width: 80px;
+    min-height: 34px;
+    padding: 0 7px;
+  }
+  .search-wrap input {
+    min-height: 34px;
+    font-size: 0.85rem;
+  }
+  .dryck-top-bar .btn {
+    padding: 5px 10px;
+    font-size: 0.84rem;
+  }
+  .clear-filter-btn {
+    flex-shrink: 0;
+  }
+  .dryck-column h2.dryck-cat-title {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .dryck-content-wrapper {
+    padding-top: 6rem;
+  }
+  .dryck-content-container {
+    padding: 10px 10px 18px 10px;
+    border-radius: 0;
+    margin: 0;
+  }
+  .filter-btn,
+  .cat-btn,
+  .clear-filter-btn,
+  .filter-tag {
+    min-height: 34px;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+  .search-wrap {
+    flex: 1 0 40px;
+    min-width: 80px;
+    min-height: 34px;
+    padding: 0 7px;
+  }
+  .search-wrap input {
+    min-height: 34px;
+    font-size: 0.85rem;
+  }
+  .dryck-top-bar .btn {
+    padding: 5px 10px;
+    font-size: 0.84rem;
+  }
+  .clear-filter-btn {
+    flex-shrink: 0;
+  }
+  .dryck-column h2.dryck-cat-title {
+    font-size: 1.1rem;
   }
 }
