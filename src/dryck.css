@@ -587,7 +587,7 @@
   }
   .search-wrap input {
     min-height: 36px;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
   .clear-filter-btn {
     padding: 7px 10px;
@@ -667,7 +667,7 @@
   }
   .search-wrap input {
     min-height: 34px;
-    font-size: 0.85rem;
+    font-size: 1rem;
   }
   .dryck-top-bar .btn {
     padding: 5px 10px;
