@@ -356,6 +356,7 @@ section {
 }
 
 .btn {
+  box-sizing: border-box;
   padding: 12px 24px;
   font-size: var(--CTA_Font-Size);
   text-decoration: none;
@@ -775,7 +776,7 @@ footer p {
   header {
     justify-content: center;
     background-color: black;
-    height: 42px;
+    height: 48px;
     padding: 0;
   }
 
@@ -784,6 +785,7 @@ footer p {
     left: 70px; /* Push logo to the right of the hamburger */
     top: 50%;
     transform: translateY(-50%);
+    min-height: 44px;
   }
 
   /* Show burger, keep right tools */
@@ -791,6 +793,8 @@ footer p {
     display: inline-flex;
     flex-direction: column;
     border: none;
+    width: 44px;
+    height: 44px;
   }
   .header-right {
     position: absolute;
@@ -802,6 +806,11 @@ footer p {
   .insta-link svg {
     width: 24px;
     height: 24px;
+  }
+  .insta-link {
+    width: 44px;
+    height: 44px;
+    padding-right: 0;
   }
 
   /* Turn nav into a slide-down panel */

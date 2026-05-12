@@ -63,7 +63,7 @@ The goal is to ensure a seamless experience across all devices (Mobile, Tablet, 
 
 ## Implementation Steps
 
-1.  **Audit CSS**: Go through `style.css`, `index.css` and component-specific CSS files.
+1.  **Audit CSS**: Go through `src/index.css` and component-specific CSS files.
 2.  **Add Breakpoints**: Standardize breakpoints.
     - Mobile: < 768px
     - Tablet: 768px - 1024px
@@ -72,9 +72,19 @@ The goal is to ensure a seamless experience across all devices (Mobile, Tablet, 
     - `.layout-row-between`, `.layout-row-center` -> change to column on mobile.
 4.  **Test Touch Targets**: Ensure buttons (like "Boka") are at least 44px high.
 
+## Current responsive standards
+
+- Test narrow phones at 320px and 360px wide, plus common 390px/430px mobile widths and a 768px tablet width.
+- Pages should not create document-level horizontal scrolling at those widths.
+- Interactive controls should preserve a practical 44px touch target on mobile.
+- Mobile navigation items should close the opened menu after either link or button activation.
+- Drink-page controls stack below 600px so search and filter actions do not compress each other.
+
 ## Specific files to check
 
-- `style.css`: Main responsive rules.
+- `src/index.css`: Main imported responsive rules.
 - `src/components/Header.jsx` & `MobileNav.jsx`.
 - `src/components/BookingModal.jsx`: Modal responsiveness.
 - `src/admin.css` & `src/components/admin/manager.css`: Dashboard mobile layout.
+- `src/dryck.css`: Drink-page filter/search controls and category toggles.
+- `src/aktuellt.css`: News/tasting pagination controls and card grids.

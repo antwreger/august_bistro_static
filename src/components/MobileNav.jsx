@@ -39,7 +39,7 @@ export default function MobileNav() {
       if (e.key === 'Escape') setOpen(false)
     }
     function onNavClick(e) {
-      if (e.target.matches('a')) setOpen(false)
+      if (e.target.closest('a, button')) setOpen(false)
     }
 
     burger.addEventListener('click', onBurger)
