@@ -9,8 +9,6 @@
 
 .blob-container {
   padding: 40px;
-  max-width: 900px; /* Centered width */
-  width: 100%;
   box-sizing: border-box;
   margin: 6rem auto 4rem auto; /* Top margin to clear header, auto to center */
   color: white;
