@@ -212,13 +212,14 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               value={form.guests}
               onChange={handleChange}
               placeholder="t.ex. 6"
+              placeholder="t.ex. 6 st."
               onInvalid={handleInvalid}
             />
           </div>
 
           <div className="form-group">
             <label htmlFor="booking-special-needs">
-              Övriga kommentarer:
+              Övrigt:
             </label>
             <textarea
               id="booking-special-needs"
