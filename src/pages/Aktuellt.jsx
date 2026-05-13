@@ -39,8 +39,8 @@ export default function Aktuellt() {
   return (
     <>
       <Seo
-        title="Aktuellt & nyheter i Kungälv"
-        description="Senaste nyheterna från August Bistro i Kungälv – whiskynyheter, dryckesprovningar och evenemang för whiskyintresserade i Göteborgsområdet."
+        title="Aktuellt & nyheter hos August Bistro"
+        description="Senaste nyheterna från August Bistro i Kungälv – dryckesprovningar, nya flaskor och evenemang för whisky- och dryckesintresserade i Göteborgsområdet."
         keywords="whiskynyheter, whiskyprovningar, August Bistro, Kungälv, Göteborg"
       />
       <Header />
