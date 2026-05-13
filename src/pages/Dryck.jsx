@@ -323,8 +323,8 @@ export default function App() {
   return (
     <div className="app-root">
       <Seo
-        title="Dryck | August Bistro – över 800 sorters whisky i Kungälv"
-        description="Utforska August Bistros dryckesutbud i Kungälv, inklusive över 800 sorters whisky, rom och exklusiva drycker för whisky- och drinkfans i Göteborg."
+        title="Dryck – över 800 sorters whisky i Kungälv"
+        description="Utforska August Bistros dryckesutbud i Kungälv med över 800 sorters whisky, ett brett urval av rom och exklusiva drycker för whisky- och cocktailälskare i Göteborgsområdet."
         keywords="dryck Kungälv, whiskylista, whiskybar, 800 sorters whisky, August Bistro"
       />
       <Header />

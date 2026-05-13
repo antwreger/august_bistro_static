@@ -41,9 +41,9 @@ export default function DryckesprovningarPage() {
   return (
     <div className="app-root">
       <Seo
-        title="Dryckesprovningar i Kungälv | August Bistro"
-        description="Boka whiskyprovningar och dryckesprovningar hos August Bistro i Kungälv. För whiskyälskare i Göteborgsområdet erbjuder vi unika provningar i mysig miljö."
-        keywords="whiskyprovning Kungälv, dryckesprovning Göteborg, August Bistro, whiskyupplevelse"
+        title="Dryckesprovningar i Kungälv"
+        description="Boka whisky- och romprovningar hos August Bistro i Kungälv. Utforska över 800 sorters whisky och ett stort utbud avrom i en unik bistromiljö nära Göteborg."
+        keywords="whiskyprovning Kungälv, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
       />
       <Header />
       <MobileNav />
