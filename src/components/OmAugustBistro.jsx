@@ -7,7 +7,7 @@ export function OmAugustBistro() {
               <h2>Om August Bistro</h2>
               <p>Här på August Bistro erbjuder vi whiskyprovningar och romprovningar. Oftast till följd av besök och utbildningar på destillerier i Skottland och på Irland. Campbeltown och Midleton ligger oss närmast hjärtat men vi erbjuder naturligtvis mycket mer i vårt stora utbud av whiskey och rom.<br /><br />
                  Vi tar mycket gärna emot privata abonneringar. Kontakta oss för att planera er tillställning.<br /><br />
-                 Varmt välkomna till oss, där vi ägarna välkomnar er personligen!
+                 Varmt välkomna till oss, där ägarna välkomnar er personligen!
               </p>
             </div>
           </section>

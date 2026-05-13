@@ -394,7 +394,6 @@ section {
 .btn_row {
   display: flex;
   flex-direction: row;
-  padding: 4rem 0;
   gap: 1rem;
   justify-content: center;
   flex-wrap: wrap;
