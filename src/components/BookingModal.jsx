@@ -211,14 +211,14 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               required
               value={form.guests}
               onChange={handleChange}
-              placeholder="t.ex. 6 (inkl. barnstol)"
+              placeholder="t.ex. 6 st."
               onInvalid={handleInvalid}
             />
           </div>
 
           <div className="form-group">
             <label htmlFor="booking-special-needs">
-              Särskilda behov/allergier:
+              Övrigt:
             </label>
             <textarea
               id="booking-special-needs"
