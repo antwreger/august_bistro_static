@@ -71,7 +71,7 @@ export default function Blob({ type }) {
     )
   }
 
-  const seoTitle = `${item.title} – ${type === 'news' ? 'Aktuellt' : 'Dryckesprovning'} | August Bistro`
+  const seoTitle = `${item.title} – ${type === 'news' ? 'Aktuellt' : 'Dryckesprovning'}`
   const seoDescription =
     type === 'news'
       ? `Läs mer om ${item.title} hos August Bistro i Kungälv. Senaste nyheterna och whiskyuppdateringarna för Göteborgsområdet.`

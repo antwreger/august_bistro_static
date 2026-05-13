@@ -22,13 +22,14 @@ export default function App() {
     description:
       'Whiskystället i Kungälv med över 800 sorters whisky, rom, cocktails och väl lagad bistromenymat för whiskyälskare i Göteborgsområdet.',
     url: 'https://augustbistro.se/',
-    telephone: '+46',
+    telephone: '+46706730442',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'Kungälv, Sverige',
+      streetAddress: 'Västra Gatan 62',
+      addressLocality: 'Kungälv',
       addressRegion: 'Västra Götaland',
+      postalCode: '44231',
       addressCountry: 'SE',
-      postalCode: '',
     },
     image:
       'https://augustbistro.se/assets/logo-vit-DrnLT_8W.png',

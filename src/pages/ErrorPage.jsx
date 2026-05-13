@@ -47,10 +47,9 @@ export default function ErrorPage({ status }) {
   return (
     <div className="app-root">
       <Seo
-        title={`${content.title} | August Bistro`}
+        title={content.title}
         description={`Fel ${status} på August Bistro. Gå tillbaka till startsidan eller se vår meny i Kungälv.`}
-        keywords="404, fel, August Bistro, Kungälv"
-        noIndex={status !== 200}
+        noIndex
       />
       <Header />
       <MobileNav />
