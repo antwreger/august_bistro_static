@@ -4,6 +4,7 @@ import { loadNews, loadTastings } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
 import MobileNav from '../components/MobileNav'
+import Seo from '../components/Seo'
 import { sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 import '../index.css'
 import '../blob.css'
@@ -70,8 +71,23 @@ export default function Blob({ type }) {
     )
   }
 
+  const seoTitle = `${item.title} – ${type === 'news' ? 'Aktuellt' : 'Dryckesprovning'} | August Bistro`
+  const seoDescription =
+    type === 'news'
+      ? `Läs mer om ${item.title} hos August Bistro i Kungälv. Senaste nyheterna och whiskyuppdateringarna för Göteborgsområdet.`
+      : `Boka ${item.title} - provning hos August Bistro i Kungälv med whisky, rom och drinkar.`
+
   return (
     <>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        keywords={`${
+          type === 'news'
+            ? 'whiskynyheter, Aktuellt'
+            : 'whiskyprovning, dryckesprovning'
+        }, August Bistro Kungälv`}
+      />
       <Header />
       <MobileNav />
 

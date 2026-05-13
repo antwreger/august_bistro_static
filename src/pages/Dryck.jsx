@@ -5,6 +5,7 @@ import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
+import Seo from '../components/Seo'
 import { getBottles } from '../utils/dataProvider'
 import { Link, useSearchParams } from 'react-router-dom'
 import '../dryck.css'
@@ -321,6 +322,11 @@ export default function App() {
 
   return (
     <div className="app-root">
+      <Seo
+        title="Dryck | August Bistro – över 800 sorters whisky i Kungälv"
+        description="Utforska August Bistros dryckesutbud i Kungälv, inklusive över 800 sorters whisky, rom och exklusiva drycker för whisky- och drinkfans i Göteborg."
+        keywords="dryck Kungälv, whiskylista, whiskybar, 800 sorters whisky, August Bistro"
+      />
       <Header />
       <MobileNav />
 
