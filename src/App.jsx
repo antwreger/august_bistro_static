@@ -15,12 +15,61 @@ export default function App() {
   useFadeNearHeader()
   useScrollToMiddle()
 
+  const localBusinessSchema = {
+    '@context': 'https://schema.org/',
+    '@type': 'Restaurant',
+    name: 'August Bistro',
+    description:
+      'Whiskystället i Kungälv med över 800 sorters whisky, rom, cocktails och väl lagad bistromenymat för whiskyälskare i Göteborgsområdet.',
+    url: 'https://augustbistro.se/',
+    telephone: '+46',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Kungälv, Sverige',
+      addressRegion: 'Västra Götaland',
+      addressCountry: 'SE',
+      postalCode: '',
+    },
+    image:
+      'https://augustbistro.se/assets/logo-vit-DrnLT_8W.png',
+    priceRange: '$$',
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        opens: '11:00',
+        closes: '23:00',
+      },
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: 'Saturday',
+        opens: '12:00',
+        closes: '00:00',
+      },
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: 'Sunday',
+        opens: '12:00',
+        closes: '22:00',
+      },
+    ],
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: 58.0639,
+      longitude: 11.9779,
+    },
+    servesCuisine: 'Contemporary, Scandinavian',
+    menu: 'https://augustbistro.se/meny',
+    isAccessibleForFree: false,
+  }
+
   return (
     <div className="app-root">
       <Seo
         title="Whiskybar i Kungälv – över 800 sorters whisky nära Göteborg"
         description="August Bistro i Kungälv är whiskystället för Göteborgsområdet med över 800 sorters whisky, provningar, rom, cocktails och modern bistro."
         keywords="whiskybar Kungälv, whisky Göteborg, whiskyprovning, bistro Kungälv, August Bistro, 800 sorters whisky"
+        jsonLd={localBusinessSchema}
       />
       <Header />
       <MobileNav />

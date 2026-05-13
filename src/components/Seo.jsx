@@ -62,6 +62,7 @@ export default function Seo({
   author,
   twitterCard = 'summary_large_image',
   locale,
+  jsonLd,
 }) {
   const pageTitle = title
     ? `${title} | August Bistro`
@@ -97,6 +98,19 @@ export default function Seo({
     }
 
     ensureLink('canonical', pageUrl)
+
+    // Handle JSON-LD
+    if (jsonLd) {
+      const id = 'seo-json-ld'
+      let script = document.getElementById(id)
+      if (!script) {
+        script = document.createElement('script')
+        script.id = id
+        script.type = 'application/ld+json'
+        document.head.appendChild(script)
+      }
+      script.textContent = JSON.stringify(jsonLd)
+    }
   }, [
     pageTitle,
     pageDescription,
@@ -108,6 +122,7 @@ export default function Seo({
     pageAuthor,
     twitterCard,
     pageLocale,
+    jsonLd,
   ])
 
   return null
