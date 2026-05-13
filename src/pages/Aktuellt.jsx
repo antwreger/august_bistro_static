@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { loadNews } from '../utils/dataProvider'
 import React, { useEffect, useState } from 'react'
 import Footer from '../components/Footer'
+import Seo from '../components/Seo'
 import BackgroundImage from '../components/BackgroundImage'
 import aktuelltBgImg from '../images/enigma.webp'
 import '../aktuellt.css'
@@ -37,6 +38,11 @@ export default function Aktuellt() {
   }, [])
   return (
     <>
+      <Seo
+        title="Aktuellt & nyheter hos August Bistro"
+        description="Senaste nyheterna från August Bistro i Kungälv – dryckesprovningar, nya flaskor och evenemang för whisky- och dryckesintresserade i Göteborgsområdet."
+        keywords="whiskynyheter, whiskyprovningar, August Bistro, Kungälv, Göteborg"
+      />
       <Header />
       <MobileNav />
       <div className="app-root">

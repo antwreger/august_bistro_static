@@ -5,7 +5,10 @@ export function OmAugustBistro() {
     <section className="about-section fade-near-header-text" id="about">
             <div className="about-content">
               <h2>Om August Bistro</h2>
-              <p>Sen 2022 har August Bistro varit en mötesplats för god mat och gemenskap.</p>
+              <p>Här på August Bistro erbjuder vi whiskyprovningar och romprovningar. Oftast till följd av besök och utbildningar på destillerier i Skottland och på Irland. Campbeltown och Midleton ligger oss närmast hjärtat men vi erbjuder naturligtvis mycket mer i vårt stora utbud av whiskey och rom.<br /><br />
+                 Vi tar mycket gärna emot privata abonneringar. Kontakta oss för att planera er tillställning.<br /><br />
+                 Varmt välkomna till oss, där ägarna välkomnar er personligen!
+              </p>
             </div>
           </section>
   )

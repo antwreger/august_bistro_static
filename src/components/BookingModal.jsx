@@ -226,7 +226,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               rows="3"
               value={form.special_needs}
               onChange={handleChange}
-              placeholder="Ange allergier eller andra önskemål (valfritt)"
+              placeholder="Ange övriga kommentarer eller önskemål"
             />
           </div>
 

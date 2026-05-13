@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { loadTastings } from '../utils/dataProvider'
 import HittaOss from '../components/HittaOss'
 import React, { useEffect, useState } from 'react'
+import Seo from '../components/Seo'
 import BackgroundImage from '../components/BackgroundImage'
 import intebrakvalleImg from '../images/bust.webp'
 import { useBooking } from '../context/BookingContext'
@@ -39,6 +40,11 @@ export default function DryckesprovningarPage() {
   }, [])
   return (
     <div className="app-root">
+      <Seo
+        title="Dryckesprovningar i Kungälv"
+        description="Boka whisky- och romprovningar hos August Bistro i Kungälv. Utforska över 800 sorters whisky och ett stort utbud avrom i en unik bistromiljö nära Göteborg."
+        keywords="whiskyprovning Kungälv, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
+      />
       <Header />
       <MobileNav />
 

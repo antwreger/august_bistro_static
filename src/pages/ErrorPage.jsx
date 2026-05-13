@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Header from '../components/Header'
 import MobileNav from '../components/MobileNav'
+import Seo from '../components/Seo'
 import '../error.css'
 
 const errorContent = {
@@ -45,6 +46,11 @@ export default function ErrorPage({ status }) {
 
   return (
     <div className="app-root">
+      <Seo
+        title={content.title}
+        description={`Fel ${status} på August Bistro. Gå tillbaka till startsidan eller se vår meny i Kungälv.`}
+        noIndex
+      />
       <Header />
       <MobileNav />
       <main className="error-page" aria-labelledby="error-title">
