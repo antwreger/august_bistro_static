@@ -5,11 +5,14 @@ import {
   confirmAdminPasswordReset,
   createAdminPasswordReset,
   createAdminSession,
+  createTeamUser,
   createTenant,
   createTenantAdminPasswordReset,
+  deleteTeamUser,
   getAdminProfile,
   getAdminSessionToken,
   getTenantAdmin,
+  listTeamUsers,
   listTenantAdmins,
   requireAdminAuth,
   requireMasterAdminAuth,
@@ -49,6 +52,57 @@ function parsePositiveNumber(value, fallback) {
 
 function trimString(value) {
   return typeof value === 'string' ? value.trim() : ''
+}
+
+function getUrlHostname(value) {
+  try {
+    return new URL(value).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+function normalizeHostname(value) {
+  const hostname = trimString(value).toLowerCase()
+  return hostname.startsWith('www.') ? hostname.slice(4) : hostname
+}
+
+function getHeaderHostname(req, key) {
+  const value = req.headers[key]
+  const header = Array.isArray(value) ? value[0] : value
+
+  return getUrlHostname(header)
+}
+
+function isSameHostname(left, right) {
+  return Boolean(
+    left &&
+      right &&
+      normalizeHostname(left) === normalizeHostname(right)
+  )
+}
+
+function getPasswordResetContext(req) {
+  const explicitContext = trimString(
+    req.body?.context || req.body?.accountType
+  ).toLowerCase()
+
+  if (explicitContext === 'team' || explicitContext === 'tenant') {
+    return explicitContext
+  }
+
+  const platformResetHostname = getUrlHostname(
+    process.env.PLATFORM_ADMIN_RESET_LINK_BASE_URL
+  )
+
+  if (!platformResetHostname) {
+    return 'tenant'
+  }
+
+  return [getHeaderHostname(req, 'origin'), getHeaderHostname(req, 'referer')]
+    .some((hostname) => isSameHostname(hostname, platformResetHostname))
+    ? 'team'
+    : 'tenant'
 }
 
 function getAdminClientIp(req) {
@@ -207,7 +261,8 @@ function buildAdminSessionPayload(admin, session) {
     ok: true,
     username: getPublicAdminUsername(admin),
     accountType: admin?.accountType || 'tenant',
-    isMasterAdmin: admin?.isMasterAdmin === true,
+    isMasterAdmin:
+      admin?.isMasterAdmin === true || admin?.accountType === 'team',
     tenant:
       admin?.accountType === 'tenant' && admin?.tenantId
         ? {
@@ -258,6 +313,14 @@ function handleAdminRouteError(res, err, defaultMessage) {
     return res.status(400).json({ error: err.message })
   }
 
+  if (err?.code === 'TEAM_USER_EMAIL_REQUIRED') {
+    return res.status(400).json({ error: err.message })
+  }
+
+  if (err?.code === 'TEAM_USER_NOT_FOUND') {
+    return res.status(404).json({ error: err.message })
+  }
+
   if (err?.code === 'INVALID_ADMIN_PROFILE') {
     return res.status(400).json({ error: err.message })
   }
@@ -276,7 +339,7 @@ function handleAdminRouteError(res, err, defaultMessage) {
 
   if (err?.code === '42703') {
     return res.status(503).json({
-      error: 'Tenant admin database migration is not configured',
+      error: 'Admin user database migration is not configured',
     })
   }
 
@@ -286,10 +349,11 @@ function handleAdminRouteError(res, err, defaultMessage) {
 
 router.post('/password-reset/request', async (req, res) => {
   const email = trimString(req.body?.email).toLowerCase()
+  const resetContext = getPasswordResetContext(req)
 
   if (consumePasswordResetRequestQuota(req, email)) {
     try {
-      const reset = await createAdminPasswordReset(email)
+      const reset = await createAdminPasswordReset(email, resetContext)
 
       if (reset) {
         try {
@@ -297,6 +361,7 @@ router.post('/password-reset/request', async (req, res) => {
             adminEmail: reset.adminEmail,
             token: reset.token,
             ttlMs: reset.ttlMs,
+            context: resetContext,
           })
         } catch (err) {
           console.error('Failed to send admin password reset email', err)
@@ -497,6 +562,57 @@ router.post(
         err,
         'Failed to send tenant admin password reset'
       )
+    }
+  }
+)
+
+router.get('/team-users', requireMasterAdminAuth, async (_req, res) => {
+  try {
+    const users = await listTeamUsers()
+
+    return res.json({
+      ok: true,
+      users,
+    })
+  } catch (err) {
+    return handleAdminRouteError(res, err, 'Failed to load team users')
+  }
+})
+
+router.post('/team-users', requireMasterAdminAuth, async (req, res) => {
+  try {
+    const result = await createTeamUser(req.body?.username, req.body?.adminEmail)
+
+    await sendAdminPasswordResetEmail({
+      adminEmail: result.reset.adminEmail,
+      token: result.reset.token,
+      ttlMs: result.reset.ttlMs,
+      context: 'team',
+    })
+
+    return res.status(201).json({
+      ok: true,
+      resetEmailSent: true,
+      user: result.user,
+    })
+  } catch (err) {
+    return handleAdminRouteError(res, err, 'Failed to create team user')
+  }
+})
+
+router.delete(
+  '/team-users/:profileId',
+  requireMasterAdminAuth,
+  async (req, res) => {
+    try {
+      const user = await deleteTeamUser(req.params.profileId)
+
+      return res.json({
+        ok: true,
+        user,
+      })
+    } catch (err) {
+      return handleAdminRouteError(res, err, 'Failed to delete team user')
     }
   }
 )

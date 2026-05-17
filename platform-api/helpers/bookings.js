@@ -50,12 +50,22 @@ function getMailConfig() {
   }
 }
 
-function getAdminResetMailConfig() {
+function getAdminResetMailConfig(context = 'tenant') {
   const apiKey = trimString(process.env.RESEND_API_KEY)
-  const fromEmail =
-    trimString(process.env.AUTH_FROM_EMAIL) ||
-    trimString(process.env.BOOKING_FROM_EMAIL)
-  const resetLinkBaseUrl = trimString(process.env.ADMIN_RESET_LINK_BASE_URL)
+  const isTeamContext = context === 'team'
+  const fromEmail = isTeamContext
+    ? trimString(process.env.PLATFORM_FROM_EMAIL) ||
+      trimString(process.env.AUTH_FROM_EMAIL) ||
+      trimString(process.env.BOOKING_FROM_EMAIL)
+    : trimString(process.env.AUTH_FROM_EMAIL) ||
+      trimString(process.env.BOOKING_FROM_EMAIL)
+  const fromName = isTeamContext
+    ? trimString(process.env.PLATFORM_FROM_NAME) || 'A3B Platform'
+    : ''
+  const resetLinkBaseUrl = isTeamContext
+    ? trimString(process.env.PLATFORM_ADMIN_RESET_LINK_BASE_URL) ||
+      trimString(process.env.ADMIN_RESET_LINK_BASE_URL)
+    : trimString(process.env.ADMIN_RESET_LINK_BASE_URL)
   const requestTimeoutMs = parseDurationMs(
     process.env.RESEND_REQUEST_TIMEOUT_MS,
     10000
@@ -70,8 +80,10 @@ function getAdminResetMailConfig() {
   return {
     apiKey,
     fromEmail,
+    fromName,
     resetLinkBaseUrl,
     requestTimeoutMs,
+    context: isTeamContext ? 'team' : 'tenant',
   }
 }
 
@@ -232,14 +244,37 @@ function buildAdminPasswordResetEmailText({ resetUrl, ttlMs }) {
   ].join('\n')
 }
 
+function buildTeamPasswordResetEmailText({ resetUrl, ttlMs }) {
+  const expiresInMinutes = formatDurationMinutes(ttlMs)
+
+  return [
+    'An A3B dashboard account has been created for you.',
+    '',
+    `Open this link to set up your password: ${resetUrl}`,
+    '',
+    'The link can only be used once.',
+    `The link expires in ${expiresInMinutes} minutes.`,
+    '',
+    'If you did not expect this account, you can ignore this email.',
+  ].join('\n')
+}
+
 function buildAdminPasswordResetPayload({ adminEmail, token, ttlMs, config }) {
   const resetUrl = buildAdminPasswordResetUrl(token, config.resetLinkBaseUrl)
+  const isTeamContext = config.context === 'team'
+  const from = config.fromName
+    ? `${config.fromName} <${config.fromEmail}>`
+    : config.fromEmail
 
   return {
-    from: config.fromEmail,
+    from,
     to: [adminEmail],
-    subject: 'Återställ lösenord för August Bistro admin',
-    text: buildAdminPasswordResetEmailText({ resetUrl, ttlMs }),
+    subject: isTeamContext
+      ? 'Set up your A3B dashboard password'
+      : 'Återställ lösenord för August Bistro admin',
+    text: isTeamContext
+      ? buildTeamPasswordResetEmailText({ resetUrl, ttlMs })
+      : buildAdminPasswordResetEmailText({ resetUrl, ttlMs }),
   }
 }
 
@@ -333,8 +368,13 @@ export async function sendBookingNotification({ booking }) {
   }
 }
 
-export async function sendAdminPasswordResetEmail({ adminEmail, token, ttlMs }) {
-  const config = getAdminResetMailConfig()
+export async function sendAdminPasswordResetEmail({
+  adminEmail,
+  token,
+  ttlMs,
+  context = 'tenant',
+}) {
+  const config = getAdminResetMailConfig(context)
   const requestBody = JSON.stringify(
     buildAdminPasswordResetPayload({ adminEmail, token, ttlMs, config })
   )

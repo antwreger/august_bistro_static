@@ -55,10 +55,10 @@ The backend production env should match the required keys in `platform-api/.env.
 Production `CORS_ORIGINS` must contain exact frontend origins only, for example:
 
 ```env
-CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se
+CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se,https://atreb.se
 ```
 
-Do not use wildcard CORS origins. Admin auth uses an HttpOnly cookie, so the browser must be allowed to send credentials and the API must echo only matched origins from this allowlist.
+Do not use wildcard CORS origins. Admin auth uses an HttpOnly cookie, so the browser must be allowed to send credentials and the API must echo only matched origins from this allowlist. Include `https://atreb.se` for the A3B dashboard.
 
 For admin accounts, configure:
 
@@ -73,7 +73,7 @@ TENANT_ADMIN_DEFAULT_EMAIL=replace-with-tenant-admin-email
 
 The master admin is env-only emergency/support access. Tenant admins are editable client-facing `public.admin_auth` rows associated to `public.tenants` by `tenant_id`; keep one tenant admin per tenant for now.
 
-For admin password reset email, configure:
+For tenant/client admin password reset email, configure:
 
 ```env
 AUTH_FROM_EMAIL=no-reply@augustbistro.se
@@ -82,6 +82,19 @@ ADMIN_RESET_TOKEN_TTL_MS=1800000
 ```
 
 `AUTH_FROM_EMAIL` falls back to `BOOKING_FROM_EMAIL` when unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
+
+For A3B platform/team-user onboarding and reset email, configure:
+
+```env
+PLATFORM_FROM_EMAIL=platform@augustbistro.se
+PLATFORM_FROM_NAME=A3B Platform
+PLATFORM_ADMIN_EMAIL=
+PLATFORM_ADMIN_RESET_LINK_BASE_URL=https://atreb.se/reset-password
+```
+
+`BOOKING_*` is only for August Bistro booking notifications. `AUTH_FROM_EMAIL` / `ADMIN_RESET_LINK_BASE_URL` is for tenant admin password reset. `PLATFORM_*` is for A3B platform/team-user onboarding and reset emails. `PLATFORM_FROM_EMAIL` may temporarily use an `augustbistro.se` sender because Resend only has one verified domain on the free plan.
+
+A3B dashboard forgot-password requests are scoped to DB-backed `account_type = 'team'` users and use the platform reset link when the request comes from the configured `PLATFORM_ADMIN_RESET_LINK_BASE_URL` host or explicitly sends `context: "team"`.
 
 For hosted CMS image uploads, configure:
 
@@ -156,6 +169,10 @@ Admin writes require:
   - `AUTH_FROM_EMAIL`
   - `ADMIN_RESET_LINK_BASE_URL`
   - `ADMIN_RESET_TOKEN_TTL_MS`
+  - `PLATFORM_FROM_EMAIL`
+  - `PLATFORM_FROM_NAME`
+  - `PLATFORM_ADMIN_EMAIL`
+  - `PLATFORM_ADMIN_RESET_LINK_BASE_URL`
 
 `ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. 
 After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; 
