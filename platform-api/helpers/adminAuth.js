@@ -172,6 +172,12 @@ function validateNewAdminPassword(password) {
   return next
 }
 
+function normalizeAccountType(accountType) {
+  return trimString(accountType).toLowerCase() === TEAM_ACCOUNT_TYPE
+    ? TEAM_ACCOUNT_TYPE
+    : TENANT_ACCOUNT_TYPE
+}
+
 function validateTenantSlug(slug) {
   const normalizedSlug = trimString(slug).toLowerCase()
 
@@ -641,6 +647,8 @@ export async function verifyAdminToken(token) {
       return null
     }
 
+    const isTeamAccount = profile.accountType === TEAM_ACCOUNT_TYPE
+
     return {
       sub: profile.id,
       profileId: profile.id,
@@ -651,7 +659,7 @@ export async function verifyAdminToken(token) {
       csrfToken: payload.csrf,
       exp: payload.exp,
       accountType: profile.accountType,
-      isMasterAdmin: false,
+      isMasterAdmin: isTeamAccount,
       source: 'db',
     }
   }
@@ -822,8 +830,12 @@ export async function updateAdminPassword(admin, currentPassword, nextPassword) 
   return updated.profile
 }
 
-export async function createAdminPasswordReset(email) {
+export async function createAdminPasswordReset(
+  email,
+  accountType = TENANT_ACCOUNT_TYPE
+) {
   const normalizedEmail = normalizeAdminEmail(email)
+  const resetAccountType = normalizeAccountType(accountType)
 
   if (!normalizedEmail) {
     return null
@@ -838,19 +850,40 @@ export async function createAdminPasswordReset(email) {
         FROM public.admin_auth
         WHERE admin_email IS NOT NULL
           AND lower(btrim(admin_email)) = $1
+          AND coalesce(nullif(account_type, ''), 'tenant') = $2
         ORDER BY updated_at DESC, id
         LIMIT 1
       `,
-      [normalizedEmail]
+      [normalizedEmail, resetAccountType]
     )
 
     profileId = rows[0]?.id || ''
   } catch (err) {
-    if (isMissingAdminAuthTableError(err) || isMissingAdminAuthColumnError(err)) {
+    if (isMissingAdminAuthTableError(err)) {
       return null
     }
 
-    throw err
+    if (isMissingAdminAuthColumnError(err)) {
+      if (resetAccountType === TEAM_ACCOUNT_TYPE) {
+        return null
+      }
+
+      const { rows } = await pool.query(
+        `
+          SELECT id
+          FROM public.admin_auth
+          WHERE admin_email IS NOT NULL
+            AND lower(btrim(admin_email)) = $1
+          ORDER BY updated_at DESC, id
+          LIMIT 1
+        `,
+        [normalizedEmail]
+      )
+
+      profileId = rows[0]?.id || ''
+    } else {
+      throw err
+    }
   }
 
   if (!profileId) {
@@ -1322,7 +1355,11 @@ export async function deleteTeamUser(profileId) {
 }
 
 export function isMasterAdminSession(admin) {
-  return admin?.accountType === 'master' || admin?.isMasterAdmin === true
+  return (
+    admin?.accountType === 'master' ||
+    admin?.accountType === TEAM_ACCOUNT_TYPE ||
+    admin?.isMasterAdmin === true
+  )
 }
 
 export function requireMasterAdminAuth(req, res, next) {

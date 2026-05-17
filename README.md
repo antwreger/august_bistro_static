@@ -66,7 +66,7 @@ PGDATABASE=production-db-name
 PGUSER=production-db-user
 PGPASSWORD=production-db-password
 
-CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se,http://localhost:5173,http://localhost:5174
+CORS_ORIGINS=https://augustbistro.se,https://www.augustbistro.se,https://atreb.se,http://localhost:5173,http://localhost:5174
 JSON_BODY_LIMIT=5mb
 CMS_IMAGE_UPLOAD_BODY_LIMIT=512kb
 PUBLIC_CACHE_TTL_MS=600000
@@ -133,7 +133,7 @@ Admin sessions are stored in HttpOnly cookies and unsafe admin writes require th
 
 `ADMIN_RESET_LINK_BASE_URL` and `ADMIN_RESET_TOKEN_TTL_MS` configure one-time tenant admin password reset links.
 
-`CORS_ORIGINS` must list exact frontend origins. Do not use `*`; the API echoes only origins that match the configured allowlist so admin cookies can be sent with `credentials: 'include'`.
+`CORS_ORIGINS` must list exact frontend origins, including the A3B dashboard origin. Do not use `*`; the API echoes only origins that match the configured allowlist so admin cookies can be sent with `credentials: 'include'`.
 
 ### 2) Start frontend
 
@@ -293,6 +293,7 @@ Configured in `src/main.jsx` (BrowserRouter):
 - `POST /api/admin/team-users`
   - Requires env master admin session and CSRF token
   - Creates a DB-backed A3B platform team user and sends an A3B dashboard password setup link using `PLATFORM_*` email settings
+  - Team users authenticate as `accountType: "team"` and are accepted by platform/master-protected A3B dashboard routes
 
 - `GET /api/admin/profile`
   - Requires tenant admin session cookie

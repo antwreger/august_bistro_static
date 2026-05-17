@@ -54,6 +54,57 @@ function trimString(value) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+function getUrlHostname(value) {
+  try {
+    return new URL(value).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+function normalizeHostname(value) {
+  const hostname = trimString(value).toLowerCase()
+  return hostname.startsWith('www.') ? hostname.slice(4) : hostname
+}
+
+function getHeaderHostname(req, key) {
+  const value = req.headers[key]
+  const header = Array.isArray(value) ? value[0] : value
+
+  return getUrlHostname(header)
+}
+
+function isSameHostname(left, right) {
+  return Boolean(
+    left &&
+      right &&
+      normalizeHostname(left) === normalizeHostname(right)
+  )
+}
+
+function getPasswordResetContext(req) {
+  const explicitContext = trimString(
+    req.body?.context || req.body?.accountType
+  ).toLowerCase()
+
+  if (explicitContext === 'team' || explicitContext === 'tenant') {
+    return explicitContext
+  }
+
+  const platformResetHostname = getUrlHostname(
+    process.env.PLATFORM_ADMIN_RESET_LINK_BASE_URL
+  )
+
+  if (!platformResetHostname) {
+    return 'tenant'
+  }
+
+  return [getHeaderHostname(req, 'origin'), getHeaderHostname(req, 'referer')]
+    .some((hostname) => isSameHostname(hostname, platformResetHostname))
+    ? 'team'
+    : 'tenant'
+}
+
 function getAdminClientIp(req) {
   const forwardedFor = req.headers['x-forwarded-for']
 
@@ -210,7 +261,8 @@ function buildAdminSessionPayload(admin, session) {
     ok: true,
     username: getPublicAdminUsername(admin),
     accountType: admin?.accountType || 'tenant',
-    isMasterAdmin: admin?.isMasterAdmin === true,
+    isMasterAdmin:
+      admin?.isMasterAdmin === true || admin?.accountType === 'team',
     tenant:
       admin?.accountType === 'tenant' && admin?.tenantId
         ? {
@@ -297,10 +349,11 @@ function handleAdminRouteError(res, err, defaultMessage) {
 
 router.post('/password-reset/request', async (req, res) => {
   const email = trimString(req.body?.email).toLowerCase()
+  const resetContext = getPasswordResetContext(req)
 
   if (consumePasswordResetRequestQuota(req, email)) {
     try {
-      const reset = await createAdminPasswordReset(email)
+      const reset = await createAdminPasswordReset(email, resetContext)
 
       if (reset) {
         try {
@@ -308,6 +361,7 @@ router.post('/password-reset/request', async (req, res) => {
             adminEmail: reset.adminEmail,
             token: reset.token,
             ttlMs: reset.ttlMs,
+            context: resetContext,
           })
         } catch (err) {
           console.error('Failed to send admin password reset email', err)
