@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 
 const DEFAULTS = {
-  title: 'August Bistro | Whiskybar i Kungälv med 800+ sorters whisky',
+  title: 'Whiskeyprovning och Bistro i Kungälv',
   description:
-    'August Bistro i Kungälv är whiskystället för Göteborgsområdet med över 800 sorters whisky, provningar, rom, cocktails och bistro.',
+    'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med över 800 sorters whisky.',
   siteName: 'August Bistro',
   locale: 'sv_SE',
   author: 'August Bistro',

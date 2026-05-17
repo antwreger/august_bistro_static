@@ -51,7 +51,7 @@ export default function DryckesprovningarPage() {
       <section className="news-section" id="news">
         <BackgroundImage
           src={intebrakvalleImg}
-          alt="August Bistro dryckesprovningar background"
+          alt="Springbank Whiskeyflaskor på August bistro"
           dim={0.65}
         >
           <div className="news-content aktuellt-content">

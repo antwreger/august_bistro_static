@@ -11,7 +11,7 @@ export function Hero() {
         <h1 className="hero-logo">
           <img
             src={new URL('../images/logo-vit.png', import.meta.url).href}
-            alt="August Bistro"
+            alt="August Bistro - intim och personlig whiskeybar i kungälv, nära göteborg. erbjuder provningar och god bistro meny"
           />
         </h1>
         <span className="description">

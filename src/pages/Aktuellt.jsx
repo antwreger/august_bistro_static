@@ -49,7 +49,7 @@ export default function Aktuellt() {
         <section className="news-section aktuellt-section" id="news">
           <BackgroundImage
             src={aktuelltBgImg}
-            alt="Aktuellt background"
+            alt="whiskeyflaska på august bistro"
             dim={0.65}
           >
             <div className="news-content aktuellt-content">
