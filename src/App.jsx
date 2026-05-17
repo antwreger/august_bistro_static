@@ -20,7 +20,7 @@ export default function App() {
     '@type': 'Restaurant',
     name: 'August Bistro',
     description:
-      'Whiskystället i Kungälv med över 800 sorters whisky, rom, cocktails och väl lagad bistromenymat för whiskyälskare i Göteborgsområdet.',
+      'Whiskystället i Kungälv med över 800 sorters whisky, guidade whiskyprovningar och rom i en varm och personlig bistromiljö för whiskyälskare i Göteborgsområdet.',
     url: 'https://augustbistro.se/',
     telephone: '+46706730442',
     address: {
@@ -68,7 +68,7 @@ export default function App() {
     <div className="app-root">
       <Seo
         title="Whiskybar i Kungälv – över 800 sorters whisky nära Göteborg"
-        description="August Bistro i Kungälv är whiskystället för Göteborgsområdet med över 800 sorters whisky, provningar, rom, cocktails och modern bistro."
+        description="Letar du efter whiskyprovning nära Göteborg? August Bistro i Kungälv erbjuder guidade provningar och över 800 whiskysorter i en varm och personlig bistromiljö. Boka idag!"
         keywords="whiskybar Kungälv, whisky Göteborg, whiskyprovning, bistro Kungälv, August Bistro, 800 sorters whisky"
         jsonLd={localBusinessSchema}
       />
