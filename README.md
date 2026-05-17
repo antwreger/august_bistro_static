@@ -97,6 +97,10 @@ DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
 RESEND_API_KEY=replace-with-resend-api-key
 RESEND_REQUEST_TIMEOUT_MS=10000
 AUTH_FROM_EMAIL=no-reply@augustbistro.se
+PLATFORM_FROM_EMAIL=platform@augustbistro.se
+PLATFORM_FROM_NAME=A3B Platform
+PLATFORM_ADMIN_EMAIL=
+PLATFORM_ADMIN_RESET_LINK_BASE_URL=https://atreb.se/reset-password
 BOOKING_RATE_LIMIT_WINDOW_MS=60000
 BOOKING_RATE_LIMIT_MAX_REQUESTS=5
 BOOKING_FROM_NAME=August Bistro
@@ -106,9 +110,11 @@ BOOKING_ADMIN_EMAIL=replace-with-booking-recipient-email
 
 With this setup, CMS edits made locally are production database edits.
 
-`BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
+`BOOKING_*` is used only for August Bistro booking notifications. `BOOKING_FROM_EMAIL` must be a sender address you have registered and verified in Resend.
 
-`AUTH_FROM_EMAIL` is used for admin password reset email and falls back to `BOOKING_FROM_EMAIL` when unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
+`AUTH_FROM_EMAIL` and `ADMIN_RESET_LINK_BASE_URL` are used for tenant/client admin password reset email and fall back to `BOOKING_FROM_EMAIL` only for the sender address when `AUTH_FROM_EMAIL` is unset. A real no-reply mailbox is not required if the Resend domain verification allows sending from that address.
+
+`PLATFORM_*` is used for A3B platform/team-user onboarding and reset emails. `PLATFORM_FROM_EMAIL` may temporarily use an `augustbistro.se` sender because Resend only has one verified domain on the free plan. `PLATFORM_ADMIN_RESET_LINK_BASE_URL` falls back to `ADMIN_RESET_LINK_BASE_URL` when unset.
 
 `BOOKING_RATE_LIMIT_*` are optional and control the basic anti-spam throttle for booking submissions.
 
@@ -284,6 +290,10 @@ Configured in `src/main.jsx` (BrowserRouter):
   - Requires env master admin session and CSRF token
   - Sends a tenant admin reset link to the saved tenant admin email
 
+- `POST /api/admin/team-users`
+  - Requires env master admin session and CSRF token
+  - Creates a DB-backed A3B platform team user and sends an A3B dashboard password setup link using `PLATFORM_*` email settings
+
 - `GET /api/admin/profile`
   - Requires tenant admin session cookie
   - Returns the signed-in tenant admin username and reset email
@@ -415,6 +425,7 @@ Notes:
   - Session check: `GET /api/admin/session`
   - Logout: `POST /api/admin/logout`
   - Tenant management, master-only: `GET|POST /api/admin/tenants`, `PUT /api/admin/tenants/:tenantId`, `GET|PUT /api/admin/tenants/:tenantId/admin`, `POST /api/admin/tenants/:tenantId/admin/reset-password`
+  - Team users, master-only: `GET|POST /api/admin/team-users`, `DELETE /api/admin/team-users/:profileId`
   
   - Profile: `GET /api/admin/profile`
   - Username change: `PUT /api/admin/profile`

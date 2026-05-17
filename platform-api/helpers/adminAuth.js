@@ -11,6 +11,8 @@ const PASSWORD_HASH_KEY_LENGTH = 64
 const MIN_ADMIN_PASSWORD_LENGTH = 8
 const GENERATED_PASSWORD_LENGTH = 18
 const READABLE_PASSWORD_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
+const TENANT_ACCOUNT_TYPE = 'tenant'
+const TEAM_ACCOUNT_TYPE = 'team'
 const scryptAsync = promisify(crypto.scrypt)
 const UNSAFE_METHODS = new Set(['DELETE', 'PATCH', 'POST', 'PUT'])
 
@@ -210,16 +212,19 @@ function mapStoredAdminProfile(row) {
     return null
   }
 
+  const accountType =
+    row.account_type === TEAM_ACCOUNT_TYPE ? TEAM_ACCOUNT_TYPE : TENANT_ACCOUNT_TYPE
+
   return {
     id: row.id,
     username: row.username,
     adminEmail: row.admin_email || '',
     passwordHash: row.password_hash,
     tokenVersion: Number(row.token_version) || 0,
-    tenantId: row.tenant_id || null,
-    tenantSlug: row.tenant_slug || '',
-    tenantName: row.tenant_name || '',
-    accountType: 'tenant',
+    tenantId: accountType === TENANT_ACCOUNT_TYPE ? row.tenant_id || null : null,
+    tenantSlug: accountType === TENANT_ACCOUNT_TYPE ? row.tenant_slug || '' : '',
+    tenantName: accountType === TENANT_ACCOUNT_TYPE ? row.tenant_name || '' : '',
+    accountType,
     isMasterAdmin: false,
     source: 'db',
   }
@@ -247,6 +252,7 @@ async function queryAdminAuthRows(whereSql = '', params = []) {
           aa.admin_email,
           aa.password_hash,
           aa.token_version,
+          coalesce(nullif(aa.account_type, ''), 'tenant') AS account_type,
           aa.tenant_id::text AS tenant_id,
           t.slug AS tenant_slug,
           t.name AS tenant_name
@@ -271,6 +277,7 @@ async function queryAdminAuthRows(whereSql = '', params = []) {
             NULL::text AS admin_email,
             aa.password_hash,
             aa.token_version,
+            'tenant' AS account_type,
             NULL::text AS tenant_id,
             NULL::text AS tenant_slug,
             NULL::text AS tenant_name
@@ -535,13 +542,16 @@ export async function authenticateAdminCredentials(username, password) {
 
 function createAdminToken(profile, csrfToken, expiresAt) {
   const config = getAdminSessionConfig()
+  const accountType =
+    profile?.accountType === TEAM_ACCOUNT_TYPE ? TEAM_ACCOUNT_TYPE : TENANT_ACCOUNT_TYPE
   const payload =
     profile?.source === 'db'
       ? {
-          acct: 'tenant',
+          acct: accountType,
           sub: profile.id,
-          tid: profile.tenantId || null,
-          tslug: profile.tenantSlug || null,
+          tid: accountType === TENANT_ACCOUNT_TYPE ? profile.tenantId || null : null,
+          tslug:
+            accountType === TENANT_ACCOUNT_TYPE ? profile.tenantSlug || null : null,
           username: profile.username,
           ver: profile.tokenVersion,
           csrf: csrfToken,
@@ -605,19 +615,26 @@ export async function verifyAdminToken(token) {
     return null
   }
 
-  if (payload?.acct === 'tenant' || payload?.sub === ADMIN_PROFILE_ID) {
+  if (
+    payload?.acct === TENANT_ACCOUNT_TYPE ||
+    payload?.acct === TEAM_ACCOUNT_TYPE ||
+    payload?.sub === ADMIN_PROFILE_ID
+  ) {
     const profileId =
       typeof payload?.sub === 'string' && payload.sub.trim()
         ? payload.sub
         : ADMIN_PROFILE_ID
     const stored = await loadStoredAdminProfileById(profileId)
     const profile = stored.profile
+    const payloadAccountType =
+      payload?.acct === TEAM_ACCOUNT_TYPE ? TEAM_ACCOUNT_TYPE : TENANT_ACCOUNT_TYPE
 
     if (!profile) {
       return null
     }
 
     if (
+      profile.accountType !== payloadAccountType ||
       payload?.username !== profile.username ||
       payload?.ver !== profile.tokenVersion
     ) {
@@ -633,7 +650,7 @@ export async function verifyAdminToken(token) {
       tenantName: profile.tenantName,
       csrfToken: payload.csrf,
       exp: payload.exp,
-      accountType: 'tenant',
+      accountType: profile.accountType,
       isMasterAdmin: false,
       source: 'db',
     }
@@ -991,6 +1008,20 @@ function mapTenantAdminManagementRow(row) {
   }
 }
 
+function mapTeamUserRow(row) {
+  if (!row) {
+    return null
+  }
+
+  return {
+    id: row.id,
+    username: row.username,
+    adminEmail: row.admin_email || '',
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null,
+  }
+}
+
 async function loadTenantWithAdminById(tenantId) {
   const { rows } = await pool.query(
     `
@@ -1188,6 +1219,108 @@ export async function createTenantAdminPasswordReset(tenantId) {
   return createPasswordResetForAdminProfileId(tenant.admin.id)
 }
 
+export async function listTeamUsers() {
+  const { rows } = await pool.query(
+    `
+      SELECT
+        id,
+        username,
+        admin_email,
+        created_at,
+        updated_at
+      FROM public.admin_auth
+      WHERE account_type = $1
+      ORDER BY username ASC, created_at ASC
+    `,
+    [TEAM_ACCOUNT_TYPE]
+  )
+
+  return rows.map(mapTeamUserRow)
+}
+
+export async function createTeamUser(username, adminEmail) {
+  const nextUsername = trimString(username)
+  const nextAdminEmail = validateOptionalAdminEmail(adminEmail)
+  const profileId = `team:${crypto.randomUUID()}`
+
+  if (!nextUsername) {
+    throw createAdminError(
+      'INVALID_ADMIN_PROFILE',
+      'Team user username must not be empty'
+    )
+  }
+
+  if (!nextAdminEmail) {
+    throw createAdminError(
+      'TEAM_USER_EMAIL_REQUIRED',
+      'Team user email is required'
+    )
+  }
+
+  await assertAdminUsernameAvailable(nextUsername, profileId)
+
+  const passwordHash = await createPasswordHash(createHiddenTemporaryPassword())
+
+  await pool.query(
+    `
+      INSERT INTO public.admin_auth (
+        id,
+        account_type,
+        tenant_id,
+        username,
+        admin_email,
+        password_hash
+      )
+      VALUES ($1, $2, NULL, $3, $4, $5)
+    `,
+    [profileId, TEAM_ACCOUNT_TYPE, nextUsername, nextAdminEmail, passwordHash]
+  )
+
+  const reset = await createPasswordResetForAdminProfileId(profileId)
+  const { rows } = await pool.query(
+    `
+      SELECT
+        id,
+        username,
+        admin_email,
+        created_at,
+        updated_at
+      FROM public.admin_auth
+      WHERE id = $1
+      LIMIT 1
+    `,
+    [profileId]
+  )
+
+  return {
+    reset,
+    user: mapTeamUserRow(rows[0]),
+  }
+}
+
+export async function deleteTeamUser(profileId) {
+  const { rows } = await pool.query(
+    `
+      DELETE FROM public.admin_auth
+      WHERE id = $1
+        AND account_type = $2
+      RETURNING
+        id,
+        username,
+        admin_email,
+        created_at,
+        updated_at
+    `,
+    [trimString(profileId), TEAM_ACCOUNT_TYPE]
+  )
+
+  if (!rows[0]) {
+    throw createAdminError('TEAM_USER_NOT_FOUND', 'Team user not found')
+  }
+
+  return mapTeamUserRow(rows[0])
+}
+
 export function isMasterAdminSession(admin) {
   return admin?.accountType === 'master' || admin?.isMasterAdmin === true
 }
@@ -1231,10 +1364,12 @@ function shouldUseSecureCookie(req) {
 }
 
 function buildSessionCookieOptions(req, maxAgeMs) {
+  const secureCookie = shouldUseSecureCookie(req)
+
   return {
     httpOnly: true,
-    secure: shouldUseSecureCookie(req),
-    sameSite: 'lax',
+    secure: secureCookie,
+    sameSite: secureCookie ? 'none' : 'lax',
     path: '/',
     maxAge: maxAgeMs,
   }
