@@ -655,7 +655,7 @@ body .form-group input[type='date'] {
 }
 
 .findus-content {
-  max-width: 800px;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
@@ -665,16 +665,15 @@ body .form-group input[type='date'] {
 }
 
 .contact-info {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(200px, 1fr));
   gap: 60px;
-  flex-wrap: wrap;
   margin-top: 40px;
 }
 
 .contact-info > div {
   text-align: center;
-  min-width: 200px;
+  min-width: 0;
 }
 
 .contact-info h3 {
@@ -927,6 +926,12 @@ section {
   margin: 1rem 0rem;
 }
 
+@media (max-width: 720px) {
+  .contact-info {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Slightly smaller phones */
 @media (max-width: 560px) {
   .about-content {
@@ -966,6 +971,7 @@ section {
   header.is-fading::after {
     display: none;
   }
+
 }
 
 @media (max-width: 600px) {
