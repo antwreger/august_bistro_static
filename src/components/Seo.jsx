@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 
 const DEFAULTS = {
-  title: 'Whiskeyprovning och Bistro i Kungälv',
+  title: 'Whiskeyprovning och Bistro nära Göteborg',
   description:
-    'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med över 800 sorters whisky.',
+    'Guidad whiskeyprovning och romprovning i Kungälv, strax utanför från Göteborg. God klassisk bistromeny och personlig atmosfär med över 800 sorters whisky.',
   siteName: 'August Bistro',
   locale: 'sv_SE',
   author: 'August Bistro',
