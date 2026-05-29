@@ -39,9 +39,9 @@ export default function Aktuellt() {
   return (
     <>
       <Seo
-        title="Aktuellt & nyheter hos August Bistro"
-        description="Senaste nyheterna från August Bistro i Kungälv – dryckesprovningar, nya flaskor och evenemang för whisky- och dryckesintresserade i Göteborgsområdet."
-        keywords="whiskynyheter, whiskyprovningar, August Bistro, Kungälv, Göteborg"
+        title="Aktuellt & Nyheter hos August Bistro"
+        description="Senaste nyheterna från August Bistro – dryckesprovningar, nya flaskor och evenemang för whisky- och dryckesintresserade i Göteborgsområdet."
+        keywords="whiskynyheter, whiskyprovningar, August Bistro, Göteborg"
       />
       <Header />
       <MobileNav />
@@ -49,7 +49,7 @@ export default function Aktuellt() {
         <section className="news-section aktuellt-section" id="news">
           <BackgroundImage
             src={aktuelltBgImg}
-            alt="whiskeyflaska på august bistro"
+            alt="whiskeyflaska på august bistro precis utanför göteborg"
             dim={0.65}
           >
             <div className="news-content aktuellt-content">
@@ -58,11 +58,11 @@ export default function Aktuellt() {
                   <h1>Aktuellt hos August Bistro</h1>
                 </div>
                 <p>
-                  Senaste uppdateringarna från August Bistro — provningar, nya
+                  Detta händer hos oss på August Bistro — provningar, nya
                   flaskor och evenemang.
                 </p>
               </div>
-
+              
               <div className="news-grid">
                 {news
                   .slice((currentPage - 1) * perPage, currentPage * perPage)

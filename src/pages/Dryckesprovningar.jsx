@@ -42,8 +42,8 @@ export default function DryckesprovningarPage() {
     <div className="app-root">
       <Seo
         title="Whiskeyprovning nära göteborg"
-        description="Boka whiskey- och romprovningar hos August Bistro i Kungälv. Utforska över 800 sorters whisky och ett stort utbud av rom i en personlig bistromiljö nära Göteborg."
-        keywords="whiskyprovning Kungälv, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
+        description="Boka whiskey- och romprovningar hos August Bistro. Utforska över 800 sorters whisky och ett stort utbud av rom i en personlig bistromiljö nära Göteborg."
+        keywords="whiskeyprovning Göteborg, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
       />
       <Header />
       <MobileNav />
@@ -51,7 +51,7 @@ export default function DryckesprovningarPage() {
       <section className="news-section" id="news">
         <BackgroundImage
           src={intebrakvalleImg}
-          alt="Springbank Whiskeyflaskor på August bistro"
+          alt="Springbank Whiskeyflaskor på August bistro i Göteborgsområdet"
           dim={0.65}
         >
           <div className="news-content aktuellt-content">

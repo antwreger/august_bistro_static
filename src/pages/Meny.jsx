@@ -13,8 +13,8 @@ export default function Meny() {
   return (
     <>
       <Seo
-        title="Meny – bistro, whisky & rom i Kungälv"
-        description="Upptäck August Bistros meny i Kungälv med vällagad bistro, whisky, rom och utvalda drycker som passar whiskyälskare från Göteborg."
+        title="Meny – Personlig bistro nära Göteborg"
+        description="Upptäck August Bistros meny med vällagad mat från fina råvaror. En kort tur från Göteborg"
         keywords="meny Kungälv, bistromeny, whiskybar, rom, August Bistro"
       />
       <Header />
