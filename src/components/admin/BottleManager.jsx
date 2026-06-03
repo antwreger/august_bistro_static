@@ -94,7 +94,8 @@ export default function BottleManager() {
 
   // CRUD Operations
   const handleDelete = async (e, id) => {
-    e.stopPropagation()
+    e?.preventDefault?.()
+    e?.stopPropagation?.()
     if (!window.confirm('Är du säker på att du vill ta bort denna flaska?'))
       return
 
@@ -196,6 +197,7 @@ export default function BottleManager() {
           onChange={(e) => setSearchTerm(e.target.value)}
         />
         <button
+          type="button"
           className="btn-primary layout-row-center gap-small"
           onClick={openAddModal}
         >
@@ -279,6 +281,7 @@ export default function BottleManager() {
 
               <div className="card-actions-bottom">
                 <button
+                  type="button"
                   className="btn-icon"
                   onClick={(e) => {
                     e.stopPropagation()
@@ -289,6 +292,7 @@ export default function BottleManager() {
                   <Eye size={18} />
                 </button>
                 <button
+                  type="button"
                   className="btn-icon"
                   onClick={(e) => openEditModal(e, item)}
                   title="Redigera"
@@ -296,6 +300,7 @@ export default function BottleManager() {
                   <Edit2 size={18} />
                 </button>
                 <button
+                  type="button"
                   className="btn-icon text-alert"
                   onClick={(e) => handleDelete(e, item.id)}
                   title="Ta bort"
@@ -326,6 +331,7 @@ export default function BottleManager() {
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})
               </h2>
               <button
+                type="button"
                 className="btn-icon text-alert"
                 onClick={() => setIsModalOpen(false)}
               >

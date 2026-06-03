@@ -121,10 +121,16 @@ async function getJson(url, options = {}) {
     assertSecureRequestOrigin(url)
   }
 
-  const res = await fetch(url, {
+  const requestOptions = {
     headers: buildRequestHeaders({}, options),
     credentials: includeCredentials ? 'include' : 'same-origin',
-  })
+  }
+
+  if (options.noCache === true) {
+    requestOptions.cache = 'no-store'
+  }
+
+  const res = await fetch(url, requestOptions)
 
   if (!res.ok) {
     handleUnauthorizedResponse(res)
@@ -146,8 +152,8 @@ async function getJson(url, options = {}) {
   return res.json()
 }
 
-async function fetchJson(url) {
-  return getJson(url)
+async function fetchJson(url, options = {}) {
+  return getJson(url, options)
 }
 
 async function putJson(url, payload, options = {}) {
@@ -693,7 +699,10 @@ async function fetchTenantItemsRaw(options = {}) {
   return fetchJson(
     buildTenantApiUrl(endpoint, {
       adminTenant: options.admin === true,
-    })
+    }),
+    {
+      noCache: options.admin === true,
+    }
   )
 }
 
@@ -774,6 +783,7 @@ export async function getAdminHours() {
 export async function getBottles(options = {}) {
   const rows = await fetchTenantItemsRaw({
     activeOnly: options.activeOnly ?? true,
+    admin: options.admin === true,
   })
 
   const whiskey = []

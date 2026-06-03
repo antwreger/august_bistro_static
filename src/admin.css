@@ -804,11 +804,15 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 24px 16px;
   z-index: 1000;
+  overflow-y: auto;
 }
 .modal-content {
   width: 500px;
   max-width: 90%;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
 }
 .monospace {
   font-family: monospace;
@@ -1040,6 +1044,8 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 .modal-content.large {
   width: 700px;
   max-width: 95%;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
 }
 
 .grid-form-2 {
