@@ -263,11 +263,6 @@ export default function NewsManager() {
             __html: sanitizeRichTextHtml(previewItem.content),
           }}
         />
-        <div className="margin-top-large">
-          <button onClick={() => setPreviewItem(null)} className="btn-primary">
-            Stäng
-          </button>
-        </div>
       </div>
     )
   }
@@ -367,7 +362,11 @@ export default function NewsManager() {
 
       <div className="manager-grid">
         {news.map((item) => (
-          <div key={item.id} className="manager-card event-card">
+          <div
+            key={item.id}
+            className="manager-card event-card cursor-pointer"
+            onClick={() => setPreviewItem(item)}
+          >
             <div className="layout-row-between margin-bottom-small">
               <h3 className="news-item-title margin-none">{item.title}</h3>
             </div>
@@ -379,21 +378,30 @@ export default function NewsManager() {
             </p>
             <div className="card-actions-bottom">
               <button
-                onClick={() => setPreviewItem(item)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setPreviewItem(item)
+                }}
                 className="btn-icon"
                 title="Förhandsgranska"
               >
                 <Eye size={18} />
               </button>
               <button
-                onClick={() => handleEdit(item)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleEdit(item)
+                }}
                 className="btn-icon"
                 title="Redigera"
               >
                 <Edit2 size={18} />
               </button>
               <button
-                onClick={() => handleDelete(item.id)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleDelete(item.id)
+                }}
                 className="btn-icon text-alert"
                 title="Ta bort"
               >

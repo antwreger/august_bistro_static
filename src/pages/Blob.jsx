@@ -52,6 +52,8 @@ export default function Blob({ type }) {
   const item = data.find((entry) => String(entry?.id) === String(id))
   const sanitizedNewsContent =
     type === 'news' ? sanitizeRichTextHtml(item?.content) : ''
+  const sanitizedTastingDetails =
+    type === 'tasting' ? sanitizeRichTextHtml(item?.details) : ''
 
   if (!item) {
     return (
@@ -92,14 +94,22 @@ export default function Blob({ type }) {
       <MobileNav />
 
       <div className="blob-container">
-        <div className="blob-date-wrapper">
-          <small className="blob-date">{item.date}</small>
-        </div>
+        {type === 'news' && (
+          <div className="blob-date-wrapper">
+            <small className="blob-date">{item.date}</small>
+          </div>
+        )}
 
         <h1 className="blob-title">{item.title}</h1>
 
         {type === 'tasting' && (
           <div className="blob-meta-row">
+            <div className="blob-meta-item">
+              <strong>Datum:</strong> {item.date}
+            </div>
+            <div className="blob-meta-item">
+              <strong>Tid:</strong> {item.time || 'Ej angivet'}
+            </div>
             <div className="blob-meta-item">
               <strong>Pris:</strong> {item.price} kr
             </div>
@@ -117,9 +127,15 @@ export default function Blob({ type }) {
         {/* Content rendering: News content is 'content' (html sometimes?), Tasting is 'details' */}
         <div className="blob-content">
           {type === 'news' ? (
-            <div dangerouslySetInnerHTML={{ __html: sanitizedNewsContent }} />
+            <div
+              className="blob-rich-text-content"
+              dangerouslySetInnerHTML={{ __html: sanitizedNewsContent }}
+            />
           ) : (
-            <p>{item.details}</p>
+            <div
+              className="blob-rich-text-content"
+              dangerouslySetInnerHTML={{ __html: sanitizedTastingDetails }}
+            />
           )}
         </div>
 

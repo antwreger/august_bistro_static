@@ -4,36 +4,75 @@ import { Plus, Search, Edit2, Trash2, X, Eye } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
-  namn: '',
   pris: '',
   ålder: '',
   procent: '',
   fat: '',
   rökighet: '',
   destilleri: '',
+  serie: '',
+  flaska: '',
+  lagerantal: '',
   region: '',
   land: '',
   importör: '',
-  fritext: '',
+  buteljerad: '',
   buteljerare: '',
+  fritext: '',
   stil: '',
 }
 
+function composeBottleName({ destilleri, serie, flaska }) {
+  return [destilleri, serie, flaska]
+    .map((value) => (value || '').toString().trim())
+    .filter(Boolean)
+    .join(' ')
+}
+
+function formatBottleAge(value) {
+  const age = (value || '').toString().trim()
+  return /^\d+(?:[.,]\d+)?$/.test(age) ? `${age} år` : age
+}
+
+function getLegacyBottlePart(item, destilleri, serie) {
+  if (item.flaska) return item.flaska
+
+  const currentName = (item.namn || '').toString().trim()
+  const existingPrefix = composeBottleName({ destilleri, serie, flaska: '' })
+
+  if (
+    !existingPrefix ||
+    !currentName.toLocaleLowerCase('sv-SE').startsWith(
+      existingPrefix.toLocaleLowerCase('sv-SE')
+    )
+  ) {
+    return currentName
+  }
+
+  return currentName.slice(existingPrefix.length).trim() || currentName
+}
+
 function buildFormData(item = {}) {
+  const destilleri = item.destilleri || ''
+  const serie = item.serie || ''
+
   return {
     ...INITIAL_FORM_STATE,
-    namn: item.namn || '',
     pris: item.pris ?? '',
     ålder: item.ålder || '',
     procent: item.procent || '',
     fat: item.fat || '',
     rökighet: item.rökighet || '',
-    destilleri: item.destilleri || '',
+    destilleri,
+    serie,
+    flaska: getLegacyBottlePart(item, destilleri, serie),
+    lagerantal: item.lagerantal ?? '',
     region: item.region || '',
     land: item.land || '',
     importör: item.importör || '',
-    fritext: item.fritext || '',
+    buteljerad: item.buteljerad || '',
     buteljerare: item.buteljerare || '',
+    fritext: item.fritext || '',
     stil: item.stil || '',
   }
 }
@@ -86,6 +125,10 @@ export default function BottleManager() {
     return (
       item.namn?.toLowerCase().includes(term) ||
       item.destilleri?.toLowerCase().includes(term) ||
+      item.serie?.toLowerCase().includes(term) ||
+      item.flaska?.toLowerCase().includes(term) ||
+      item.buteljerad?.toString().toLowerCase().includes(term) ||
+      item.buteljerare?.toLowerCase().includes(term) ||
       item.region?.toLowerCase().includes(term) ||
       item.fat?.toLowerCase().includes(term) ||
       item.fritext?.toLowerCase().includes(term)
@@ -130,19 +173,39 @@ export default function BottleManager() {
     const existingItem = hasEditingId
       ? currentItems.find((item) => item.id === editingId)
       : null
+    const existingFormData = existingItem ? buildFormData(existingItem) : null
+    const identityChanged = existingFormData
+      ? ['destilleri', 'serie', 'flaska'].some(
+          (field) =>
+            formData[field].trim() !== existingFormData[field].trim()
+        )
+      : true
+    const composedName = composeBottleName(formData)
+    const bottleName =
+      existingItem && !existingItem.flaska && !identityChanged
+        ? existingItem.namn
+        : composedName
 
     const itemToSave = {
-      namn: formData.namn,
+      namn: bottleName,
       pris: Number(formData.pris),
       ålder: formData.ålder,
       procent: formData.procent,
       fat: formData.fat,
       rökighet: formData.rökighet,
       destilleri: formData.destilleri,
+      serie: formData.serie,
+      flaska:
+        existingItem && !existingItem.flaska && !identityChanged
+          ? existingItem.flaska
+          : formData.flaska,
+      lagerantal:
+        formData.lagerantal === '' ? '' : Number(formData.lagerantal),
       region: formData.region,
       land: formData.land,
       importör: formData.importör,
       fritext: formData.fritext,
+      buteljerad: formData.buteljerad,
       buteljerare: formData.buteljerare,
       stil: formData.stil,
       isActive: existingItem?.isActive ?? true,
@@ -176,13 +239,13 @@ export default function BottleManager() {
             className={`tab-btn ${activeTab === 'whiskey' ? 'active' : ''}`}
             onClick={() => setActiveTab('whiskey')}
           >
-            Whiskey
+            Whiskey ({data.whiskey.length})
           </button>
           <button
             className={`tab-btn ${activeTab === 'rums' ? 'active' : ''}`}
             onClick={() => setActiveTab('rums')}
           >
-            Rom
+            Rom ({data.rums.length})
           </button>
         </div>
       </div>
@@ -192,7 +255,7 @@ export default function BottleManager() {
         <input
           type="text"
           className="search-input-field"
-          placeholder="Sök på namn, destilleri, extra info..."
+          placeholder="Sök på destilleri, serie, flaska, extra info..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -209,25 +272,48 @@ export default function BottleManager() {
       <div className="manager-grid list-view">
         {filteredItems.map((item) => {
           const isExpanded = expandedId === item.id
+          const summaryMetadata = [
+            formatBottleAge(item.ålder),
+            item.procent,
+            item.pris !== undefined && item.pris !== null && item.pris !== ''
+              ? `${item.pris} kr/cl`
+              : '',
+            item.lagerantal !== undefined &&
+            item.lagerantal !== null &&
+            item.lagerantal !== ''
+              ? `Antal på lager: ${item.lagerantal}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' • ')
+
           return (
             <div
               key={item.id}
               className={`manager-card cursor-pointer ${isExpanded ? 'card-active' : ''}`}
               onClick={() => toggleExpand(item.id)}
             >
-              <div className="layout-row-between margin-bottom-small">
+              <div className="bottle-summary">
                 <h3 className="margin-none font-title">{item.namn}</h3>
-                <span className="text-color-brand">{item.pris} kr/cl</span>
-              </div>
-
-              <div className="text-color-muted font-small margin-bottom-small">
-                <span>{item.destilleri}</span>
-                {item.ålder && <span> • {item.ålder}</span>}
-                {item.procent && <span> • {item.procent}</span>}
+                <div className="bottle-summary-meta text-color-muted font-small">
+                  {summaryMetadata}
+                </div>
               </div>
 
               {isExpanded && (
                 <div className="detail-grid-2">
+                  {item.destilleri && (
+                    <div>
+                      <strong className="text-color-brand">Destilleri:</strong>{' '}
+                      {item.destilleri}
+                    </div>
+                  )}
+                  {item.serie && (
+                    <div>
+                      <strong className="text-color-brand">Serie:</strong>{' '}
+                      {item.serie}
+                    </div>
+                  )}
                   {item.fat && (
                     <div>
                       <strong className="text-color-brand">Fat:</strong>{' '}
@@ -264,16 +350,22 @@ export default function BottleManager() {
                       {item.importör}
                     </div>
                   )}
-                  {item.fritext && (
+                  {item.buteljerad && (
                     <div>
-                      <strong className="text-color-brand">Mer info:</strong>{' '}
-                      {item.fritext}
+                      <strong className="text-color-brand">Buteljerad:</strong>{' '}
+                      {item.buteljerad}
                     </div>
                   )}
                   {item.buteljerare && (
                     <div>
                       <strong className="text-color-brand">Buteljerare:</strong>{' '}
                       {item.buteljerare}
+                    </div>
+                  )}
+                  {item.fritext && (
+                    <div>
+                      <strong className="text-color-brand">Mer info:</strong>{' '}
+                      {item.fritext}
                     </div>
                   )}
                 </div>
@@ -340,14 +432,35 @@ export default function BottleManager() {
             </div>
 
             <form onSubmit={handleSubmit} className="grid-form-2">
-              <div className="form-group span-2">
-                <label className="form-label">Namn *</label>
+              <div className="form-group">
+                <label className="form-label">Destilleri</label>
                 <input
-                  required
                   className="form-control"
-                  value={formData.namn}
+                  value={formData.destilleri}
                   onChange={(e) =>
-                    setFormData({ ...formData, namn: e.target.value })
+                    setFormData({ ...formData, destilleri: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Serie</label>
+                <input
+                  className="form-control"
+                  value={formData.serie}
+                  onChange={(e) =>
+                    setFormData({ ...formData, serie: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-group span-2">
+                <label className="form-label">Flaska</label>
+                <input
+                  className="form-control"
+                  value={formData.flaska}
+                  onChange={(e) =>
+                    setFormData({ ...formData, flaska: e.target.value })
                   }
                 />
               </div>
@@ -366,14 +479,20 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Destilleri</label>
+                <label className="form-label">Antal på lager</label>
                 <input
+                  type="number"
+                  min="0"
+                  step="1"
                   className="form-control"
-                  value={formData.destilleri}
+                  value={formData.lagerantal}
                   onChange={(e) =>
-                    setFormData({ ...formData, destilleri: e.target.value })
+                    setFormData({ ...formData, lagerantal: e.target.value })
                   }
                 />
+                <small className="display-block font-tiny text-color-muted margin-top-xs">
+                  Syns enbart för er
+                </small>
               </div>
 
               <div className="form-group">
@@ -456,23 +575,13 @@ export default function BottleManager() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Importör</label>
+                <label className="form-label">Buteljerad (år)</label>
                 <input
+                  type="number"
                   className="form-control"
-                  value={formData.importör}
+                  value={formData.buteljerad}
                   onChange={(e) =>
-                    setFormData({ ...formData, importör: e.target.value })
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Fritext</label>
-                <input
-                  className="form-control"
-                  value={formData.fritext}
-                  onChange={(e) =>
-                    setFormData({ ...formData, fritext: e.target.value })
+                    setFormData({ ...formData, buteljerad: e.target.value })
                   }
                 />
               </div>
@@ -484,6 +593,17 @@ export default function BottleManager() {
                   value={formData.buteljerare}
                   onChange={(e) =>
                     setFormData({ ...formData, buteljerare: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Fritext</label>
+                <input
+                  className="form-control"
+                  value={formData.fritext}
+                  onChange={(e) =>
+                    setFormData({ ...formData, fritext: e.target.value })
                   }
                 />
               </div>

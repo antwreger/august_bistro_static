@@ -1,6 +1,7 @@
 .admin-layout {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #000;
   color: #333;
@@ -102,6 +103,13 @@
   overflow-y: auto;
   max-width: 1100px;
   margin: 0 auto;
+}
+
+main.admin-content-area {
+  min-width: 0;
+  min-height: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-page-header {
@@ -925,6 +933,14 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   gap: 16px;
 }
 
+.tasting-manager-grid {
+  align-items: start;
+}
+
+.tasting-card-meta {
+  color: var(--CTA_Color);
+}
+
 .full-width-card {
   grid-column: 1 / -1;
 }
@@ -1128,25 +1144,25 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   flex-wrap: wrap; /* allow wrapping for small screens or expanded state */
 }
 
-/* Reorganize internal elements for list view */
-.manager-grid.list-view .manager-card .layout-row-between {
-  margin-bottom: 0;
-  gap: 20px;
-  flex: 1;
-  justify-content: flex-start;
-}
-
-.manager-grid.list-view .manager-card h3 {
-  font-size: 1.1rem;
-  width: 250px; /* specific width for alignment */
-}
-
-.manager-grid.list-view .text-color-muted {
-  margin-bottom: 0;
-  margin-left: 20px;
-  flex: 2;
+/* Bottle summary stays on two left-aligned rows in list view. */
+.manager-grid.list-view .manager-card .bottle-summary {
   display: flex;
-  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.manager-grid.list-view .manager-card .bottle-summary h3 {
+  font-size: 1.1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+
+.manager-grid.list-view .bottle-summary-meta {
+  margin: 0;
 }
 
 .manager-grid.list-view .card-actions-bottom {
@@ -1161,8 +1177,9 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   flex-direction: column;
   align-items: stretch;
 }
-.manager-grid.list-view .manager-card.card-active .layout-row-between {
+.manager-grid.list-view .manager-card.card-active .bottle-summary {
   margin-bottom: 12px;
+  width: 100%;
 }
 .manager-grid.list-view .manager-card.card-active .detail-grid-2 {
   margin-top: 0;
@@ -1285,18 +1302,8 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
     align-items: stretch;
   }
 
-  .manager-grid.list-view .manager-card .layout-row-between {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .manager-grid.list-view .manager-card h3 {
-    width: auto;
-  }
-
-  .manager-grid.list-view .text-color-muted {
-    margin-left: 0;
+  .manager-grid.list-view .manager-card .bottle-summary {
+    width: 100%;
   }
 
   .manager-grid.list-view .card-actions-bottom {

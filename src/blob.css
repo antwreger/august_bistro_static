@@ -63,10 +63,15 @@
 
 .blob-meta-item {
   background: rgba(255, 255, 255, 0.08); /* slightly lighter than background */
+  color: var(--CTA_Color);
   padding: 10px 16px;
   border-radius: 6px;
   font-size: 0.95rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.blob-meta-item strong {
+  color: var(--CTA_Color);
 }
 
 .blob-content {
@@ -86,6 +91,20 @@
 .blob-content p {
   margin-bottom: 1.2rem;
 }
+
+.blob-content .blob-rich-text-content p {
+  margin: 0;
+}
+
+.blob-rich-text-content {
+  line-height: 1.42;
+}
+
+.blob-content .blob-rich-text-content ul,
+.blob-content .blob-rich-text-content ol {
+  margin-bottom: 0;
+}
+
 .blob-content h2,
 .blob-content h3 {
   color: var(--CTA_Color);

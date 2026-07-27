@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react'
+import ReactQuill from 'react-quill-new'
+import 'react-quill-new/dist/quill.snow.css'
 import {
   loadTastings,
   saveTastings,
@@ -8,6 +10,7 @@ import {
   TEMP_DB_THUMBNAIL_IMAGE_OPTIONS,
   optimizeImageSource,
 } from '../../utils/imageProcessing'
+import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import {
   Plus,
   Edit2,
@@ -22,6 +25,7 @@ import {
 const INITIAL_FORM = {
   title: '',
   date: '',
+  time: '',
   excerpt: '',
   details: '',
   price: '',
@@ -31,6 +35,41 @@ const INITIAL_FORM = {
 
 const DATA_IMAGE_SOURCE_PATTERN =
   /^data:image\/(?:avif|gif|jpeg|jpg|png|webp);base64,/i
+
+const TIME_OPTIONS = Array.from({ length: 24 * 4 }, (_, index) => {
+  const hours = Math.floor(index / 4)
+    .toString()
+    .padStart(2, '0')
+  const minutes = ((index % 4) * 15).toString().padStart(2, '0')
+  return `${hours}:${minutes}`
+})
+
+const TASTING_EDITOR_MODULES = {
+  toolbar: [
+    [{ header: [1, 2, false] }],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+    [
+      { list: 'ordered' },
+      { list: 'bullet' },
+      { indent: '-1' },
+      { indent: '+1' },
+    ],
+    ['link'],
+    ['clean'],
+  ],
+}
+
+const TASTING_EDITOR_FORMATS = [
+  'header',
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'blockquote',
+  'list',
+  'indent',
+  'link',
+]
 
 export default function TastingManager() {
   const [items, setItems] = useState([])
@@ -65,8 +104,8 @@ export default function TastingManager() {
 
   const handleSave = async (newData) => {
     try {
-      await saveTastings(newData)
-      setItems(newData)
+      const savedItems = await saveTastings(newData)
+      setItems(savedItems)
       return true
     } catch (err) {
       console.error('Failed to save tastings', err)
@@ -101,6 +140,7 @@ export default function TastingManager() {
     setFormData({
       ...item,
       thumbnail: item.thumbnail || '',
+      time: item.time || '',
       spots: item.spots || '',
       price: item.price || '',
     })
@@ -121,6 +161,15 @@ export default function TastingManager() {
     e.preventDefault()
 
     let thumbnail = formData.thumbnail
+    const details = sanitizeRichTextHtml(formData.details)
+    const detailsText = new window.DOMParser()
+      .parseFromString(details, 'text/html')
+      .body.textContent.trim()
+
+    if (!detailsText) {
+      window.alert('Beskrivning måste fyllas i.')
+      return
+    }
 
     try {
       if (DATA_IMAGE_SOURCE_PATTERN.test(thumbnail)) {
@@ -138,6 +187,7 @@ export default function TastingManager() {
 
     const newItem = {
       ...formData,
+      details,
       thumbnail,
       id: hasEditingId ? editingId : Date.now(),
       spots: Number(formData.spots),
@@ -212,19 +262,22 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Bild</label>
-          <div>
-            <label className="upload-box-label">
-              <Upload size={14} className="mr-8" />
-              {formData.thumbnail ? 'Ändra bild' : 'Ladda upp bild'}
-              <input
-                type="file"
-                hidden
-                onChange={handleImageUpload}
-                accept="image/*"
-              />
-            </label>
-          </div>
+          <label className="form-label">Tid</label>
+          <select
+            required
+            className="form-control"
+            value={formData.time}
+            onChange={(e) => setFormData({ ...formData, time: e.target.value })}
+          >
+            <option value="" disabled>
+              Välj tid
+            </option>
+            {TIME_OPTIONS.map((time) => (
+              <option key={time} value={time}>
+                {time}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="form-group">
@@ -254,6 +307,37 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group span-2">
+          <label className="form-label">Bild</label>
+          <div className="layout-flex gap-small">
+            <label className="upload-box-label">
+              <Upload size={14} className="mr-8" />
+              {formData.thumbnail ? 'Ändra bild' : 'Ladda upp bild'}
+              <input
+                type="file"
+                hidden
+                onChange={handleImageUpload}
+                accept="image/*"
+              />
+            </label>
+            {formData.thumbnail && (
+              <button
+                type="button"
+                className="btn-secondary danger"
+                onClick={() =>
+                  setFormData((current) => ({
+                    ...current,
+                    thumbnail: '',
+                  }))
+                }
+              >
+                <Trash2 size={14} className="mr-8" />
+                Ta bort bild
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="form-group span-2">
           <label className="form-label">Kort utdrag</label>
           <textarea
             required
@@ -269,15 +353,18 @@ export default function TastingManager() {
 
         <div className="form-group span-2">
           <label className="form-label">Beskrivning</label>
-          <textarea
-            className="form-control"
-            rows={6}
-            required
-            value={formData.details}
-            onChange={(e) =>
-              setFormData({ ...formData, details: e.target.value })
-            }
-          />
+          <div className="quill-wrapper">
+            <ReactQuill
+              theme="snow"
+              modules={TASTING_EDITOR_MODULES}
+              formats={TASTING_EDITOR_FORMATS}
+              value={formData.details}
+              onChange={(details) =>
+                setFormData((current) => ({ ...current, details }))
+              }
+              className="quill-editor-custom"
+            />
+          </div>
         </div>
 
         <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
@@ -299,7 +386,7 @@ export default function TastingManager() {
   // Live preview rendering
   const renderLivePreview = () => (
     <div className="h-100 flex-column">
-      <h3 className="preview-heading">Live Preview</h3>
+      <h3 className="preview-heading">Förhandsvisning</h3>
 
       {/* Mocking the public card style */}
       <div className="preview-card-mock">
@@ -311,15 +398,18 @@ export default function TastingManager() {
           />
         )}
         <div className="preview-card-body">
-          <small className="preview-date">
-            {formData.date || 'ÅÅÅÅ-MM-DD'}
-          </small>
           <h3 className="preview-title">{formData.title || 'Titel'}</h3>
           <p className="preview-excerpt">
             {formData.excerpt || 'Kort utdrag...'}
           </p>
 
           <div className="preview-footer">
+            <span className="preview-meta">
+              Datum: {formData.date || 'ÅÅÅÅ-MM-DD'}
+            </span>
+            <span className="preview-meta">
+              Tid: {formData.time || 'TT:MM'}
+            </span>
             <span className="preview-meta">Pris: {formData.price} kr</span>
             <span className="preview-meta">Platser: {formData.spots}</span>
           </div>
@@ -340,16 +430,24 @@ export default function TastingManager() {
         </button>
       </div>
 
-      <div className="manager-grid">
-        {items.map((item) => {
+      <div className="manager-grid tasting-manager-grid">
+        {items.map((item, index) => {
+          const itemKey = `${item.id ?? 'missing-id'}-${index}`
           const isEditing = hasEditingId && editingId === item.id
-          const isExpanded = expandedId === item.id
+          const isExpanded = expandedId === itemKey
+
+          if (
+            (expandedId !== null && !isExpanded) ||
+            (hasEditingId && !isEditing)
+          ) {
+            return null
+          }
 
           // --- EDIT MODE (Two Columns) ---
           if (isEditing) {
             return (
               <div
-                key={item.id}
+                key={itemKey}
                 className="manager-card full-width-card border-color-brand"
               >
                 <div className="margin-bottom-xl">
@@ -373,16 +471,33 @@ export default function TastingManager() {
           // --- NORMAL / EXPANDED VIEW ---
           return (
             <div
-              key={item.id}
-              className={`manager-card cursor-pointer ${isExpanded ? 'card-active' : ''}`}
-              onClick={() => toggleExpand(item.id)}
+              key={itemKey}
+              className={`manager-card ${isExpanded ? 'card-active full-width-card' : 'cursor-pointer'}`}
+              onClick={
+                isExpanded ? undefined : () => toggleExpand(itemKey)
+              }
             >
               <div className="layout-row-between margin-bottom-xl">
                 <h3 className="margin-none font-title">{item.title}</h3>
-                <span className="text-color-muted layout-row-center gap-small font-tiny">
-                  <Calendar size={14} />
-                  {item.date}
-                </span>
+                <div className="layout-row-center gap-small">
+                  <span className="text-color-muted layout-row-center gap-small font-tiny">
+                    <Calendar size={14} />
+                    {item.date}
+                    {item.time ? ` ${item.time}` : ''}
+                  </span>
+                  {isExpanded && (
+                    <button
+                      className="btn-icon"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleExpand(itemKey)
+                      }}
+                      title="Stäng"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {!isExpanded && (
@@ -404,21 +519,23 @@ export default function TastingManager() {
                     )}
                     <div>
                       <p className="text-color-muted margin-none">
-                        <strong className="text-color-white">Utdrag:</strong>{' '}
                         {item.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="text-color-muted text-pre-wrap line-height-relaxed">
-                    <strong className="text-color-white">Detaljer:</strong>
-                    <br />
-                    {item.details}
+                  <div className="text-color-muted line-height-relaxed">
+                    <div
+                      className="ql-editor tasting-preview-rich-text"
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeRichTextHtml(item.details),
+                      }}
+                    />
                   </div>
                 </div>
               )}
 
               <div className="card-actions-bottom">
-                <div className="flex-grow-1 text-color-muted layout-flex align-items-center gap-regular dryck justify-content-start">
+                <div className="flex-grow-1 tasting-card-meta layout-flex align-items-center gap-regular dryck justify-content-start">
                   <span className="layout-row-center gap-small">
                     {item.price} kr
                   </span>
@@ -428,16 +545,18 @@ export default function TastingManager() {
                 </div>
 
                 <div className="layout-flex gap-small">
-                  <button
-                    className="btn-icon"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      toggleExpand(item.id)
-                    }}
-                    title="Förhandsgranska"
-                  >
-                    <Eye size={18} />
-                  </button>
+                  {!isExpanded && (
+                    <button
+                      className="btn-icon"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleExpand(itemKey)
+                      }}
+                      title="Förhandsgranska"
+                    >
+                      <Eye size={18} />
+                    </button>
+                  )}
                   <button
                     className="btn-icon"
                     onClick={(e) => startInlineEdit(e, item)}

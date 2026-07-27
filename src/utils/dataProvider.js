@@ -3,7 +3,7 @@ const PUBLIC_TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
 const ADMIN_CSRF_HEADER = 'X-Admin-CSRF'
 let adminCsrfToken = ''
 let adminTenantSlug = ''
-import { sanitizeNewsItems } from './sanitizeHtml'
+import { sanitizeNewsItems, sanitizeTastingItems } from './sanitizeHtml'
 
 function getApiBaseUrl() {
   if (!API_URL) {
@@ -606,10 +606,14 @@ function apiItemToBottleUi(row) {
     fat: meta.fat ?? '',
     rökighet: rokighet,
     destilleri: meta.destilleri ?? '',
+    serie: meta.serie ?? '',
+    flaska: meta.flaska ?? '',
+    lagerantal: meta.lagerantal ?? '',
     region: meta.region ?? '',
     land: meta.land ?? '',
     stil: meta.stil ?? '',
     importör: importor,
+    buteljerad: meta.buteljerad ?? '',
     buteljerare: meta.buteljerare ?? '',
     fritext: meta.fritext ?? '',
     pris: Number.isFinite(parsedPrice) ? parsedPrice : 0,
@@ -629,10 +633,14 @@ function bottleUiToApiItem(item, category, sortOrder) {
     fat: item?.fat || '',
     rokighet: item?.rökighet || item?.rokighet || '',
     destilleri: item?.destilleri || '',
+    serie: item?.serie || '',
+    flaska: item?.flaska || '',
+    lagerantal: item?.lagerantal ?? '',
     region: item?.region || '',
     land: item?.land || '',
     stil: item?.stil || '',
     importor: item?.importör || item?.importor || '',
+    buteljerad: item?.buteljerad || '',
     buteljerare: item?.buteljerare || '',
     fritext: item?.fritext || '',
     pris: priceRaw.toString(),
@@ -780,6 +788,13 @@ export async function getAdminHours() {
  * Keeps return shape: { whiskey, rums }
  * so Dryck.jsx doesn't need a refactor tonight.
  */
+function compareBottleNames(left, right) {
+  return (left?.namn || '').localeCompare(right?.namn || '', 'sv-SE', {
+    sensitivity: 'base',
+    numeric: true,
+  })
+}
+
 export async function getBottles(options = {}) {
   const rows = await fetchTenantItemsRaw({
     activeOnly: options.activeOnly ?? true,
@@ -803,7 +818,10 @@ export async function getBottles(options = {}) {
     }
   }
 
-  return { whiskey, rums }
+  return {
+    whiskey: whiskey.sort(compareBottleNames),
+    rums: rums.sort(compareBottleNames),
+  }
 }
 
 export async function saveBottles(data) {
@@ -815,11 +833,12 @@ export function getTastings() {
   return []
 }
 export async function loadTastings(options = {}) {
-  return loadArrayContent('tastings', options)
+  return sanitizeTastingItems(await loadArrayContent('tastings', options))
 }
 export async function saveTastings(data) {
-  await persistContentToApi('tastings', data)
-  return data
+  const sanitizedData = sanitizeTastingItems(data)
+  await persistContentToApi('tastings', sanitizedData)
+  return sanitizedData
 }
 
 export function getMenu() {

@@ -69,14 +69,6 @@ function DrinkCard({ item }) {
                 <span className="detail-value">{item.destilleri}</span>
               </div>
             )}
-            {item.region && (
-              <div className="detail-row">
-                <span className="detail-label">Region/Land:</span>
-                <span className="detail-value">
-                  {item.region}, {item.land}
-                </span>
-              </div>
-            )}
             {item.stil && (
               <div className="detail-row">
                 <span className="detail-label">Stil:</span>
@@ -89,16 +81,30 @@ function DrinkCard({ item }) {
                 <span className="detail-value">{item.importör}</span>
               </div>
             )}
-            {item.fritext && (
-              <div className="detail-row">
-                <span className="detail-label">Mer info:</span>
-                <span className="detail-value">{item.fritext}</span>
+            {item.region && (
+              <div className="detail-row detail-region-land">
+                <span className="detail-label">Region/Land:</span>
+                <span className="detail-value">
+                  {item.region}, {item.land}
+                </span>
+              </div>
+            )}
+            {item.buteljerad && (
+              <div className="detail-row detail-bottled-year">
+                <span className="detail-label">Buteljerad:</span>
+                <span className="detail-value">{item.buteljerad}</span>
               </div>
             )}
             {item.buteljerare && (
-              <div className="detail-row">
+              <div className="detail-row detail-bottler">
                 <span className="detail-label">Buteljerare:</span>
                 <span className="detail-value">{item.buteljerare}</span>
+              </div>
+            )}
+            {item.fritext && (
+              <div className="detail-row detail-more-info">
+                <span className="detail-label">Mer info:</span>
+                <span className="detail-value">{item.fritext}</span>
               </div>
             )}
           </div>
@@ -119,6 +125,7 @@ function getItemSearchString(item) {
     item.region,
     item.land,
     item.importör,
+    item.buteljerad,
     item.fritext,
     item.buteljerare,
     item.stil,
@@ -140,7 +147,7 @@ const getUniqueTags = (items) => {
     'Land & Region': new Set(),
     Stil: new Set(),
     Rökighet: new Set(),
-    Fatkar: new Set(),
+    Fat: new Set(),
     Destilleri: new Set(),
   }
 
@@ -160,7 +167,7 @@ const getUniqueTags = (items) => {
 
     // Fat (cask)
     if (item.fat) {
-      item.fat.split('&').forEach((f) => categories['Fatkar'].add(f.trim()))
+      item.fat.split('&').forEach((f) => categories['Fat'].add(f.trim()))
     }
 
     // Ålder
@@ -190,7 +197,7 @@ const getUniqueTags = (items) => {
     'Land & Region',
     'Stil',
     'Rökighet',
-    'Fatkar',
+    'Fat',
     'Destilleri',
   ]
   otherKeys.forEach((key) => {
@@ -323,9 +330,9 @@ export default function App() {
   return (
     <div className="app-root">
       <Seo
-        title="Dryck – över 800 sorters whisky i Kungälv"
-        description="Utforska August Bistros dryckesutbud i Kungälv med över 800 sorters whisky, ett brett urval av rom och exklusiva drycker för whisky- och cocktailälskare i Göteborgsområdet."
-        keywords="dryck Kungälv, whiskylista, whiskybar, 800 sorters whisky, August Bistro"
+        title="Dryck – ett stort utbud av whisky i Kungälv"
+        description="Utforska August Bistros dryckesutbud i Kungälv med ett stort utbud av whisky, ett brett urval av rom och exklusiva drycker för whisky- och cocktailälskare i Göteborgsområdet."
+        keywords="dryck Kungälv, whiskylista, whiskybar, ett stort utbud av whisky, August Bistro"
       />
       <Header />
       <MobileNav />
@@ -422,7 +429,11 @@ export default function App() {
               <div className="filter-actions-row"></div>
             </div>
 
-            <div className="dryck-container-flex view-mode-list">
+            <div
+              className={`dryck-container-flex view-mode-list ${
+                categoryFilter !== 'all' ? 'single-category' : ''
+              }`}
+            >
               {categoryFilter === 'all' && (
                 <>
                   <div className="dryck-column">
@@ -464,7 +475,11 @@ export default function App() {
 
               {categoryFilter === 'whiskey' && (
                 <>
-                  <div className="dryck-column">
+                  <div
+                    className={`dryck-column ${
+                      filteredWhiskey.length > 1 ? 'has-continuation' : ''
+                    }`}
+                  >
                     <h2 className="dryck-cat-title">
                       Whiskey ({filteredWhiskey.length})
                     </h2>
@@ -479,7 +494,7 @@ export default function App() {
                   <div className="dryck-column">
                     {/* Keep spacing aligned with hidden header */}
                     <h2
-                      className="dryck-cat-title"
+                      className="dryck-cat-title dryck-cat-title-spacer"
                       style={{ visibility: 'hidden' }}
                     >
                       Whiskey ({filteredWhiskey.length})
@@ -497,7 +512,11 @@ export default function App() {
 
               {categoryFilter === 'rom' && (
                 <>
-                  <div className="dryck-column">
+                  <div
+                    className={`dryck-column ${
+                      filteredRums.length > 1 ? 'has-continuation' : ''
+                    }`}
+                  >
                     <h2 className="dryck-cat-title">
                       Rom ({filteredRums.length})
                     </h2>
@@ -511,7 +530,7 @@ export default function App() {
                   </div>
                   <div className="dryck-column">
                     <h2
-                      className="dryck-cat-title"
+                      className="dryck-cat-title dryck-cat-title-spacer"
                       style={{ visibility: 'hidden' }}
                     >
                       Rom ({filteredRums.length})

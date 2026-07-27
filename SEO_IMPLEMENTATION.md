@@ -37,11 +37,11 @@ En universal React-komponent som hanterar all SEO-metadata dynamiskt för varje 
 
 | Sida | Fil | Keywords |
 |------|-----|----------|
-| Startsida | `src/App.jsx` | whisky, Kungälv, Göteborg, 800 sorters |
+| Startsida | `src/App.jsx` | whisky, Kungälv, Göteborg, stort utbud |
 | Meny | `src/pages/Meny.jsx` | meny, bistro, whisky, rom |
 | Aktuellt | `src/pages/Aktuellt.jsx` | whiskynyheter, provningar, evenemang |
 | Dryckesprovningar | `src/pages/Dryckesprovningar.jsx` | whiskyprovning, Göteborg, boka |
-| Dryck | `src/pages/Dryck.jsx` | dryck, whiskylista, 800 sorters |
+| Dryck | `src/pages/Dryck.jsx` | dryck, whiskylista, stort utbud |
 | Artiklar (dynamisk) | `src/pages/Blob.jsx` | Baserad på innehål |
 | Felmeddelanden | `src/pages/ErrorPage.jsx` | Error-kod specifikt |
 

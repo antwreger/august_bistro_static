@@ -197,12 +197,14 @@ These are fallback/default helpers only; live content is API-backed.
 - Shows paginated cards, 6 per page.
 - Cards link to `/news/:id`.
 - Uses `BackgroundImage` with `src/images/enigma.webp`.
+- The background section expands with the card grid so cards remain in normal document flow before the footer.
 
 `Dryckesprovningar`:
 
 - Loads `loadTastings()`.
 - Shows paginated tasting cards, 6 per page.
 - Cards link to `/tasting/:id`.
+- Reuses the normal document-flow card-grid behavior from `Aktuellt`.
 - Has a booking section that opens the modal.
 - Includes `HittaOss` and then its own footer text, instead of the shared `Footer`.
 
@@ -211,7 +213,9 @@ These are fallback/default helpers only; live content is API-backed.
 - Loads `getBottles()` once.
 - Supports query param `?category=whiskey` and `?category=rom`.
 - Maintains category filter, search text, tag filters, and mobile collapsible column state.
-- Renders whiskey and rum lists from the mapped bottle UI shape.
+- Renders whiskey and rum lists alphabetically by their composed display names from the mapped bottle UI shape.
+- A selected category is split across two desktop columns; on mobile the continuation spacer is hidden while the divider between the two column segments remains visible.
+- Expanded bottle details keep `Region/Land` in the left column and place `Buteljerad`, `Buteljerare`, then `Mer info` in the right column; all details return to one-column document order on mobile.
 - Search checks many fields including name, age, ABV, cask, smokiness, distillery, region, country, importer, free text, bottler, style, and price.
 - Tags are derived from loaded data: age ranges, country/region, style, smokiness, cask, distillery.
 
@@ -219,8 +223,9 @@ These are fallback/default helpers only; live content is API-backed.
 
 - Used by both news and tasting detail routes.
 - Loads all news or all tastings, then finds the item where `String(entry.id) === String(route id)`.
-- News detail renders sanitized rich text from `item.content`.
-- Tasting detail renders plain text from `item.details`, price, spots, and thumbnail.
+- News detail renders sanitized rich text from `item.content`; paragraph spacing follows the editor structure so single and intentionally blank lines render as entered.
+- Tasting detail renders sanitized rich text from `item.details`, followed by its thumbnail.
+- Tasting metadata is shown in the order date, time, price, and spots, with each complete metadata value using the site CTA color. Legacy records without a time show `Ej angivet`.
 - News booking button opens a generic booking modal.
 - Tasting booking button pre-fills `booking_type`, `date`, and `tastingTitle`.
 
@@ -254,6 +259,7 @@ Top-level admin paths:
 - `/ab-admin-portal/hours`
 - `/ab-admin-portal/profile` tenant-admin only
 - `/ab-admin-portal/tenant-admins` master-admin only
+- The shared admin content area is the vertical scroll container on mobile, including the news and tasting managers, while the outer dashboard viewport remains fixed.
 
 Admin page behavior:
 
@@ -287,6 +293,7 @@ Data:
 - Saves whole `news` array with `saveNews(updatedNews)`.
 - New item ids are `Date.now()` numbers stored inside the JSON content array.
 - Existing item detection treats null/undefined/empty id as new.
+- Clicking a news manager card opens its preview; action buttons stop propagation and retain their individual actions.
 
 Editor:
 
@@ -345,7 +352,12 @@ Important persistence behavior:
 
 UI fields:
 
-- `namn`, `pris`, `ålder`, `procent`, `fat`, `rökighet`, `destilleri`, `region`, `land`, `importör`, `fritext`, `buteljerare`, `stil`.
+- Bottle identity is edited as `destilleri`, `serie`, and `flaska`. Saving composes the existing `namn` display value from those non-empty fields in that order.
+- Other editable fields are `pris`, `ålder`, `procent`, `fat`, `rökighet`, `region`, `land`, `buteljerad`, `buteljerare`, `fritext`, `stil`, and the admin-only inventory field `lagerantal`.
+- `importör` remains mapped for stored-data compatibility but is not exposed by `BottleManager`.
+- The Whiskey and Rom tabs show counts from their loaded admin collections.
+- Collapsed bottle rows use two left-aligned lines: the composed name, then age/ABV/price/inventory metadata. Numeric ages receive a presentation-only `år` suffix.
+- `lagerantal` is stored in the existing item `metadata` JSONB object, shown in `BottleManager`, and never rendered by the customer-facing `Dryck` list.
 
 Backend write/delete targets:
 
@@ -362,13 +374,25 @@ Data:
 
 Fields:
 
-- `title`, `date`, `excerpt`, `details`, `price`, `spots`, `thumbnail`.
+- `title`, `date`, `time`, `excerpt`, `details`, `price`, `spots`, `thumbnail`.
+- `time` is selected in 15-minute intervals.
 - `price` and `spots` are converted to numbers on save.
+- `details` uses `react-quill-new` with headings, inline formatting, blockquotes, lists, indentation, links, and clean formatting.
+- Existing plain-text tasting descriptions are converted to equivalent paragraph HTML when loaded.
+- Tasting rich text is sanitized before storage and again before public rendering.
+- Empty Quill paragraphs are normalized to `<p><br></p>` so intentional blank lines retain their height, and public rich text uses Quill's line-height.
+- Tasting manager expansion uses a per-row UI key so opening one card cannot expand sibling cards with a missing or duplicate persisted id.
+- The tasting grid aligns cards to the start so a card beside an expanded preview does not stretch to the same height.
+- The single expanded or edited tasting card spans the full manager grid width and temporarily replaces the rest of the tasting list; closing or cancelling it restores the responsive multi-column grid.
+- News and tasting previews use a single top-right X close control; clicking preview content does not close either preview.
+- Tasting card price and places metadata use the site CTA color.
+- Expanded tasting previews show excerpt and rich-text details without the `Utdrag:` and `Detaljer:` labels.
 
 Images:
 
 - Thumbnail uploads are optimized with `TEMP_DB_THUMBNAIL_IMAGE_OPTIONS`.
 - File upload immediately optimizes and uploads, then stores a hosted URL in `formData.thumbnail`.
+- A selected or existing thumbnail can be removed from the tasting before saving.
 - If `thumbnail` is still a data URL at submit time, submit optimizes/uploads it before saving.
 
 Backend write target:
@@ -1067,4 +1091,3 @@ Observed risks or handoff notes:
 - Public detail pages find news/tasting entries by loading the entire array and matching ids client-side.
 - The admin CMS image upload route is under `/api/public`, but it is not public in behavior; it requires admin cookie and CSRF.
 - `VITE_` env values are public browser bundle values. No admin passwords should be added there.
-

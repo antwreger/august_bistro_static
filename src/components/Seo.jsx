@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 const DEFAULTS = {
   title: 'Whiskeyprovning och Bistro nära Göteborg',
   description:
-    'Guidad whiskeyprovning och romprovning, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med över 800 sorters whisky.',
+    'Guidad whiskeyprovning och romprovning, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky.',
   siteName: 'August Bistro',
   locale: 'sv_SE',
   author: 'August Bistro',

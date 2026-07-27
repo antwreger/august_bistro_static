@@ -20,7 +20,7 @@ export default function App() {
     '@type': 'Restaurant',
     name: 'August Bistro',
     description:
-      'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med över 800 sorters whisky.',
+      'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky.',
     url: 'https://augustbistro.se/',
     telephone: '+46706730442',
     address: {
@@ -68,8 +68,8 @@ export default function App() {
     <div className="app-root">
       <Seo
         title="Whiskeyprovning och Bistro i Kungälv"
-        description="Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med över 800 sorters whisky."
-        keywords="whiskybar Kungälv, whisky Göteborg, whiskyprovning, bistro Kungälv, August Bistro, 800 sorters whisky"
+        description="Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky."
+        keywords="whiskybar Kungälv, whisky Göteborg, whiskyprovning, bistro Kungälv, August Bistro, ett stort utbud av whisky"
         jsonLd={localBusinessSchema}
       />
       <Header />

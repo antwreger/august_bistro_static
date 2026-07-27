@@ -38,6 +38,11 @@
   min-height: 100vh;
 }
 
+.news-section .background-image-wrapper {
+  height: auto;
+  min-height: 100vh;
+}
+
 .aktuellt-content {
   padding-top: 6.5rem;
 }

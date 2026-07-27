@@ -253,6 +253,18 @@
     gap: 20px;
     align-content: center;
   }
+
+  .dryck-container-flex.single-category {
+    gap: 0;
+  }
+
+  .single-category .dryck-cat-title-spacer {
+    display: none;
+  }
+
+  .single-category .dryck-column.has-continuation .dryck-item:last-child {
+    border-bottom: 1px solid #222;
+  }
 }
 
 .dryck-column h2.dryck-cat-title {
@@ -318,7 +330,9 @@
 }
 
 .dryck-info-left {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding-right: 24px;
 }
 
@@ -391,6 +405,16 @@
 .detail-row {
   display: flex;
   flex-direction: column;
+}
+
+.detail-region-land {
+  grid-column: 1;
+}
+
+.detail-bottled-year,
+.detail-bottler,
+.detail-more-info {
+  grid-column: 2;
 }
 
 .detail-label {
@@ -616,7 +640,8 @@
   .dryck-cat-title.collapsible::after {
     font-size: 1.2rem;
   }
-  .dryck-item-header {
+  .dryck-item-header,
+  .view-mode-list .dryck-item-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
@@ -626,6 +651,12 @@
   }
   .dryck-details-grid {
     grid-template-columns: 1fr;
+  }
+  .detail-region-land,
+  .detail-bottled-year,
+  .detail-bottler,
+  .detail-more-info {
+    grid-column: auto;
   }
   .view-mode-list .dryck-info-left {
     flex-direction: column;

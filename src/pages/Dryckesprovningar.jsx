@@ -42,7 +42,7 @@ export default function DryckesprovningarPage() {
     <div className="app-root">
       <Seo
         title="Whiskeyprovning nära göteborg"
-        description="Boka whiskey- och romprovningar hos August Bistro. Utforska över 800 sorters whisky och ett stort utbud av rom i en personlig bistromiljö nära Göteborg."
+        description="Boka whiskey- och romprovningar hos August Bistro. Utforska ett stort utbud av whisky och rom i en personlig bistromiljö nära Göteborg."
         keywords="whiskeyprovning Göteborg, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
       />
       <Header />
@@ -73,7 +73,10 @@ export default function DryckesprovningarPage() {
                     <article className="news-card">
                       <div className="news-wrapper">
                         <div className="news-meta">
-                          <small className="news-date">{t.date}</small>
+                          <small className="news-date">
+                            {t.date}
+                            {t.time ? ` · ${t.time}` : ''}
+                          </small>
                         </div>
                         <h3 className="news-title">{t.title}</h3>
                         <p className="news-excerpt">{t.excerpt}</p>
