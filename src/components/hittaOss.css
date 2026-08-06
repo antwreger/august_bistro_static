@@ -4,6 +4,10 @@
   color: #555;
 }
 
+.find-us-link {
+  margin-top: 10px;
+}
+
 .contact-link {
   color: inherit;
   text-decoration: underline;

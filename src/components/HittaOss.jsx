@@ -53,6 +53,16 @@ export function HittaOss() {
               <br />
               442 31 Kungälv
             </p>
+            <p className="find-us-link">
+              <a
+                className="contact-link"
+                href="https://www.google.com/maps/search/?api=1&query=V%C3%A4stra+Gatan+62%2C+442+31+Kung%C3%A4lv"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hitta hit
+              </a>
+            </p>
           </div>
           <div className="contact">
             <h3>Kontakt</h3>
