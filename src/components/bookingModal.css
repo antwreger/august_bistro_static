@@ -7,7 +7,7 @@
   background-color: black;
   border-radius: var(--CTA_Border-Radius);
   margin-top: 20px;
-  border: 1px solid var(--CTA_Color);
+  border: 1.5px solid var(--CTA_Color);
   padding: var(--CTA_Padding);
   display: inline-block;
   transition: all 0.3s ease;

@@ -3,3 +3,41 @@
   margin-top: 0.5rem;
   color: #fff;
 }
+
+/* Stacked, equal-width CTA group. width: fit-content sizes the
+   group to its widest child ("Whiskey & Rom"); align-items: stretch
+   then makes the shorter "Meny" button match that same width. The
+   .btn base rule's own margin-top is neutralized below so the
+   group's gap is the only thing controlling button-to-button
+   spacing, independent of the description-to-group spacing above it. */
+.hero-cta-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  margin-top: 24px;
+  gap: 18px;
+}
+
+.hero-cta-group .btn {
+  margin-top: 0;
+}
+
+/* Subtle frosted CTAs, hero only. Scoped to .hero-content so the
+   rest of the site's .btn instances keep their solid background.
+   Kept restrained (not a strong glassmorphism look) — mostly solid
+   with just a hint of transparency and depth. Hover is restated
+   explicitly (not just inherited) so it wins the specificity tie
+   with the resting-state rules above and still flips to solid gold
+   with the site's usual glow, exactly like every other .btn. */
+.hero-content .btn {
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.hero-content .btn:hover {
+  background-color: var(--CTA_Color);
+  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
+}

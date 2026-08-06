@@ -20,7 +20,7 @@ function Header() {
             <Link to="/dryck">Whiskey & Rom</Link>
           </li>
           <li>
-            <Link to="/dryckesprovningar">Dryckesprovning</Link>
+            <Link to="/dryckesprovningar">Provningar</Link>
           </li>
           <li>
             <button className="nav-link-btn" onClick={() => openModal()}>

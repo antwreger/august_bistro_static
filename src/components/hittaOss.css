@@ -3,3 +3,14 @@
   font-size: 0.9rem;
   color: #555;
 }
+
+.contact-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.contact-link:hover,
+.contact-link:focus-visible {
+  color: var(--CTA_Color);
+}

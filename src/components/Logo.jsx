@@ -6,12 +6,12 @@ export function Logo() {
   }
 
   return (
-    <h1 className="header-logo">
+    <div className="header-logo">
       <Link to="/" className="header-left" onClick={handleClick}>
         <p className="logo-p">August</p>
         <p className="logo-p-small">Bistro & Co. 2022</p>
       </Link>
-    </h1>
+    </div>
   )
 }
 

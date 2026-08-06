@@ -2,7 +2,6 @@ import MobileNav from './components/MobileNav'
 import Menu from './components/Menu'
 import Header from './components/Header'
 import Hero from './components/Hero'
-import SpritSektion from './components/SpritSektion'
 import OmAugustBistro from './components/OmAugustBistro'
 import Footer from './components/Footer'
 import Seo from './components/Seo'
@@ -78,8 +77,6 @@ export default function App() {
       <Hero />
 
       <OmAugustBistro />
-
-      <SpritSektion />
 
       <Footer />
     </div>

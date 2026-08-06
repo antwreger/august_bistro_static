@@ -56,7 +56,14 @@ export default function Menu() {
         />
       </div>
       <div className="menu-content">
+        <h1 id="menu-title">Meny</h1>
         <div id="dynamic-menu">
+          {isMenuLoaded && sections.length === 0 && (
+            <p className="menu-empty">
+              Menyn kan inte visas just nu. Kontakta oss gärna för dagens
+              utbud.
+            </p>
+          )}
           {sections &&
             sections.map((s, i) => (
               <div className="dyn-section" key={i}>

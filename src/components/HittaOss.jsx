@@ -59,18 +59,22 @@ export function HittaOss() {
             <p>
               Telefon: 0706-730 442
               <br />
-              E-post: info@augustbistro.se
+              E-post: <a className="contact-link" href="mailto:info@augustbistro.se">info@augustbistro.se</a>
             </p>
           </div>
           <div className="hours">
             <h3>Öppettider</h3>
-            <p>
-              {primaryLines[0] || ''}
-              <br />
-              {primaryLines[1] || ''}
-              <br />
-              {primaryLines[2] || ''}
-            </p>
+            {hoursLines.length > 0 ? (
+              <p>
+                {primaryLines[0] || ''}
+                <br />
+                {primaryLines[1] || ''}
+                <br />
+                {primaryLines[2] || ''}
+              </p>
+            ) : (
+              <p>Kontakta oss för aktuella öppettider.</p>
+            )}
             {extraLines.length > 0 && (
               <div className="extra-hours">
                 {extraLines.map((line, i) => (

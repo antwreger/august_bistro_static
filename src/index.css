@@ -11,10 +11,10 @@
   --CTA_Font-Size: 16px;
   --CTA_Footer_Font-Size: 14px;
   --CTA_Hover_Color: #000000;
-  --CTA_Border-Radius: 32px;
-  --CTA_Border: 1px solid #ca9f72;
+  --CTA_Border-Radius: 9999px;
+  --CTA_Border: 1.5px solid #ca9f72;
   --CTA_Border_Hover: 2px solid #ca9f72;
-  --CTA_Padding: 14px 28px;
+  --CTA_Padding: 15px 32px;
   --text-color: #ffffff;
   --background-color: #000000;
   --font-family: 'Playfair Display', serif;
@@ -377,7 +377,7 @@ section {
   background-color: black;
   border-radius: var(--CTA_Border-Radius);
   margin-top: 20px;
-  border: 1px solid var(--CTA_Color);
+  border: 1.5px solid var(--CTA_Color);
   padding: var(--CTA_Padding);
   display: inline-block;
   transition: all 0.15s ease;
@@ -389,6 +389,20 @@ section {
   color: black;
   box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
   text-decoration: none;
+}
+
+/* Booking is the primary action on the site, so it gets a filled
+   button at rest instead of only on hover (matters on touch devices,
+   which never see a hover state). */
+.CTA_btn {
+  background-color: var(--CTA_Color);
+  color: black;
+  font-weight: 700;
+}
+
+.CTA_btn:hover {
+  background-color: #b8895c;
+  border-color: #b8895c;
 }
 
 .btn_row {
@@ -587,11 +601,11 @@ section {
 }
 
 .booking-btn {
-  padding: 15px 30px;
+  padding: var(--CTA_Padding);
   background-color: var(--background-color);
   color: var(--CTA_Color);
   border: var(--CTA_Border);
-  border-radius: 8px;
+  border-radius: var(--CTA_Border-Radius);
   font-size: var(--CTA_Font-Size);
   font-weight: 600;
   cursor: pointer;

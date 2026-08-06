@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export function OmAugustBistro() {
 
   return(
@@ -9,6 +11,14 @@ export function OmAugustBistro() {
                  Vi tar mycket gärna emot privata abonneringar. Kontakta oss för att planera er tillställning.<br /><br />
                  Varmt välkomna till oss, där ägarna välkomnar er personligen!
               </p>
+              <div className="btn_row" aria-label="Knapprad">
+                <Link to="/dryck" className="btn">
+                  Whiskey & Rom
+                </Link>
+                <Link to="/dryckesprovningar" className="btn CTA_btn">
+                  Provningar
+                </Link>
+              </div>
             </div>
           </section>
   )

@@ -141,6 +141,19 @@ function parseAge(ageStr) {
   return match ? parseInt(match[0], 10) : null
 }
 
+// Stil and Destilleri are the facets guests reach for first when
+// browsing a whisky/rom-lista, so they lead the accordion. Ålder,
+// Rökighet and Fat are finer-grained narrowing filters for someone
+// who already has a shortlist, so they sit further down.
+const FILTER_CATEGORY_ORDER = [
+  'Stil',
+  'Destilleri',
+  'Land & Region',
+  'Ålder',
+  'Rökighet',
+  'Fat',
+]
+
 const getUniqueTags = (items) => {
   const categories = {
     Ålder: new Set(),
@@ -232,6 +245,19 @@ export default function App() {
       : 'all'
   const [categoryFilter, setCategoryFilter] = useState(validCategoryFilter) // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
+  const [openFilterCategories, setOpenFilterCategories] = useState(() => new Set())
+
+  const toggleFilterCategory = (category) => {
+    setOpenFilterCategories((prev) => {
+      const next = new Set(prev)
+      if (next.has(category)) {
+        next.delete(category)
+      } else {
+        next.add(category)
+      }
+      return next
+    })
+  }
 
   // Collapsible state for <800px view
   const [whiskeyOpen, setWhiskeyOpen] = useState(true)
@@ -342,15 +368,7 @@ export default function App() {
           <div className="dryck-content-container">
             {/* Top Bar inside content logic */}
             <div className="dryck-top-bar">
-              <div className="controls-left">
-                <button
-                  className={`filter-btn ${showFilter ? 'active' : ''}`}
-                  onClick={() => setShowFilter(!showFilter)}
-                >
-                  Filter{' '}
-                  {selectedTags.length > 0 && `(${selectedTags.length})`}
-                </button>
-
+              <div className="dryck-top-row dryck-browse-row">
                 <div className="category-toggles">
                   <button
                     className={`cat-btn ${
@@ -377,56 +395,122 @@ export default function App() {
                     Rom
                   </button>
                 </div>
+
+                <div className="search-wrap">
+                  <input
+                    type="text"
+                    placeholder="Sök dryck..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      className="search-clear-btn"
+                      onClick={() => setSearch('')}
+                      aria-label="Rensa sökning"
+                    >
+                      ✕
+                    </button>
+                  )}
+                  <span className="search-icon">🔍</span>
+                </div>
+
+                <Link to="/dryckesprovningar" className="btn dryck-cta">
+                  Boka dryckesprovning
+                </Link>
               </div>
 
-              <div className="search-wrap">
-                <input
-                  type="text"
-                  placeholder="Sök dryck..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <span className="search-icon">🔍</span>
+              <div className="dryck-top-row dryck-filter-row">
+                <button
+                  className={`filter-btn ${showFilter ? 'active' : ''}`}
+                  onClick={() => setShowFilter(!showFilter)}
+                >
+                  Filter{' '}
+                  {selectedTags.length > 0 && `(${selectedTags.length})`}
+                </button>
+
+                <button
+                  className="clear-filter-btn"
+                  onClick={() => {
+                    setSelectedTags([])
+                    setSearch('')
+                    setCategoryFilter('all')
+                  }}
+                  disabled={
+                    selectedTags.length === 0 &&
+                    !search.trim() &&
+                    categoryFilter === 'all'
+                  }
+                >
+                  Rensa alla filter
+                </button>
               </div>
 
-              <button
-                className="clear-filter-btn"
-                onClick={() => setSelectedTags([])}
-                disabled={selectedTags.length === 0}
-              >
-                Rensa alla filter
-              </button>
-
-              <Link to="/dryckesprovningar" className="btn">
-                Boka dryckesprovning
-              </Link>
+              {(search.trim() || selectedTags.length > 0) && (
+                <div className="active-filters-row" aria-label="Aktiva filter">
+                  {search.trim() && (
+                    <button
+                      className="active-filter-chip"
+                      onClick={() => setSearch('')}
+                    >
+                      &ldquo;{search.trim()}&rdquo;{' '}
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  )}
+                  {selectedTags.map((tag) => (
+                    <button
+                      key={tag}
+                      className="active-filter-chip"
+                      onClick={() => toggleTag(tag)}
+                    >
+                      {tag} <span aria-hidden="true">✕</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div
               className={`filter-tags-container ${showFilter ? 'open' : ''}`}
             >
-              {Object.entries(allTags).map(([category, tags]) => {
-                if (tags.length === 0) return null
+              {FILTER_CATEGORY_ORDER.map((category) => {
+                const tags = allTags[category]
+                if (!tags || tags.length === 0) return null
+                const isOpen = openFilterCategories.has(category)
                 return (
                   <div key={category} className="filter-category-group">
-                    <h4 className="filter-category-title">{category}</h4>
-                    <div className="tags-wrapper">
-                      {tags.map((tag) => (
-                        <button
-                          key={tag}
-                          className={`filter-tag ${
-                            selectedTags.includes(tag) ? 'active' : ''
-                          }`}
-                          onClick={() => toggleTag(tag)}
-                        >
-                          {tag}
-                        </button>
-                      ))}
+                    <h4
+                      className={`filter-category-title collapsible ${
+                        isOpen ? 'open' : ''
+                      }`}
+                      onClick={() => toggleFilterCategory(category)}
+                    >
+                      {category}
+                      <span className="filter-category-count">
+                        {tags.length}
+                      </span>
+                    </h4>
+                    <div
+                      className={`tags-wrapper-outer ${isOpen ? 'open' : 'closed'}`}
+                    >
+                      <div className="tags-wrapper">
+                        {tags.map((tag) => (
+                          <button
+                            key={tag}
+                            className={`filter-tag ${
+                              selectedTags.includes(tag) ? 'active' : ''
+                            }`}
+                            onClick={() => toggleTag(tag)}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )
               })}
-              <div className="filter-actions-row"></div>
             </div>
 
             <div
