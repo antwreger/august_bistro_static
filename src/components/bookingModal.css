@@ -4,7 +4,9 @@
   padding: 12px 24px;
   text-decoration: none;
   color: var(--CTA_Color);
-  background-color: black;
+  /* Match .booking-modal's own background (rgba(11,11,11,.98))
+     instead of pure black, so the buttons don't show a seam. */
+  background-color: #0b0b0b;
   border-radius: var(--CTA_Border-Radius);
   margin-top: 20px;
   border: 1.5px solid var(--CTA_Color);
@@ -16,6 +18,13 @@
 .CTA_button:hover {
   cursor: pointer;
   background-color: var(--CTA_Color);
+}
+
+/* Higher specificity than index.css's .btn (which also sets
+   background-color: black) so this reliably wins regardless of
+   CSS import order between the two files. */
+.booking-modal-actions .btn {
+  background-color: #0b0b0b;
 }
 
 .booking-modal-overlay {
@@ -55,8 +64,24 @@
 }
 
 .booking-modal-close {
-  padding: 8px 12px;
-  font-size: 0.95rem;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.booking-modal-close:hover,
+.booking-modal-close:focus-visible {
+  color: var(--CTA_Color);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 /* Ensure booking-form inside modal inherits spacing rules */

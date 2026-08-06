@@ -3,6 +3,7 @@ import Header from '../components/Header'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
+import useIsMobile from '../hooks/useIsMobile'
 import { Link } from 'react-router-dom'
 import { loadNews } from '../utils/dataProvider'
 import React, { useEffect, useState } from 'react'
@@ -17,9 +18,14 @@ export default function Aktuellt() {
   useFadeNearHeader()
   useScrollToMiddle()
   const [news, setNews] = useState([])
-  const perPage = 6
+  const isMobile = useIsMobile()
+  const perPage = isMobile ? 3 : 6
   const [currentPage, setCurrentPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(news.length / perPage))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [perPage])
 
   useEffect(() => {
     let active = true

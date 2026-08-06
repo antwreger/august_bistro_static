@@ -19,7 +19,7 @@
 
 .dryck-content-wrapper {
   /* Keep spacing inside this section to avoid top-margin collapse through wrappers. */
-  padding-top: 7.65rem;
+  padding-top: 5.5rem;
   padding-bottom: 5.65rem;
 }
 
@@ -34,6 +34,39 @@
   box-shadow: 0 6px 32px 0 rgba(0, 0, 0, 0.18);
 }
 
+/* Compact intro above the catalogue — gives website visitors context;
+   guests arriving via #catalogue (e.g. a QR code) skip straight past
+   it to the tabs/search below. Vertical rhythm tightens as it goes:
+   heading→text loosest, text→button a bit tighter, button→catalogue
+   tightest, so the catalogue reads as a continuation of the intro
+   rather than a separate section. */
+.dryck-intro {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 12px auto;
+}
+
+.dryck-intro h1 {
+  color: var(--CTA_Color);
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 400;
+  margin-bottom: 8px;
+}
+
+.dryck-intro p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin-bottom: 26px;
+}
+
+.dryck-intro .btn {
+  margin-top: 0;
+  /* Match the card's own background (#0d0d0d) instead of the .btn
+     default pure black — avoids a visible seam around the button. */
+  background-color: #0d0d0d;
+}
+
 .dryck-top-bar {
   display: flex;
   flex-direction: column;
@@ -46,43 +79,49 @@
     #0d0d0d 12%,
     #0d0d0d 100%
   );
-  padding: 42px 0px;
+  padding: 22px 0px 28px 0px;
   z-index: 50;
 }
 
 .dryck-top-row {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
 }
 
-/* Browse row: category + search are the primary way to explore the
-   list, so they're grouped together. Booking is a separate action,
-   not a filter, so it's pushed to the far end instead of competing
-   for attention in the same cluster. */
+/* Browse row: category, search and the Filter toggle together —
+   Filter anchors the far end of the row again, so search can flex
+   between the two without ballooning on wide screens. */
 .dryck-browse-row .search-wrap {
-  flex: 1 1 180px;
+  flex: 1 1 200px;
+  max-width: 560px;
 }
 
-.dryck-browse-row .dryck-cta {
-  margin-left: auto;
-  margin-top: 0;
-}
-
-/* Filter row: the "refine the view" controls live on their own row
-   below, so they read as a distinct step from browsing. */
-.dryck-filter-row {
-  gap: 10px;
+.dryck-browse-row .filter-btn {
+  flex: 0 0 auto;
 }
 
 /* Shows what's currently narrowing the list, without having to
-   reopen the filter panel to check or remove a single choice. */
+   reopen the filter panel to check or remove a single choice. A
+   thin divider separates it from the browse row above. */
 .active-filters-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
+  border-top: 1px solid #222;
+  padding-top: 14px;
+  width: 100%;
+}
+
+.active-filters-label {
+  color: var(--CTA_Color);
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 0.85rem;
 }
 
 .active-filter-chip {
@@ -131,15 +170,18 @@
 }
 
 .filter-category-title::after {
-  content: '+';
+  content: '';
   margin-left: auto;
-  font-size: 1.2rem;
-  font-weight: 300;
-  color: #888;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid #888;
+  border-bottom: 1.5px solid #888;
+  transform: rotate(45deg);
+  transition: transform 0.25s ease;
 }
 
 .filter-category-title.open::after {
-  content: '-';
+  transform: rotate(225deg);
 }
 
 .filter-category-count {
@@ -149,24 +191,30 @@
 }
 
 /* Outline at rest, filled only once the panel is actually open —
-   matches how .filter-tag.active and .cat-btn.active already work
-   elsewhere on this page. A permanently-filled button here would
-   read as "primary action" when it's really just a toggle. */
+   matches how .filter-tag.active and .cat-btn.active already work.
+   Sits at the end of the browse row now, so it anchors the search
+   field's width the way the old Boka button used to. */
 .filter-btn {
   background-color: transparent;
   color: var(--CTA_Color);
   border: 1px solid var(--CTA_Color);
-  border-radius: 4px;
-  padding: 10px 20px;
-  min-height: 44px;
+  border-radius: 11px;
+  padding: 0 22px;
+  min-height: 48px;
   font-family: inherit;
   font-weight: 500;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.95rem;
+  gap: 9px;
+  font-size: 1.05rem;
   transition: all 0.3s ease;
+}
+
+.filter-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .filter-btn:hover:not(.active) {
@@ -196,6 +244,8 @@
 .filter-tags-container.open {
   max-height: 5000px;
   margin-bottom: 20px;
+  border-top: 1px solid #222;
+  padding-top: 8px;
 }
 
 .tags-wrapper-outer {
@@ -211,31 +261,27 @@
   max-height: 1000px;
 }
 
+/* Only ever rendered inside .active-filters-row, i.e. only when
+   there's something to clear — no disabled state needed. */
 .clear-filter-btn {
-  background-color: transparent;
+  background: none;
+  border: none;
   color: #888;
-  border: 1px solid #333;
-  border-radius: 4px;
-  padding: 8px 16px;
-  min-height: 44px;
+  padding: 4px 0;
   font-family: inherit;
   font-weight: 500;
   cursor: pointer;
-  font-size: 0.9rem;
-  transition: all 0.3s ease;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: all 0.2s ease;
 }
 
-.clear-filter-btn:hover:not(:disabled) {
-  background-color: var(--CTA_Color);
-  color: #000;
-  border-color: var(--CTA_Color);
-}
-
-.clear-filter-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  border-color: #222;
-  color: #444;
+.clear-filter-btn:hover {
+  color: var(--CTA_Color);
+  text-decoration-color: var(--CTA_Color);
 }
 
 .tags-wrapper {
@@ -275,10 +321,10 @@
   align-items: center;
   background-color: #111;
   border: 1px solid #333;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 4px;
-  width: 280px;
+  min-height: 48px;
+  padding: 0 15px;
+  border-radius: 11px;
+  width: 308px;
   box-sizing: border-box;
 }
 
@@ -287,14 +333,14 @@
   border: none;
   color: #bbb;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   outline: none;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
 }
 
 .search-icon {
-  font-size: 0.85rem;
+  font-size: 0.94rem;
   opacity: 0.5;
   color: var(--CTA_Color);
 }
@@ -303,7 +349,7 @@
   background: none;
   border: none;
   color: #888;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   line-height: 1;
   padding: 4px;
   margin-right: 2px;
@@ -333,6 +379,7 @@
 @media (max-width: 800px) {
   .dryck-container-flex {
     flex-direction: column;
+    align-items: stretch;
     gap: 20px;
     align-content: center;
   }
@@ -361,25 +408,42 @@
   transition: color 0.2s;
 }
 
+/* Same quiet, no-parentheses treatment as .filter-category-count,
+   but thinner and smaller so it reads as a subtle detail next to
+   the category name rather than a second heading. */
+.dryck-cat-count {
+  color: #666;
+  font-family: 'Lato', system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
 .dryck-cat-title.collapsible {
   cursor: pointer;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 10px;
 }
 
 .dryck-cat-title.collapsible:hover {
   color: #fff;
 }
 
+/* Same quiet chevron as the filter accordion, for consistency. */
 .dryck-cat-title.collapsible::after {
-  content: '+';
-  font-size: 1.5rem;
-  font-weight: 300;
+  content: '';
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid #888;
+  border-bottom: 1.5px solid #888;
+  transform: rotate(45deg);
+  transition: transform 0.25s ease;
 }
 
 .dryck-cat-title.collapsible.open::after {
-  content: '-';
+  transform: rotate(225deg);
 }
 
 .dryck-column-content {
@@ -443,19 +507,24 @@
   padding-top: 6px;
 }
 
-.dryck-more-link {
-  color: var(--CTA_Color);
-  font-size: 0.9rem;
-  font-family: 'Playfair Display', serif;
-  font-weight: 400;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: opacity 0.1s ease-out;
-  cursor: pointer;
-  will-change: opacity;
+/* Same quiet chevron language as the column/filter accordions,
+   just sized down to sit comfortably next to a single row. */
+.dryck-more-chevron {
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid #666;
+  border-bottom: 1.5px solid #666;
+  transform: rotate(45deg);
+  transition:
+    transform 0.25s ease,
+    border-color 0.2s ease;
+  flex-shrink: 0;
 }
-.dryck-more-link:hover {
-  opacity: 0.7;
+.dryck-more-chevron.open {
+  transform: rotate(225deg);
+}
+.dryck-item-header:hover .dryck-more-chevron {
+  border-color: var(--CTA_Color);
 }
 
 .dryck-details-panel {
@@ -481,7 +550,7 @@
 .dryck-details-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px 24px;
+  gap: 22px;
   font-size: 0.9rem;
 }
 
@@ -490,22 +559,12 @@
   flex-direction: column;
 }
 
-.detail-region-land {
-  grid-column: 1;
-}
-
-.detail-bottled-year,
-.detail-bottler,
-.detail-more-info {
-  grid-column: 2;
-}
-
 .detail-label {
   color: #666;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   font-family: sans-serif;
 }
 
@@ -521,19 +580,19 @@
   display: flex;
   background: #111;
   border: 1px solid #333;
-  border-radius: 4px;
+  border-radius: 11px;
   overflow: hidden;
 }
 .cat-btn {
   background: transparent;
   border: none;
   color: #888;
-  padding: 8px 16px;
-  min-height: 44px;
+  padding: 9px 18px;
+  min-height: 48px;
   cursor: pointer;
   border-right: 1px solid #333;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.99rem;
   transition: all 0.2s;
 }
 .cat-btn:last-child {
@@ -620,14 +679,10 @@
 .view-mode-list .dryck-info-right {
   padding-top: 0;
 }
-.view-mode-list .dryck-more-link {
-  font-size: 0.8rem;
-  color: #666;
-}
 /* Adjust details panel slightly in list mode */
 .view-mode-list .dryck-details-panel {
-  margin-top: 8px;
-  padding: 12px;
+  margin-top: 16px;
+  padding: 24px;
   background: #111;
   border: none;
   border-top: 1px solid #222;
@@ -667,29 +722,33 @@
   .dryck-browse-row .search-wrap {
     min-width: 140px;
   }
-  .filter-btn,
   .cat-btn,
-  .clear-filter-btn,
-  .filter-tag {
-    min-height: 36px;
-    font-size: 0.82rem;
-  }
+  .filter-tag,
   .filter-btn {
-    padding: 7px 12px;
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
+  .clear-filter-btn {
+    font-size: 0.82rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
   .cat-btn {
-    padding: 7px 12px;
+    padding: 10px 14px;
+  }
+  .filter-btn {
+    padding: 0 16px;
   }
   .search-wrap {
-    min-height: 36px;
-    padding: 0 8px;
+    min-height: 44px;
+    padding: 0 12px;
   }
   .search-wrap input {
-    min-height: 36px;
+    min-height: 44px;
     font-size: 1rem;
   }
   .clear-filter-btn {
-    padding: 7px 10px;
     white-space: nowrap;
   }
   .dryck-top-bar .btn {
@@ -712,9 +771,6 @@
     margin-bottom: 8px;
     font-size: 1.22rem;
   }
-  .dryck-cat-title.collapsible::after {
-    font-size: 1.2rem;
-  }
   .dryck-item-header,
   .view-mode-list .dryck-item-header {
     flex-direction: column;
@@ -726,12 +782,6 @@
   }
   .dryck-details-grid {
     grid-template-columns: 1fr;
-  }
-  .detail-region-land,
-  .detail-bottled-year,
-  .detail-bottler,
-  .detail-more-info {
-    grid-column: auto;
   }
   .view-mode-list .dryck-info-left {
     flex-direction: column;
@@ -750,19 +800,27 @@
   .dryck-content-container {
     padding: 10px 10px 18px 10px;
   }
-  .filter-btn,
   .cat-btn,
-  .clear-filter-btn,
-  .filter-tag {
-    min-height: 34px;
+  .filter-tag,
+  .filter-btn {
+    min-height: 44px;
     font-size: 0.78rem;
   }
+  .clear-filter-btn {
+    font-size: 0.78rem;
+  }
+  .cat-btn {
+    padding: 10px 11px;
+  }
+  .filter-btn {
+    padding: 0 12px;
+  }
   .search-wrap {
-    min-height: 34px;
-    padding: 0 7px;
+    min-height: 44px;
+    padding: 0 10px;
   }
   .search-wrap input {
-    min-height: 34px;
+    min-height: 44px;
     font-size: 1rem;
   }
   .dryck-top-bar .btn {
@@ -774,15 +832,8 @@
   }
 }
 
-/* 380px: booking link stretches full-width on its own line for a
-   clearer touch target once it wraps below the browse controls. */
 @media (max-width: 380px) {
   .dryck-content-wrapper {
     padding-top: 2rem;
-  }
-  .dryck-browse-row .dryck-cta {
-    flex: 1 1 100%;
-    margin-left: 0;
-    text-align: center;
   }
 }

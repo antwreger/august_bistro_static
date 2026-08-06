@@ -9,6 +9,7 @@ const customScrollRules = {
   '#dynamic-menu': { behavior: 'auto', block: 'start', offset: 80 },
   '#about': { behavior: 'auto', block: 'start', offset: 80 },
   '#findus': { behavior: 'auto', block: 'start', offset: 80 },
+  '#catalogue': { behavior: 'auto', block: 'start', offset: 80 },
 }
 
 export function scrollToId(id) {

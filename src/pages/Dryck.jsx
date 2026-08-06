@@ -25,6 +25,8 @@ function DrinkCard({ item }) {
         onClick={() => setExpanded(!expanded)}
         role="button"
         tabIndex={0}
+        aria-expanded={expanded}
+        aria-label={expanded ? 'Stäng detaljer' : 'Visa mer info'}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') setExpanded(!expanded)
         }}
@@ -42,9 +44,10 @@ function DrinkCard({ item }) {
           </div>
         </div>
         <div className="dryck-info-right">
-          <span className="dryck-more-link">
-            {expanded ? 'Stäng' : 'Mer info'}
-          </span>
+          <span
+            className={`dryck-more-chevron ${expanded ? 'open' : ''}`}
+            aria-hidden="true"
+          />
         </div>
       </div>
 
@@ -245,18 +248,12 @@ export default function App() {
       : 'all'
   const [categoryFilter, setCategoryFilter] = useState(validCategoryFilter) // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
-  const [openFilterCategories, setOpenFilterCategories] = useState(() => new Set())
+  // Accordion: only one filter category open at a time — opening one
+  // closes whichever was open before.
+  const [openFilterCategory, setOpenFilterCategory] = useState(null)
 
   const toggleFilterCategory = (category) => {
-    setOpenFilterCategories((prev) => {
-      const next = new Set(prev)
-      if (next.has(category)) {
-        next.delete(category)
-      } else {
-        next.add(category)
-      }
-      return next
-    })
+    setOpenFilterCategory((prev) => (prev === category ? null : category))
   }
 
   // Collapsible state for <800px view
@@ -366,6 +363,51 @@ export default function App() {
       <section className="dryck-page-section" id="dryck-section">
         <div className="dryck-content-wrapper">
           <div className="dryck-content-container">
+            <div className="dryck-intro">
+              <h1>
+                {categoryFilter === 'whiskey' && (
+                  <>
+                    Whiskey{' '}
+                    <span className="dryck-cat-count">
+                      {filteredWhiskey.length}
+                    </span>
+                  </>
+                )}
+                {categoryFilter === 'rom' && (
+                  <>
+                    Rom{' '}
+                    <span className="dryck-cat-count">
+                      {filteredRums.length}
+                    </span>
+                  </>
+                )}
+                {categoryFilter === 'all' && <>Whiskey &amp; Rom</>}
+              </h1>
+              {categoryFilter === 'whiskey' && (
+                <p>
+                  Utforska vårt noggrant utvalda sortiment av whiskey,
+                  eller boka en av våra uppskattade provningar.
+                </p>
+              )}
+              {categoryFilter === 'rom' && (
+                <p>
+                  Utforska vårt noggrant utvalda sortiment av rom, eller
+                  boka en av våra uppskattade provningar.
+                </p>
+              )}
+              {categoryFilter === 'all' && (
+                <p>
+                  Utforska vårt noggrant utvalda sortiment av whiskey och
+                  rom, eller boka en av våra uppskattade provningar.
+                </p>
+              )}
+              <Link to="/dryckesprovningar" className="btn dryck-cta">
+                Boka Provning
+              </Link>
+            </div>
+
+            <div id="catalogue" />
+
             {/* Top Bar inside content logic */}
             <div className="dryck-top-bar">
               <div className="dryck-top-row dryck-browse-row">
@@ -416,39 +458,31 @@ export default function App() {
                   <span className="search-icon">🔍</span>
                 </div>
 
-                <Link to="/dryckesprovningar" className="btn dryck-cta">
-                  Boka dryckesprovning
-                </Link>
-              </div>
-
-              <div className="dryck-top-row dryck-filter-row">
                 <button
                   className={`filter-btn ${showFilter ? 'active' : ''}`}
                   onClick={() => setShowFilter(!showFilter)}
                 >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                  </svg>
                   Filter{' '}
                   {selectedTags.length > 0 && `(${selectedTags.length})`}
-                </button>
-
-                <button
-                  className="clear-filter-btn"
-                  onClick={() => {
-                    setSelectedTags([])
-                    setSearch('')
-                    setCategoryFilter('all')
-                  }}
-                  disabled={
-                    selectedTags.length === 0 &&
-                    !search.trim() &&
-                    categoryFilter === 'all'
-                  }
-                >
-                  Rensa alla filter
                 </button>
               </div>
 
               {(search.trim() || selectedTags.length > 0) && (
                 <div className="active-filters-row" aria-label="Aktiva filter">
+                  <span className="active-filters-label">Aktiva filter:</span>
                   {search.trim() && (
                     <button
                       className="active-filter-chip"
@@ -467,6 +501,17 @@ export default function App() {
                       {tag} <span aria-hidden="true">✕</span>
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className="clear-filter-btn"
+                    onClick={() => {
+                      setSelectedTags([])
+                      setSearch('')
+                      setCategoryFilter('all')
+                    }}
+                  >
+                    Rensa alla filter
+                  </button>
                 </div>
               )}
             </div>
@@ -477,7 +522,7 @@ export default function App() {
               {FILTER_CATEGORY_ORDER.map((category) => {
                 const tags = allTags[category]
                 if (!tags || tags.length === 0) return null
-                const isOpen = openFilterCategories.has(category)
+                const isOpen = openFilterCategory === category
                 return (
                   <div key={category} className="filter-category-group">
                     <h4
@@ -525,7 +570,10 @@ export default function App() {
                       className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`}
                       onClick={() => setWhiskeyOpen(!whiskeyOpen)}
                     >
-                      Whiskey ({filteredWhiskey.length})
+                      Whiskey{' '}
+                      <span className="dryck-cat-count">
+                        {filteredWhiskey.length}
+                      </span>
                     </h2>
                     <div
                       className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}
@@ -542,7 +590,10 @@ export default function App() {
                       className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`}
                       onClick={() => setRumOpen(!rumOpen)}
                     >
-                      Rom ({filteredRums.length})
+                      Rom{' '}
+                      <span className="dryck-cat-count">
+                        {filteredRums.length}
+                      </span>
                     </h2>
                     <div
                       className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}
@@ -564,9 +615,6 @@ export default function App() {
                       filteredWhiskey.length > 1 ? 'has-continuation' : ''
                     }`}
                   >
-                    <h2 className="dryck-cat-title">
-                      Whiskey ({filteredWhiskey.length})
-                    </h2>
                     <ul className="dryck-list">
                       {filteredWhiskey
                         .slice(0, Math.ceil(filteredWhiskey.length / 2))
@@ -576,13 +624,6 @@ export default function App() {
                     </ul>
                   </div>
                   <div className="dryck-column">
-                    {/* Keep spacing aligned with hidden header */}
-                    <h2
-                      className="dryck-cat-title dryck-cat-title-spacer"
-                      style={{ visibility: 'hidden' }}
-                    >
-                      Whiskey ({filteredWhiskey.length})
-                    </h2>
                     <ul className="dryck-list">
                       {filteredWhiskey
                         .slice(Math.ceil(filteredWhiskey.length / 2))
@@ -601,9 +642,6 @@ export default function App() {
                       filteredRums.length > 1 ? 'has-continuation' : ''
                     }`}
                   >
-                    <h2 className="dryck-cat-title">
-                      Rom ({filteredRums.length})
-                    </h2>
                     <ul className="dryck-list">
                       {filteredRums
                         .slice(0, Math.ceil(filteredRums.length / 2))
@@ -613,12 +651,6 @@ export default function App() {
                     </ul>
                   </div>
                   <div className="dryck-column">
-                    <h2
-                      className="dryck-cat-title dryck-cat-title-spacer"
-                      style={{ visibility: 'hidden' }}
-                    >
-                      Rom ({filteredRums.length})
-                    </h2>
                     <ul className="dryck-list">
                       {filteredRums
                         .slice(Math.ceil(filteredRums.length / 2))

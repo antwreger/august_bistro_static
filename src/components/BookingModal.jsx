@@ -140,6 +140,14 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
       <div className="booking-modal">
         <div className="booking-modal-header">
           <h3 className="booking-modal-title">Boka bord</h3>
+          <button
+            type="button"
+            className="booking-modal-close"
+            onClick={() => onClose && onClose()}
+            aria-label="Stäng"
+          >
+            ✕
+          </button>
         </div>
 
         <form

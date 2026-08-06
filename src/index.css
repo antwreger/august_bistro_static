@@ -387,7 +387,7 @@ section {
 .CTA_btn:hover {
   background-color: var(--CTA_Color);
   color: black;
-  box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
+  box-shadow: 0 3px 9px rgba(202, 159, 114, 0.22);
   text-decoration: none;
 }
 

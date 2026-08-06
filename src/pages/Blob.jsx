@@ -168,7 +168,7 @@ export default function Blob({ type }) {
     }
 
     return (
-      <button className="btn CTA_btn" onClick={() => openModal(prefill)}>
+      <button className="btn" onClick={() => openModal(prefill)}>
         Boka plats
       </button>
     )

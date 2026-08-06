@@ -2,6 +2,7 @@ import MobileNav from '../components/MobileNav'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
+import useIsMobile from '../hooks/useIsMobile'
 import Header from '../components/Header'
 import { Link } from 'react-router-dom'
 import { loadTastings } from '../utils/dataProvider'
@@ -10,18 +11,21 @@ import React, { useEffect, useState } from 'react'
 import Seo from '../components/Seo'
 import BackgroundImage from '../components/BackgroundImage'
 import intebrakvalleImg from '../images/bust.webp'
-import { useBooking } from '../context/BookingContext'
 import '../aktuellt.css'
 
 export default function DryckesprovningarPage() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
-  const { openModal } = useBooking()
   const [tastings, setTastings] = useState([])
-  const perPage = 6
+  const isMobile = useIsMobile()
+  const perPage = isMobile ? 3 : 6
   const [currentPage, setCurrentPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(tastings.length / perPage))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [perPage])
 
   useEffect(() => {
     let active = true
@@ -125,16 +129,6 @@ export default function DryckesprovningarPage() {
           </div>
         </BackgroundImage>
       </section>
-      <section className="booking-section" id="booking">
-        <div className="booking-content fade-near-header-text">
-          <h2>Boka</h2>
-          <p>Reservera ett bord eller boka dryckesprovning.</p>
-          <button onClick={openModal} className="booking-btn">
-            Boka
-          </button>
-        </div>
-      </section>
-
       <HittaOss />
 
       <footer>

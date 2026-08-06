@@ -96,7 +96,7 @@ export default function Menu() {
         </div>
 
         <button onClick={openModal} className="btn CTA_btn">
-          Boka ett bord
+          Boka bord
         </button>
       </div>
     </section>

@@ -11,7 +11,7 @@ const errorContent = {
     text: 'Adressen finns inte, eller så har sidan flyttats.',
     actions: (
       <>
-        <Link to="/" className="btn CTA_btn">
+        <Link to="/" className="btn">
           Till startsidan
         </Link>
         <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} className="btn">
@@ -28,7 +28,7 @@ const errorContent = {
       <>
         <button
           type="button"
-          className="btn CTA_btn"
+          className="btn"
           onClick={() => window.location.reload()}
         >
           Försök igen
