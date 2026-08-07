@@ -242,22 +242,38 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [showFilter, setShowFilter] = useState(false)
   const requestedCategory = searchParams.get('category')
-  const validCategoryFilter =
-    requestedCategory === 'whiskey' || requestedCategory === 'rom'
-      ? requestedCategory
-      : 'all'
-  const [categoryFilter, setCategoryFilter] = useState(validCategoryFilter) // 'all' | 'whiskey' | 'rom'
+
+  // 'Alla' doesn't exist as a mobile toggle, so an explicit
+  // ?category=all deep link on mobile falls through to the same
+  // default as no category at all.
+  const [categoryFilter, setCategoryFilter] = useState(() => {
+    if (requestedCategory === 'whiskey' || requestedCategory === 'rom') {
+      return requestedCategory
+    }
+    return window.innerWidth <= 800 ? 'whiskey' : 'all'
+  }) // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
 
   // Collapsible state for <800px view
   const [whiskeyOpen, setWhiskeyOpen] = useState(true)
   const [rumOpen, setRumOpen] = useState(true)
 
-  const isMobile = window.innerWidth <= 800 // Initial check, dynamic toggle handled by CSS+User Interaction mainly
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 800)
 
   useEffect(() => {
-    setCategoryFilter(validCategoryFilter)
-  }, [validCategoryFilter])
+    const onResize = () => setIsMobile(window.innerWidth <= 800)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  // Only an explicit ?category= in the URL should override the
+  // user's current selection after mount — a resize shouldn't yank
+  // someone back to a default mid-session.
+  useEffect(() => {
+    if (requestedCategory === 'whiskey' || requestedCategory === 'rom') {
+      setCategoryFilter(requestedCategory)
+    }
+  }, [requestedCategory])
 
   const allTags = useMemo(() => {
     const allItems = [...(whiskey || []), ...(rums || [])]
@@ -360,28 +376,8 @@ export default function App() {
           <div className="dryck-content-container">
             <div className="dryck-intro">
               <h1>
-                {categoryFilter === 'whiskey' && (
-                  <>
-                    Whiskey{' '}
-                    <span className="dryck-cat-count">{whiskey.length}</span>
-                    {isFiltered && (
-                      <span className="dryck-cat-filtered">
-                        Visar {filteredWhiskey.length}
-                      </span>
-                    )}
-                  </>
-                )}
-                {categoryFilter === 'rom' && (
-                  <>
-                    Rom{' '}
-                    <span className="dryck-cat-count">{rums.length}</span>
-                    {isFiltered && (
-                      <span className="dryck-cat-filtered">
-                        Visar {filteredRums.length}
-                      </span>
-                    )}
-                  </>
-                )}
+                {categoryFilter === 'whiskey' && 'Whiskey'}
+                {categoryFilter === 'rom' && 'Rom'}
                 {categoryFilter === 'all' && <>Whiskey &amp; Rom</>}
               </h1>
               {categoryFilter === 'whiskey' && (
@@ -413,14 +409,16 @@ export default function App() {
             <div className="dryck-top-bar">
               <div className="dryck-top-row dryck-browse-row">
                 <div className="category-toggles">
-                  <button
-                    className={`cat-btn ${
-                      categoryFilter === 'all' ? 'active' : ''
-                    }`}
-                    onClick={() => setCategoryFilter('all')}
-                  >
-                    Alla
-                  </button>
+                  {!isMobile && (
+                    <button
+                      className={`cat-btn ${
+                        categoryFilter === 'all' ? 'active' : ''
+                      }`}
+                      onClick={() => setCategoryFilter('all')}
+                    >
+                      Alla
+                    </button>
+                  )}
                   <button
                     className={`cat-btn ${
                       categoryFilter === 'whiskey' ? 'active' : ''
@@ -548,6 +546,27 @@ export default function App() {
                 )
               })}
             </div>
+
+            {categoryFilter === 'whiskey' && (
+              <h2 className="dryck-cat-title">
+                Whiskey <span className="dryck-cat-count">{whiskey.length}</span>
+                {isFiltered && (
+                  <span className="dryck-cat-filtered">
+                    Visar {filteredWhiskey.length}
+                  </span>
+                )}
+              </h2>
+            )}
+            {categoryFilter === 'rom' && (
+              <h2 className="dryck-cat-title">
+                Rom <span className="dryck-cat-count">{rums.length}</span>
+                {isFiltered && (
+                  <span className="dryck-cat-filtered">
+                    Visar {filteredRums.length}
+                  </span>
+                )}
+              </h2>
+            )}
 
             <div
               className={`dryck-container-flex view-mode-list ${

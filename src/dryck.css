@@ -730,8 +730,19 @@
   .dryck-top-row {
     gap: 8px;
   }
+  /* Category toggle gets its own full-width row (so the two even
+     buttons read as centered), search + Filter share the row below
+     instead of the three controls wrapping unevenly. */
+  .dryck-browse-row .category-toggles {
+    flex: 1 1 100%;
+  }
   .dryck-browse-row .search-wrap {
+    /* Base rule pins this to a fixed 308px, which alone is wider
+       than the mobile content area — override so it shrinks and
+       shares the row with Filter instead of forcing it to wrap. */
+    width: auto;
     min-width: 140px;
+    flex: 1 1 auto;
   }
   .cat-btn,
   .filter-tag,
@@ -747,6 +758,13 @@
   }
   .cat-btn {
     padding: 10px 14px;
+  }
+  /* 'Alla' isn't rendered on mobile, so the remaining Whiskey/Rom
+     pair splits the row evenly instead of hugging its own text
+     width like the 3-button desktop row does. */
+  .category-toggles .cat-btn {
+    flex: 1;
+    text-align: center;
   }
   .filter-btn {
     padding: 0 16px;
