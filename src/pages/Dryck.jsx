@@ -511,7 +511,6 @@ export default function App() {
                     onClick={() => {
                       setSelectedTags([])
                       setSearch('')
-                      setCategoryFilter('all')
                     }}
                   >
                     Rensa alla filter
