@@ -16,8 +16,18 @@ const customScrollRules = {
   '#catalogue': { behavior: 'auto', block: 'start', offset: 'header' },
 }
 
+// On desktop the whiskey/rom page should load in full (intro visible),
+// not jump straight to the catalogue — that jump is only useful on the
+// cramped mobile viewport where scrolling past the intro costs more.
+const MOBILE_ONLY_ANCHORS = new Set(['#catalogue'])
+const MOBILE_BREAKPOINT = 800
+
 export function scrollToId(id) {
   if (!id || !id.startsWith('#')) return false
+
+  if (MOBILE_ONLY_ANCHORS.has(id) && window.innerWidth > MOBILE_BREAKPOINT) {
+    return false
+  }
 
   const target = document.querySelector(id)
   if (!target) return false
