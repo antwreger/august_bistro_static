@@ -248,13 +248,6 @@ export default function App() {
       : 'all'
   const [categoryFilter, setCategoryFilter] = useState(validCategoryFilter) // 'all' | 'whiskey' | 'rom'
   const [selectedTags, setSelectedTags] = useState([])
-  // Accordion: only one filter category open at a time — opening one
-  // closes whichever was open before.
-  const [openFilterCategory, setOpenFilterCategory] = useState(null)
-
-  const toggleFilterCategory = (category) => {
-    setOpenFilterCategory((prev) => (prev === category ? null : category))
-  }
 
   // Collapsible state for <800px view
   const [whiskeyOpen, setWhiskeyOpen] = useState(true)
@@ -350,6 +343,8 @@ export default function App() {
     })
   }, [search, rums, selectedTags])
 
+  const isFiltered = Boolean(search.trim()) || selectedTags.length > 0
+
   return (
     <div className="app-root">
       <Seo
@@ -368,17 +363,23 @@ export default function App() {
                 {categoryFilter === 'whiskey' && (
                   <>
                     Whiskey{' '}
-                    <span className="dryck-cat-count">
-                      {filteredWhiskey.length}
-                    </span>
+                    <span className="dryck-cat-count">{whiskey.length}</span>
+                    {isFiltered && (
+                      <span className="dryck-cat-filtered">
+                        Visar {filteredWhiskey.length}
+                      </span>
+                    )}
                   </>
                 )}
                 {categoryFilter === 'rom' && (
                   <>
                     Rom{' '}
-                    <span className="dryck-cat-count">
-                      {filteredRums.length}
-                    </span>
+                    <span className="dryck-cat-count">{rums.length}</span>
+                    {isFiltered && (
+                      <span className="dryck-cat-filtered">
+                        Visar {filteredRums.length}
+                      </span>
+                    )}
                   </>
                 )}
                 {categoryFilter === 'all' && <>Whiskey &amp; Rom</>}
@@ -522,36 +523,26 @@ export default function App() {
               {FILTER_CATEGORY_ORDER.map((category) => {
                 const tags = allTags[category]
                 if (!tags || tags.length === 0) return null
-                const isOpen = openFilterCategory === category
                 return (
                   <div key={category} className="filter-category-group">
-                    <h4
-                      className={`filter-category-title collapsible ${
-                        isOpen ? 'open' : ''
-                      }`}
-                      onClick={() => toggleFilterCategory(category)}
-                    >
+                    <h4 className="filter-category-title">
                       {category}
                       <span className="filter-category-count">
                         {tags.length}
                       </span>
                     </h4>
-                    <div
-                      className={`tags-wrapper-outer ${isOpen ? 'open' : 'closed'}`}
-                    >
-                      <div className="tags-wrapper">
-                        {tags.map((tag) => (
-                          <button
-                            key={tag}
-                            className={`filter-tag ${
-                              selectedTags.includes(tag) ? 'active' : ''
-                            }`}
-                            onClick={() => toggleTag(tag)}
-                          >
-                            {tag}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="tags-wrapper">
+                      {tags.map((tag) => (
+                        <button
+                          key={tag}
+                          className={`filter-tag ${
+                            selectedTags.includes(tag) ? 'active' : ''
+                          }`}
+                          onClick={() => toggleTag(tag)}
+                        >
+                          {tag}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )
@@ -572,8 +563,13 @@ export default function App() {
                     >
                       Whiskey{' '}
                       <span className="dryck-cat-count">
-                        {filteredWhiskey.length}
+                        {whiskey.length}
                       </span>
+                      {isFiltered && (
+                        <span className="dryck-cat-filtered">
+                          Visar {filteredWhiskey.length}
+                        </span>
+                      )}
                     </h2>
                     <div
                       className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}
@@ -591,9 +587,12 @@ export default function App() {
                       onClick={() => setRumOpen(!rumOpen)}
                     >
                       Rom{' '}
-                      <span className="dryck-cat-count">
-                        {filteredRums.length}
-                      </span>
+                      <span className="dryck-cat-count">{rums.length}</span>
+                      {isFiltered && (
+                        <span className="dryck-cat-filtered">
+                          Visar {filteredRums.length}
+                        </span>
+                      )}
                     </h2>
                     <div
                       className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}

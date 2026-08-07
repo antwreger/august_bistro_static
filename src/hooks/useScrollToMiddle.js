@@ -9,7 +9,11 @@ const customScrollRules = {
   '#dynamic-menu': { behavior: 'auto', block: 'start', offset: 80 },
   '#about': { behavior: 'auto', block: 'start', offset: 80 },
   '#findus': { behavior: 'auto', block: 'start', offset: 80 },
-  '#catalogue': { behavior: 'auto', block: 'start', offset: 80 },
+  // Sits flush after the "Boka Provning" CTA with no spacing of its
+  // own, so a mismatched offset leaves the CTA's edge peeking out
+  // under the header. Track the header's real height instead of a
+  // guessed pixel value so it stays flush on any breakpoint.
+  '#catalogue': { behavior: 'auto', block: 'start', offset: 'header' },
 }
 
 export function scrollToId(id) {
@@ -20,8 +24,13 @@ export function scrollToId(id) {
 
   const rule = customScrollRules[id]
   if (rule && rule.block === 'start' && rule.offset) {
+    const offset =
+      rule.offset === 'header'
+        ? (document.querySelector('header')?.getBoundingClientRect()
+            .height ?? 0)
+        : rule.offset
     const rect = target.getBoundingClientRect()
-    const scrollTop = window.scrollY + rect.top - rule.offset
+    const scrollTop = window.scrollY + rect.top - offset
     window.scrollTo({ top: scrollTop, behavior: rule.behavior })
   } else {
     target.scrollIntoView({ behavior: 'auto', block: 'center' })

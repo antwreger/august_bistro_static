@@ -789,9 +789,6 @@ footer p {
 /* ====== RESPONSIVE LAYOUT ====== */
 /* Intermediate step: Reduce gap to prevent earlier overflow before hamburger */
 @media (max-width: 1440px) {
-  header {
-    justify-content: space-evenly;
-  }
   nav ul {
     gap: 0;
   }

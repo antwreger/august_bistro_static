@@ -19,14 +19,14 @@
 
 .dryck-content-wrapper {
   /* Keep spacing inside this section to avoid top-margin collapse through wrappers. */
-  padding-top: 5.5rem;
+  padding-top: 4rem;
   padding-bottom: 5.65rem;
 }
 
 .dryck-content-container {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px 20px 60px 20px;
+  padding: 44px 20px 60px 20px;
   position: relative;
   z-index: 2;
   background-color: #0d0d0d;
@@ -43,7 +43,7 @@
 .dryck-intro {
   text-align: center;
   max-width: 640px;
-  margin: 0 auto 12px auto;
+  margin: 0 auto 22px auto;
 }
 
 .dryck-intro h1 {
@@ -51,13 +51,13 @@
   font-family: 'Playfair Display', serif;
   font-size: 2rem;
   font-weight: 400;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 .dryck-intro p {
   font-size: 1.05rem;
   line-height: 1.6;
-  margin-bottom: 26px;
+  margin-bottom: 34px;
 }
 
 .dryck-intro .btn {
@@ -79,7 +79,7 @@
     #0d0d0d 12%,
     #0d0d0d 100%
   );
-  padding: 22px 0px 28px 0px;
+  padding: 28px 0px 48px 0px;
   z-index: 50;
 }
 
@@ -158,30 +158,14 @@
   border-bottom: none;
 }
 
+/* Plain section label now — no accordion, so no chevron/pointer. */
 .filter-category-title {
   color: var(--CTA_Color);
   margin: 0;
-  padding: 14px 2px;
+  padding: 12px 2px 2px;
   display: flex;
   align-items: center;
   gap: 10px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.filter-category-title::after {
-  content: '';
-  margin-left: auto;
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid #888;
-  border-bottom: 1.5px solid #888;
-  transform: rotate(45deg);
-  transition: transform 0.25s ease;
-}
-
-.filter-category-title.open::after {
-  transform: rotate(225deg);
 }
 
 .filter-category-count {
@@ -228,37 +212,44 @@
   font-weight: 700;
 }
 
-/* Each category is its own accordion (see .tags-wrapper-outer), so
-   the outer container just needs to reveal/hide as a whole — no
-   forced inner scrollbar. max-height uses the same "large arbitrary
-   value" trick as .dryck-column-content.open elsewhere in this
-   file, so the slide animation still works with unknown content
-   height. */
+/* A single flat, always-scrollable list — no per-category accordion.
+   All facets and their tags render at once; the panel itself is
+   capped at a short fixed height with its own scrollbar so a facet
+   with many options (e.g. Destilleri) never pushes the catalogue
+   down or hides the active-filters/result-count context above it.
+   Border/background only live on .open so a closed panel renders
+   nothing (no stray hairline from a 0-height bordered box). */
 .filter-tags-container {
   max-height: 0;
   overflow: hidden;
+  opacity: 0;
   transition:
-    max-height 0.4s ease,
-    margin-bottom 0.4s ease;
+    max-height 0.35s ease,
+    opacity 0.25s ease,
+    margin-bottom 0.35s ease;
 }
 .filter-tags-container.open {
-  max-height: 5000px;
+  max-height: min(260px, 50vh);
+  overflow-y: auto;
+  opacity: 1;
   margin-bottom: 20px;
-  border-top: 1px solid #222;
-  padding-top: 8px;
+  padding: 10px 18px 14px;
+  background-color: #0d0d0d;
+  border: 1px solid #222;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(202, 159, 114, 0.35) transparent;
 }
-
-.tags-wrapper-outer {
-  overflow: hidden;
-  transition: max-height 0.3s ease-out;
+.filter-tags-container.open::-webkit-scrollbar {
+  width: 8px;
 }
-
-.tags-wrapper-outer.closed {
-  max-height: 0;
+.filter-tags-container.open::-webkit-scrollbar-track {
+  background: transparent;
 }
-
-.tags-wrapper-outer.open {
-  max-height: 1000px;
+.filter-tags-container.open::-webkit-scrollbar-thumb {
+  background-color: rgba(202, 159, 114, 0.35);
+  border-radius: 8px;
 }
 
 /* Only ever rendered inside .active-filters-row, i.e. only when
@@ -401,7 +392,7 @@
   color: var(--CTA_Color);
   font-family: 'Playfair Display', serif;
   font-size: 1.8rem;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
   font-weight: 400;
   border-bottom: none;
   padding-bottom: 0;
@@ -412,11 +403,31 @@
    but thinner and smaller so it reads as a subtle detail next to
    the category name rather than a second heading. */
 .dryck-cat-count {
-  color: #666;
+  color: #888;
   font-family: 'Lato', system-ui, sans-serif;
   font-size: 0.85rem;
   font-weight: 300;
   letter-spacing: 0.02em;
+}
+
+/* Shown next to .dryck-cat-count only while a search/tag filter is
+   active. Keeps the total inventory count intact and states the
+   filtered count once, instead of repeating the total a second time
+   (e.g. "52 · Visar 2", not "52 · 2 av 52"). */
+.dryck-cat-filtered {
+  color: var(--CTA_Color);
+  font-family: 'Lato', system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  margin-left: 2px;
+  opacity: 0.9;
+}
+
+.dryck-cat-filtered::before {
+  content: '·';
+  margin-right: 6px;
+  color: #555;
 }
 
 .dryck-cat-title.collapsible {
@@ -756,11 +767,12 @@
     font-size: 0.88rem;
   }
   .filter-tags-container.open {
-    max-height: 5000px;
+    max-height: min(240px, 45vh);
     margin-bottom: 14px;
+    padding: 8px 12px 10px;
   }
   .filter-category-title {
-    padding: 10px 2px;
+    padding: 10px 2px 2px;
     font-size: 1rem;
   }
   .tags-wrapper {

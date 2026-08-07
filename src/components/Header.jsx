@@ -17,7 +17,9 @@ function Header() {
             <Link to={{ pathname: '/', hash: '#about' }}>Om Oss</Link>
           </li>
           <li>
-            <Link to="/dryck">Whiskey & Rom</Link>
+            <Link to={{ pathname: '/dryck', hash: '#catalogue' }}>
+              Whiskey & Rom
+            </Link>
           </li>
           <li>
             <Link to="/dryckesprovningar">Provningar</Link>
