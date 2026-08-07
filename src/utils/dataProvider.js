@@ -1,5 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL
-const PUBLIC_TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'a3d_dev'
+const PUBLIC_TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'dev_tenant'
 const ADMIN_CSRF_HEADER = 'X-Admin-CSRF'
 let adminCsrfToken = ''
 let adminTenantSlug = ''
@@ -378,7 +378,8 @@ async function fetchContentFromApi(key, options = {}) {
   return fetchJson(
     buildTenantApiUrl(`content/${encodeURIComponent(key)}`, {
       adminTenant: options.admin === true,
-    })
+    }),
+    { noCache: options.admin === true }
   )
 }
 
@@ -773,7 +774,9 @@ export async function getPublicHours() {
 
 export async function getAdminHours() {
   try {
-    const payload = await fetchJson(buildAdminTenantApiUrl('hours'))
+    const payload = await fetchJson(buildAdminTenantApiUrl('hours'), {
+      noCache: true,
+    })
     const normalized = normalizeHoursData(payload?.value)
     return normalized
   } catch (err) {

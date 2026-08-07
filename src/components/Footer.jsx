@@ -13,7 +13,7 @@ export function Footer() {
         />
       </div>
       <footer className="footer">
-        <p className="footer_CTA">© 2025 August Bistro</p>
+        <p className="footer_CTA">© {new Date().getFullYear()} August Bistro</p>
         {/* <p className="footer_CTA_Right">by <a href="https://atreb.se" target="_blank" rel="noopener noreferrer">A3B</a></p> */}
       </footer>
     </>

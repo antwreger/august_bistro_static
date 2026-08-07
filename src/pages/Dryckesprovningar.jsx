@@ -6,7 +6,7 @@ import useIsMobile from '../hooks/useIsMobile'
 import Header from '../components/Header'
 import { Link } from 'react-router-dom'
 import { loadTastings } from '../utils/dataProvider'
-import HittaOss from '../components/HittaOss'
+import Footer from '../components/Footer'
 import React, { useEffect, useState } from 'react'
 import Seo from '../components/Seo'
 import BackgroundImage from '../components/BackgroundImage'
@@ -129,11 +129,7 @@ export default function DryckesprovningarPage() {
           </div>
         </BackgroundImage>
       </section>
-      <HittaOss />
-
-      <footer>
-        <p>© 2025 August Bistro</p>
-      </footer>
+      <Footer />
     </div>
   )
 }

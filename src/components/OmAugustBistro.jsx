@@ -12,7 +12,7 @@ export function OmAugustBistro() {
                  Varmt välkomna till oss, där ägarna välkomnar er personligen!
               </p>
               <div className="btn_row" aria-label="Knapprad">
-                <Link to="/dryck" className="btn">
+                <Link to={{ pathname: '/dryck', hash: '#catalogue' }} className="btn">
                   Whiskey & Rom
                 </Link>
                 <Link to="/dryckesprovningar" className="btn CTA_btn">

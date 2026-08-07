@@ -25,7 +25,7 @@ export function Hero() {
           >
             Meny
           </Link>
-          <Link to="/dryck" className="btn">
+          <Link to={{ pathname: '/dryck', hash: '#catalogue' }} className="btn">
             Whiskey & Rom
           </Link>
         </div>
