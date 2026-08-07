@@ -10,11 +10,13 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-pages
 *.local
 .env
 .env.*
 !.env.production.example
 !**/.env.production.example
+!.env.pages
 .env.*.local
 .env.example
 package-lock.json

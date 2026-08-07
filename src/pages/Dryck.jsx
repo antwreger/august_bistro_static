@@ -7,6 +7,7 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import Seo from '../components/Seo'
 import { getBottles } from '../utils/dataProvider'
+import { previewBottles } from '../mockData/previewBottles'
 import { Link, useSearchParams } from 'react-router-dom'
 import '../dryck.css'
 import '../aktuellt.css'
@@ -234,7 +235,11 @@ export default function App() {
     getBottles()
       .then(setData)
       .catch(() => {
-        setData({ whiskey: [], rums: [] })
+        setData(
+          import.meta.env.VITE_USE_MOCK_DATA === 'true'
+            ? previewBottles
+            : { whiskey: [], rums: [] }
+        )
       })
   }, [])
 

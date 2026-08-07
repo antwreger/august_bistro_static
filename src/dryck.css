@@ -803,12 +803,11 @@
   }
   .dryck-item-header,
   .view-mode-list .dryck-item-header {
-    flex-direction: column;
     align-items: flex-start;
     gap: 6px;
   }
   .dryck-info-left {
-    padding-right: 0;
+    padding-right: 12px;
   }
   .dryck-details-grid {
     grid-template-columns: 1fr;
