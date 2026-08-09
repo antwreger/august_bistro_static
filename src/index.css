@@ -17,9 +17,25 @@
   --CTA_Padding: 15px 32px;
   --text-color: #ffffff;
   --background-color: #000000;
-  --font-family: 'Playfair Display', serif;
-  --site-header-height: 64px;
+  --font-brand: 'P22MorrisGolden', serif;
+  --font-body: 'Playfair Display', serif;
+  --font-ui: system-ui, sans-serif;
+  --font-family: var(--font-body);
+  --site-header-height: 54px;
   --image-overlay-color: rgba(0, 0, 0, 0.55);
+  --container-wide: 1100px;
+  --container-detail: 960px;
+  --container-reading: 720px;
+  --text-measure: 70ch;
+  --page-gutter: clamp(16px, 3vw, 24px);
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --space-8: 80px;
 }
 
 html,
@@ -27,14 +43,14 @@ body,
 #root {
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-body);
   margin: 0;
 }
 
@@ -156,7 +172,8 @@ header {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 0.35rem 0;
+  height: var(--site-header-height);
+  padding: 0;
   letter-spacing: 0.8px;
   box-shadow: 0px 0px 6px black;
 }
@@ -200,14 +217,14 @@ header.is-fading::after {
 }
 
 .logo-p {
-  font-family: 'P22MorrisGolden', serif;
+  font-family: var(--font-brand);
   font-size: 2rem;
   position: relative;
   bottom: 2px;
 }
 
 .logo-p-small {
-  font-family: 'P22MorrisGolden', serif;
+  font-family: var(--font-brand);
   font-size: 0.8rem;
   position: relative;
   top: 2px;
@@ -267,8 +284,7 @@ nav a:hover {
 }
 
 section {
-  margin-top: 4rem;
-  margin-bottom: 0rem;
+  margin: 0;
 }
 
 /* ===== HERO SECTION ===== */
@@ -370,16 +386,18 @@ section {
 
 .btn {
   box-sizing: border-box;
-  padding: 12px 24px;
+  min-height: 50px;
+  padding: 0 32px;
   font-size: var(--CTA_Font-Size);
   text-decoration: none;
   color: var(--CTA_Color);
   background-color: black;
   border-radius: var(--CTA_Border-Radius);
-  margin-top: 20px;
+  margin: 0;
   border: 1.5px solid var(--CTA_Color);
-  padding: var(--CTA_Padding);
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.15s ease;
 }
 
@@ -429,11 +447,11 @@ section {
 .about-content {
   max-width: 800px;
   text-align: center;
-  margin-top: 2rem;
+  margin-top: var(--space-5);
 }
 
 .about-content h2 {
-  margin-bottom: 3rem;
+  margin-bottom: var(--space-6);
   font-size: 2rem;
   color: var(--CTA_Color);
 }
@@ -486,7 +504,7 @@ section {
   height: 400px;
   object-fit: cover;
   object-position: center 10%;
-  padding-top: 4.5rem;
+  padding-top: 0;
 }
 
 .findus-img {
@@ -663,26 +681,26 @@ body .form-group input[type='date'] {
 
 /* ===== FINDUS SECTION ===== */
 .findus-section {
-  padding: 80px 20px;
+  padding: var(--space-8) 20px;
   text-align: center;
   box-sizing: border-box;
 }
 
 .findus-content {
-  max-width: 1100px;
+  max-width: var(--container-wide);
   margin: 0 auto;
 }
 
 .findus-content h2 {
-  margin-bottom: 4rem;
+  margin-bottom: var(--space-7);
   color: var(--CTA_Color);
 }
 
 .contact-info {
   display: grid;
   grid-template-columns: repeat(3, minmax(200px, 1fr));
-  gap: 60px;
-  margin-top: 40px;
+  gap: var(--space-7);
+  margin-top: var(--space-6);
 }
 
 .contact-info > div {
@@ -795,10 +813,14 @@ footer p {
 }
 
 @media (max-width: 1150px) {
+  :root {
+    --site-header-height: 48px;
+  }
+
   header {
     justify-content: center;
     background-color: black;
-    height: 48px;
+    height: var(--site-header-height);
     padding: 0;
   }
 
@@ -933,10 +955,6 @@ footer p {
   /* Menu image responsiveness (if used elsewhere) */
 }
 
-section {
-  margin: 1rem 0rem;
-}
-
 @media (max-width: 720px) {
   .contact-info {
     grid-template-columns: 1fr;
@@ -946,7 +964,12 @@ section {
 /* Slightly smaller phones */
 @media (max-width: 560px) {
   .about-content {
-    padding: 2rem;
+    padding: var(--space-6) 20px var(--space-5);
+    margin-top: 0;
+  }
+
+  .about-content h2 {
+    margin-bottom: var(--space-5);
   }
 
   .sprit-content {
@@ -955,11 +978,27 @@ section {
   .btn_row {
     flex-direction: column;
     align-items: stretch;
-    padding: 2.5rem 0;
+    padding: 0;
+    margin-top: var(--space-4);
+    gap: var(--space-2);
   }
   .btn_row .btn {
     width: 100%;
+    margin: 0;
     text-align: center;
+  }
+
+  .findus-section {
+    padding: var(--space-6) 20px var(--space-7);
+  }
+
+  .findus-content h2 {
+    margin-bottom: 40px;
+  }
+
+  .contact-info {
+    margin-top: 0;
+    gap: 40px;
   }
   .btn .sprit-content h2 {
     color: var(--CTA_Color);
@@ -983,6 +1022,35 @@ section {
     display: none;
   }
 
+}
+
+@media (max-width: 380px) {
+  .logo-p-small {
+    font-size: 0.7rem;
+    right: 2px;
+  }
+}
+
+/* Public interaction states use the site's existing gold instead of the
+   browser-default blue outline. Admin controls have their own class system
+   and are intentionally not included here. */
+header a:focus-visible,
+header button:focus-visible,
+.app-root a:focus-visible,
+.app-root button:focus-visible,
+.app-root [role='button']:focus-visible,
+.app-root input:focus-visible,
+.app-root select:focus-visible,
+.app-root textarea:focus-visible,
+.booking-modal a:focus-visible,
+.booking-modal button:focus-visible,
+.booking-modal input:focus-visible,
+.booking-modal select:focus-visible,
+.booking-modal textarea:focus-visible,
+.error-page a:focus-visible,
+.error-page button:focus-visible {
+  outline: 2px solid var(--CTA_Color);
+  outline-offset: 3px;
 }
 
 @media (max-width: 600px) {

@@ -4,6 +4,14 @@ const ADMIN_CSRF_HEADER = 'X-Admin-CSRF'
 let adminCsrfToken = ''
 let adminTenantSlug = ''
 import { sanitizeNewsItems, sanitizeTastingItems } from './sanitizeHtml'
+import {
+  ensurePaginationPreview,
+  previewNews,
+  previewTastings,
+} from '../mockData/previewPagination'
+
+const PAGINATION_PREVIEW_ENABLED =
+  import.meta.env.DEV && import.meta.env.VITE_PREVIEW_PAGINATION === 'true'
 
 function getApiBaseUrl() {
   if (!API_URL) {
@@ -411,7 +419,13 @@ export function getNews() {
   return []
 }
 export async function loadNews(options = {}) {
-  return sanitizeNewsItems(await loadArrayContent('news', options))
+  const items = await loadArrayContent('news', options)
+  const publicItems =
+    PAGINATION_PREVIEW_ENABLED && options.admin !== true
+      ? ensurePaginationPreview(items, previewNews)
+      : items
+
+  return sanitizeNewsItems(publicItems)
 }
 export async function saveNews(data) {
   const sanitizedData = sanitizeNewsItems(data)
@@ -836,7 +850,13 @@ export function getTastings() {
   return []
 }
 export async function loadTastings(options = {}) {
-  return sanitizeTastingItems(await loadArrayContent('tastings', options))
+  const items = await loadArrayContent('tastings', options)
+  const publicItems =
+    PAGINATION_PREVIEW_ENABLED && options.admin !== true
+      ? ensurePaginationPreview(items, previewTastings)
+      : items
+
+  return sanitizeTastingItems(publicItems)
 }
 export async function saveTastings(data) {
   const sanitizedData = sanitizeTastingItems(data)

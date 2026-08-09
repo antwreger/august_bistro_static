@@ -135,11 +135,17 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
     if (e.target === e.currentTarget) onClose && onClose()
   }
 
+  const isTastingBooking =
+    prefill?.booking_type === 'dryckesprovning' ||
+    form.booking_type === 'dryckesprovning'
+
   return (
     <div className="booking-modal-overlay" onClick={handleOverlayClick}>
       <div className="booking-modal">
         <div className="booking-modal-header">
-          <h3 className="booking-modal-title">Boka bord</h3>
+          <h3 className="booking-modal-title">
+            {isTastingBooking ? 'Boka plats' : 'Boka bord'}
+          </h3>
           <button
             type="button"
             className="booking-modal-close"
@@ -155,109 +161,118 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
           id="booking-modal-form"
           onSubmit={handleBookSitting}
         >
-          <div className="form-group">
-            <label htmlFor="booking-name">Namn:</label>
-            <input
-              type="text"
-              id="booking-name"
-              name="name"
-              required
-              value={form.name}
-              onChange={handleChange}
-              onInvalid={handleInvalid}
-            />
-          </div>
+          <div className="booking-modal-body">
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="booking-name">Namn:</label>
+                <input
+                  type="text"
+                  id="booking-name"
+                  name="name"
+                  required
+                  value={form.name}
+                  onChange={handleChange}
+                  onInvalid={handleInvalid}
+                />
+              </div>
 
-          <div className="form-group">
-            <label htmlFor="booking-email">E-post:</label>
-            <input
-              type="email"
-              id="booking-email"
-              name="email"
-              required
-              value={form.email}
-              onChange={handleChange}
-              onInvalid={handleInvalid}
-            />
-          </div>
+              <div className="form-group">
+                <label htmlFor="booking-email">E-post:</label>
+                <input
+                  type="email"
+                  id="booking-email"
+                  name="email"
+                  required
+                  value={form.email}
+                  onChange={handleChange}
+                  onInvalid={handleInvalid}
+                />
+              </div>
+            </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="booking-date">Datum:</label>
-              <input
-                type="date"
-                id="booking-date"
-                name="date"
-                required
-                value={form.date}
-                onChange={handleChange}
-                onInvalid={handleInvalid}
-              />
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="booking-date">Datum:</label>
+                <input
+                  type="date"
+                  id="booking-date"
+                  name="date"
+                  required
+                  value={form.date}
+                  onChange={handleChange}
+                  onInvalid={handleInvalid}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="booking-time">Tid:</label>
+                <input
+                  type="text"
+                  id="booking-time"
+                  name="time"
+                  required
+                  value={form.time}
+                  onChange={handleChange}
+                  placeholder="t.ex. 18:30"
+                  onInvalid={handleInvalid}
+                />
+              </div>
             </div>
 
             <div className="form-group">
-              <label htmlFor="booking-time">Tid:</label>
+              <label htmlFor="booking-guests">Antal personer:</label>
               <input
                 type="text"
-                id="booking-time"
-                name="time"
+                id="booking-guests"
+                name="guests"
                 required
-                value={form.time}
+                value={form.guests}
                 onChange={handleChange}
-                placeholder="t.ex. 18:30"
+                placeholder="t.ex. 6 st."
                 onInvalid={handleInvalid}
               />
             </div>
-          </div>
 
-          <div className="form-group">
-            <label htmlFor="booking-guests">Antal personer:</label>
-            <input
-              type="text"
-              id="booking-guests"
-              name="guests"
-              required
-              value={form.guests}
-              onChange={handleChange}
-              placeholder="t.ex. 6 st."
-              onInvalid={handleInvalid}
-            />
-          </div>
+            <div className="form-group">
+              <label htmlFor="booking-special-needs">Övrigt:</label>
+              <textarea
+                id="booking-special-needs"
+                name="special_needs"
+                rows="3"
+                value={form.special_needs}
+                onChange={handleChange}
+                placeholder="Ange övriga kommentarer eller önskemål"
+              />
+            </div>
 
-          <div className="form-group">
-            <label htmlFor="booking-special-needs">
-              Övrigt:
-            </label>
-            <textarea
-              id="booking-special-needs"
-              name="special_needs"
-              rows="3"
-              value={form.special_needs}
-              onChange={handleChange}
-              placeholder="Ange övriga kommentarer eller önskemål"
-            />
-          </div>
+            <div className="booking-hours-box">
+              <p className="booking-hours-title">Öppettider</p>
+              <ul className="booking-hours-list">
+                {hoursLines.length > 0 ? (
+                  hoursLines.map((line, idx) => (
+                    <li key={`${line}-${idx}`}>{line}</li>
+                  ))
+                ) : (
+                  <li>Öppettider uppdateras inom kort.</li>
+                )}
+              </ul>
+            </div>
 
-          <div className="booking-hours-box">
-            <p className="booking-hours-title">Öppettider</p>
-            <ul className="booking-hours-list">
-              {hoursLines.length > 0 ? (
-                hoursLines.map((line, idx) => (
-                  <li key={`${line}-${idx}`}>{line}</li>
-                ))
-              ) : (
-                <li>Öppettider uppdateras inom kort.</li>
-              )}
-            </ul>
-          </div>
+            <p className="booking-disclaimer">
+              Detta är en bokningsförfrågan. Vi bekräftar din bokning via
+              e-post så snart vi kan.
+            </p>
 
-          <p className="booking-disclaimer">
-            Detta är en bokningsförfrågan. Vi bekräftar din bokning via e-post
-            så snart vi kan.
-          </p>
+            {success && <div className="booking-msg-success">{success}</div>}
+            {error && <div className="booking-msg-error">{error}</div>}
+          </div>
 
           <div className="booking-modal-actions">
-            <button type="submit" className="btn" disabled={loading}>
+            <button
+              type="submit"
+              className="btn CTA_btn"
+              disabled={loading}
+            >
               {loading ? 'Skickar…' : 'Boka'}
             </button>
             <button
@@ -268,8 +283,6 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               Avbryt
             </button>
           </div>
-          {success && <div className="booking-msg-success">{success}</div>}
-          {error && <div className="booking-msg-error">{error}</div>}
         </form>
       </div>
     </div>

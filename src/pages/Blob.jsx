@@ -143,7 +143,7 @@ export default function Blob({ type }) {
           {type === 'tasting' ? (
             <TastingBooking item={item} />
           ) : (
-            <button className="btn" onClick={() => openModal()}>
+            <button className="btn CTA_btn" onClick={() => openModal()}>
               Boka bord
             </button>
           )}
@@ -168,7 +168,7 @@ export default function Blob({ type }) {
     }
 
     return (
-      <button className="btn" onClick={() => openModal(prefill)}>
+      <button className="btn CTA_btn" onClick={() => openModal(prefill)}>
         Boka plats
       </button>
     )

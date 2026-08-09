@@ -27,7 +27,7 @@ function DrinkCard({ item }) {
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
-        aria-label={expanded ? 'Stäng detaljer' : 'Visa mer info'}
+        aria-label={`${expanded ? 'Stäng detaljer för' : 'Visa mer info om'} ${item.namn}`}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') setExpanded(!expanded)
         }}
@@ -403,8 +403,11 @@ export default function App() {
                   rom, eller boka en av våra uppskattade provningar.
                 </p>
               )}
-              <Link to="/dryckesprovningar" className="btn dryck-cta">
-                Boka Provning
+              <Link
+                to="/dryckesprovningar"
+                className="btn CTA_btn dryck-cta"
+              >
+                Boka provning
               </Link>
             </div>
 
@@ -416,26 +419,32 @@ export default function App() {
                 <div className="category-toggles">
                   {!isMobile && (
                     <button
+                      type="button"
                       className={`cat-btn ${
                         categoryFilter === 'all' ? 'active' : ''
                       }`}
+                      aria-pressed={categoryFilter === 'all'}
                       onClick={() => setCategoryFilter('all')}
                     >
                       Alla
                     </button>
                   )}
                   <button
+                    type="button"
                     className={`cat-btn ${
                       categoryFilter === 'whiskey' ? 'active' : ''
                     }`}
+                    aria-pressed={categoryFilter === 'whiskey'}
                     onClick={() => setCategoryFilter('whiskey')}
                   >
                     Whiskey
                   </button>
                   <button
+                    type="button"
                     className={`cat-btn ${
                       categoryFilter === 'rom' ? 'active' : ''
                     }`}
+                    aria-pressed={categoryFilter === 'rom'}
                     onClick={() => setCategoryFilter('rom')}
                   >
                     Rom
@@ -463,8 +472,11 @@ export default function App() {
                 </div>
 
                 <button
+                  type="button"
                   className={`filter-btn ${showFilter ? 'active' : ''}`}
                   onClick={() => setShowFilter(!showFilter)}
+                  aria-expanded={showFilter}
+                  aria-controls="dryck-filter-panel"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -520,7 +532,10 @@ export default function App() {
             </div>
 
             <div
+              id="dryck-filter-panel"
               className={`filter-tags-container ${showFilter ? 'open' : ''}`}
+              aria-hidden={!showFilter}
+              inert={!showFilter}
             >
               {FILTER_CATEGORY_ORDER.map((category) => {
                 const tags = allTags[category]
@@ -536,11 +551,13 @@ export default function App() {
                     <div className="tags-wrapper">
                       {tags.map((tag) => (
                         <button
+                          type="button"
                           key={tag}
                           className={`filter-tag ${
                             selectedTags.includes(tag) ? 'active' : ''
                           }`}
                           onClick={() => toggleTag(tag)}
+                          aria-pressed={selectedTags.includes(tag)}
                         >
                           {tag}
                         </button>
@@ -583,6 +600,15 @@ export default function App() {
                     <h2
                       className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`}
                       onClick={() => setWhiskeyOpen(!whiskeyOpen)}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={whiskeyOpen}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setWhiskeyOpen(!whiskeyOpen)
+                        }
+                      }}
                     >
                       Whiskey{' '}
                       <span className="dryck-cat-count">
@@ -608,6 +634,15 @@ export default function App() {
                     <h2
                       className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`}
                       onClick={() => setRumOpen(!rumOpen)}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={rumOpen}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setRumOpen(!rumOpen)
+                        }
+                      }}
                     >
                       Rom{' '}
                       <span className="dryck-cat-count">{rums.length}</span>

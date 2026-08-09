@@ -2,7 +2,6 @@ import MobileNav from '../components/MobileNav'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
-import useIsMobile from '../hooks/useIsMobile'
 import Header from '../components/Header'
 import { Link } from 'react-router-dom'
 import { loadTastings } from '../utils/dataProvider'
@@ -18,24 +17,26 @@ export default function DryckesprovningarPage() {
   useFadeNearHeader()
   useScrollToMiddle()
   const [tastings, setTastings] = useState([])
-  const isMobile = useIsMobile()
-  const perPage = isMobile ? 3 : 6
+  const [isLoaded, setIsLoaded] = useState(false)
+  const perPage = 4
   const [currentPage, setCurrentPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(tastings.length / perPage))
-
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [perPage])
 
   useEffect(() => {
     let active = true
 
     loadTastings()
       .then((rows) => {
-        if (active) setTastings(rows)
+        if (active) {
+          setTastings(rows)
+          setIsLoaded(true)
+        }
       })
       .catch(() => {
-        if (active) setTastings([])
+        if (active) {
+          setTastings([])
+          setIsLoaded(true)
+        }
       })
 
     return () => {
@@ -69,63 +70,76 @@ export default function DryckesprovningarPage() {
               </p>
             </div>
 
-            <div className="news-grid">
-              {tastings
-                .slice((currentPage - 1) * perPage, currentPage * perPage)
-                .map((t) => (
-                  <Link to={`/tasting/${t.id}`} key={t.id}>
-                    <article className="news-card">
-                      <div className="news-wrapper">
-                        <div className="news-meta">
-                          <small className="news-date">
-                            {t.date}
-                            {t.time ? ` · ${t.time}` : ''}
-                          </small>
+            {isLoaded && tastings.length === 0 ? (
+              <div className="news-empty-state" role="status">
+                <h2>Inga kommande provningar just nu</h2>
+                <p>Nya provningstillfällen publiceras här.</p>
+              </div>
+            ) : (
+              <div className="news-grid">
+                {tastings
+                  .slice((currentPage - 1) * perPage, currentPage * perPage)
+                  .map((t) => (
+                    <Link to={`/tasting/${t.id}`} key={t.id}>
+                      <article className="news-card">
+                        <div className="news-wrapper">
+                          <div className="news-meta">
+                            <small className="news-date">
+                              {t.date}
+                              {t.time ? ` · ${t.time}` : ''}
+                            </small>
+                          </div>
+                          <h3 className="news-title">{t.title}</h3>
+                          <p className="news-excerpt">{t.excerpt}</p>
+                          <p className="more-info">Läs mer</p>
                         </div>
-                        <h3 className="news-title">{t.title}</h3>
-                        <p className="news-excerpt">{t.excerpt}</p>
-                        <p className="more-info">Läs mer</p>
-                      </div>
-                    </article>
-                  </Link>
-                ))}
-            </div>
+                      </article>
+                    </Link>
+                  ))}
+              </div>
+            )}
 
-            <div className="news-grid-footer">
-              <div className="news-grid-info">
-                <small>{tastings.length} provningar</small>
-              </div>
-              <div className="pagination">
-                <button
-                  className="page-btn"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                >
-                  ‹
-                </button>
-                {Array.from({ length: totalPages }).map((_, idx) => {
-                  const page = idx + 1
-                  return (
+            {tastings.length > 0 && (
+              <div className="news-grid-footer">
+                <div className="news-grid-info">
+                  <small>{tastings.length} provningar</small>
+                </div>
+                {totalPages > 1 && (
+                  <div className="pagination">
                     <button
-                      key={page}
-                      className={`page-btn ${page === currentPage ? 'active' : ''}`}
-                      onClick={() => setCurrentPage(page)}
+                      className="page-btn"
+                      onClick={() =>
+                        setCurrentPage((p) => Math.max(1, p - 1))
+                      }
+                      disabled={currentPage === 1}
                     >
-                      {page}
+                      ‹
                     </button>
-                  )
-                })}
-                <button
-                  className="page-btn"
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                >
-                  ›
-                </button>
+                    {Array.from({ length: totalPages }).map((_, idx) => {
+                      const page = idx + 1
+                      return (
+                        <button
+                          key={page}
+                          className={`page-btn ${page === currentPage ? 'active' : ''}`}
+                          onClick={() => setCurrentPage(page)}
+                        >
+                          {page}
+                        </button>
+                      )
+                    })}
+                    <button
+                      className="page-btn"
+                      onClick={() =>
+                        setCurrentPage((p) => Math.min(totalPages, p + 1))
+                      }
+                      disabled={currentPage === totalPages}
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </div>
         </BackgroundImage>
       </section>

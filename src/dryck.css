@@ -19,12 +19,12 @@
 
 .dryck-content-wrapper {
   /* Keep spacing inside this section to avoid top-margin collapse through wrappers. */
-  padding-top: 4rem;
+  padding-top: calc(var(--site-header-height) + var(--space-3));
   padding-bottom: 5.65rem;
 }
 
 .dryck-content-container {
-  max-width: 1100px;
+  max-width: var(--container-wide);
   margin: 0 auto;
   padding: 44px 20px 60px 20px;
   position: relative;
@@ -62,6 +62,9 @@
 
 .dryck-intro .btn {
   margin-top: 0;
+}
+
+.dryck-intro .btn:not(.CTA_btn) {
   /* Match the card's own background (#0d0d0d) instead of the .btn
      default pure black — avoids a visible seam around the button. */
   background-color: #0d0d0d;
@@ -72,7 +75,7 @@
   flex-direction: column;
   gap: 14px;
   position: sticky;
-  top: 36px;
+  top: calc(var(--site-header-height) + var(--space-1));
   background: linear-gradient(
     to top,
     rgba(13, 13, 13, 0) 0%,
@@ -169,8 +172,8 @@
 }
 
 .filter-category-count {
-  color: #666;
-  font-family: 'Lato', system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.46);
+  font-family: var(--font-ui);
   font-size: 0.75rem;
 }
 
@@ -403,8 +406,8 @@
    but thinner and smaller so it reads as a subtle detail next to
    the category name rather than a second heading. */
 .dryck-cat-count {
-  color: #888;
-  font-family: 'Lato', system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-ui);
   font-size: 0.85rem;
   font-weight: 300;
   letter-spacing: 0.02em;
@@ -416,7 +419,7 @@
    (e.g. "52 · Visar 2", not "52 · 2 av 52"). */
 .dryck-cat-filtered {
   color: var(--CTA_Color);
-  font-family: 'Lato', system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -504,12 +507,13 @@
 }
 
 .dryck-meta {
-  color: #888;
+  color: rgba(255, 255, 255, 0.58);
   font-size: 0.9rem;
   font-family: 'Playfair Display', serif;
   font-style: italic;
-  opacity: 0.8;
+  opacity: 1;
   letter-spacing: 0.02em;
+  line-height: 1.45;
 }
 
 .dryck-info-right {
@@ -523,8 +527,8 @@
 .dryck-more-chevron {
   width: 8px;
   height: 8px;
-  border-right: 1.5px solid #666;
-  border-bottom: 1.5px solid #666;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.46);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.46);
   transform: rotate(45deg);
   transition:
     transform 0.25s ease,
@@ -571,12 +575,12 @@
 }
 
 .detail-label {
-  color: #666;
+  color: rgba(255, 255, 255, 0.46);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 6px;
-  font-family: sans-serif;
+  font-family: var(--font-ui);
 }
 
 .detail-value {
@@ -711,7 +715,7 @@
     min-height: auto;
   }
   .dryck-content-wrapper {
-    padding-top: 3.5rem;
+    padding-top: var(--site-header-height);
     padding-bottom: 2.25rem;
   }
   .dryck-content-container {

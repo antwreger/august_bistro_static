@@ -8,9 +8,11 @@
 }
 
 .blob-container {
-  padding: 40px;
+  width: calc(100% - var(--page-gutter) - var(--page-gutter));
+  max-width: var(--container-detail);
+  padding: clamp(28px, 4vw, 48px);
   box-sizing: border-box;
-  margin: 6rem auto 4rem auto; /* Top margin to clear header, auto to center */
+  margin: calc(var(--site-header-height) + var(--space-6)) auto var(--space-7);
   color: white;
 
   /* Card styling */
@@ -83,7 +85,7 @@
   overflow-wrap: normal;
   word-break: normal;
   width: 100%;
-  max-width: 100%;
+  max-width: var(--text-measure);
   box-sizing: border-box;
 }
 
@@ -153,7 +155,8 @@
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .blob-container {
-    margin: 5rem 1rem 2rem 1rem;
+    width: calc(100% - 32px);
+    margin: calc(var(--site-header-height) + var(--space-5)) 16px var(--space-5);
     padding: 24px;
   }
 

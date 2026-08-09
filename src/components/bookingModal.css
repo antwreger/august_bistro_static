@@ -1,29 +1,6 @@
-/* Booking modal styles — follow site theme from index.css */
-
-.btn {
-  padding: 12px 24px;
-  text-decoration: none;
-  color: var(--CTA_Color);
-  /* Match .booking-modal's own background (rgba(11,11,11,.98))
-     instead of pure black, so the buttons don't show a seam. */
-  background-color: #0b0b0b;
-  border-radius: var(--CTA_Border-Radius);
-  margin-top: 20px;
-  border: 1.5px solid var(--CTA_Color);
-  padding: var(--CTA_Padding);
-  display: inline-block;
-  transition: all 0.3s ease;
-}
-
-.CTA_button:hover {
-  cursor: pointer;
-  background-color: var(--CTA_Color);
-}
-
-/* Higher specificity than index.css's .btn (which also sets
-   background-color: black) so this reliably wins regardless of
-   CSS import order between the two files. */
-.booking-modal-actions .btn {
+/* Booking modal styles — follow site theme from index.css. The public .btn
+   base lives in index.css; only the modal surface is scoped here. */
+.booking-modal-actions .btn:not(.CTA_btn) {
   background-color: #0b0b0b;
 }
 
@@ -39,22 +16,25 @@
 }
 
 .booking-modal {
-  width: min(920px, 96%);
+  width: min(760px, calc(100% - 48px));
   background: rgba(11, 11, 11, 0.98);
-  padding: 20px;
+  padding: 0;
   border-radius: 8px;
   color: white;
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
-  max-height: 90vh;
-  overflow: auto;
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .booking-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  padding: 24px 28px 16px;
+  flex-shrink: 0;
 }
 
 .booking-modal-title {
@@ -86,7 +66,26 @@
 
 /* Ensure booking-form inside modal inherits spacing rules */
 .booking-modal .booking-form {
-  margin-top: 6px;
+  margin: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 0;
+}
+
+.booking-modal-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.booking-modal .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 /* Slightly tighten inputs in modal */
@@ -94,6 +93,8 @@
 .booking-modal .form-group select,
 .booking-modal .form-group textarea {
   padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  background-color: #111111;
 }
 
 .booking-modal .form-group input:-webkit-autofill,
@@ -126,30 +127,40 @@
 
 .booking-modal .form-group textarea {
   width: 100%;
-  border: transparent;
   border-radius: 8px;
   color: var(--CTA_Color);
   font-size: 16px;
   line-height: 1.4;
   resize: vertical;
-  min-height: 90px;
+  min-height: 96px;
   box-sizing: border-box;
 }
 
 .booking-modal .form-group textarea:focus {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.5);
-  background-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+  border-color: rgba(202, 159, 114, 0.75);
+  background-color: #151515;
+  box-shadow: none;
+}
+
+.booking-modal .form-group input:focus,
+.booking-modal .form-group select:focus {
+  border-color: rgba(202, 159, 114, 0.75);
+  background-color: #151515;
+  box-shadow: none;
 }
 
 /* Modal action row */
 .booking-modal-actions {
-  margin-top: 12px;
+  margin: 0;
+  padding: 16px 28px 20px;
   display: flex;
-  gap: 8px;
+  gap: 12px;
   justify-content: flex-start;
   align-items: center;
+  flex-shrink: 0;
+  border-top: 1px solid #242424;
+  background: #0b0b0b;
 }
 
 .booking-prefill-box {
@@ -193,17 +204,37 @@
 }
 
 /* Mobile tweaks */
-@media (max-width: 560px) {
-  .booking-modal {
-    padding: 16px;
+@media (max-width: 680px) {
+  .booking-modal .form-row {
+    grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 560px) {
+  .booking-modal-overlay {
+    padding: 0;
+  }
+
   .booking-modal-title {
     font-size: 1.1rem;
   }
+
   .booking-modal {
-    width: 100%;
-    height: 100%;
+    width: 100vw;
+    height: 100dvh;
     border-radius: 0;
-    max-height: 100vh;
+    max-height: 100dvh;
+  }
+
+  .booking-modal-header {
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  }
+
+  .booking-modal-body {
+    padding: 0 16px 20px;
+  }
+
+  .booking-modal-actions {
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
   }
 }
