@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import Header from '../components/Header'
-import MobileNav from '../components/MobileNav'
 import Seo from '../components/Seo'
 import '../error.css'
 
@@ -52,7 +51,6 @@ export default function ErrorPage({ status }) {
         noIndex
       />
       <Header />
-      <MobileNav />
       <main className="error-page" aria-labelledby="error-title">
         <div className="error-page__content">
           <p className="error-page__status">{content.eyebrow}</p>

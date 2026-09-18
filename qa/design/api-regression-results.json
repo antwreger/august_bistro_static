@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Public inventory omits private fields and ignores activeOnly=false",
+    "passed": true
+  },
+  {
+    "name": "Admin inventory requires authentication",
+    "passed": true
+  },
+  {
+    "name": "Authorized admin sees stock and inactive items without caching",
+    "passed": true
+  },
+  {
+    "name": "Cross-tenant admin reads are forbidden",
+    "passed": true
+  },
+  {
+    "name": "Public cached reads reject a newly disabled tenant",
+    "passed": true
+  },
+  {
+    "name": "Existing tenant session stops working on deactivation",
+    "passed": true
+  },
+  {
+    "name": "Malformed menu saves are rejected",
+    "passed": true
+  },
+  {
+    "name": "Valid menu saves still work",
+    "passed": true
+  },
+  {
+    "name": "Unauthenticated writes are denied",
+    "passed": true
+  },
+  {
+    "name": "Missing CSRF is denied",
+    "passed": true
+  },
+  {
+    "name": "Cross-tenant writes are denied",
+    "passed": true
+  },
+  {
+    "name": "Quill bullets become semantic lists while unsafe HTML is removed",
+    "passed": true
+  },
+  {
+    "name": "Malformed and past booking inputs are rejected",
+    "passed": true
+  },
+  {
+    "name": "Spoofed forwarding headers do not bypass the rate limit",
+    "passed": true
+  }
+]

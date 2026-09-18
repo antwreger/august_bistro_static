@@ -1,0 +1,117 @@
+[
+  {
+    "path": "/health",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": [
+      "ok",
+      "db"
+    ],
+    "count": null,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/hours",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": [
+      "key",
+      "value",
+      "updated_at"
+    ],
+    "count": null,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/content/menu",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": [
+      "key",
+      "value",
+      "updated_at"
+    ],
+    "count": 4,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/content/news",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": [
+      "key",
+      "value",
+      "updated_at"
+    ],
+    "count": 0,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/content/tastings",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": [
+      "key",
+      "value",
+      "updated_at"
+    ],
+    "count": 1,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/items",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": "array",
+    "count": 169,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/categories",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "Content-Type: application/json; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": "array",
+    "count": 3,
+    "error": ""
+  },
+  {
+    "path": "/api/public/a3d_dev/admin/items",
+    "headers": [
+      "HTTP/1.1 404 Not Found",
+      "Content-Type: text/html; charset=utf-8",
+      "Access-Control-Allow-Origin: https://augustbistro.se",
+      "Access-Control-Allow-Credentials: true"
+    ],
+    "shape": "non-json",
+    "count": null,
+    "error": ""
+  }
+]

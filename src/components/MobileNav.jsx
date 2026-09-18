@@ -17,7 +17,11 @@ export default function MobileNav() {
       document.body.appendChild(overlay)
     }
 
-    function setOpen(isOpen) {
+    const mobile = window.matchMedia('(max-width: 1150px)')
+    function setOpen(isOpen, restoreFocus = false) {
+      isOpen = isOpen && mobile.matches
+      nav.inert = mobile.matches && !isOpen
+      if (restoreFocus && mobile.matches) burger.focus()
       nav.classList.toggle('open', isOpen)
       burger.classList.toggle('is-active', isOpen)
       document.body.classList.toggle('nav-open', isOpen)
@@ -33,21 +37,27 @@ export default function MobileNav() {
       setOpen(!nav.classList.contains('open'))
     }
     function onOverlay() {
-      setOpen(false)
+      setOpen(false, true)
     }
     function onKey(e) {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape' && nav.classList.contains('open')) setOpen(false, true)
     }
     function onNavClick(e) {
       if (e.target.closest('a, button')) setOpen(false)
     }
 
+    const onBreakpoint = () => setOpen(false)
+    setOpen(false)
+    mobile.addEventListener('change', onBreakpoint)
     burger.addEventListener('click', onBurger)
     overlay.addEventListener('click', onOverlay)
     document.addEventListener('keydown', onKey)
     nav.addEventListener('click', onNavClick)
 
     return () => {
+      mobile.removeEventListener('change', onBreakpoint)
+      document.body.classList.remove('nav-open')
+      nav.inert = false
       burger.removeEventListener('click', onBurger)
       overlay.removeEventListener('click', onOverlay)
       document.removeEventListener('keydown', onKey)

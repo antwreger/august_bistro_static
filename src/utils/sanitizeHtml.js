@@ -37,7 +37,6 @@ const RICH_TEXT_URI_PATTERN =
   /^(?:(?:https?|mailto|tel|sms):|data:image\/(?:avif|gif|jpeg|jpg|png|webp);base64,)/i
 
 const NON_BREAKING_SPACE_PATTERN = /(?:&nbsp;|&#160;|&#xA0;|\u00a0)/gi
-const EMPTY_PARAGRAPH_PATTERN = /<p>\s*<\/p>/gi
 const RICH_TEXT_ELEMENT_PATTERN =
   /<\/?(?:a|blockquote|br|em|h[1-6]|img|li|ol|p|s|span|strong|u|ul)(?:\s|>|\/)/i
 
@@ -55,15 +54,35 @@ export function sanitizeRichTextHtml(html) {
     return ''
   }
 
-  return DOMPurify.sanitize(html, {
+  const fragment = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: RICH_TEXT_ALLOWED_TAGS,
-    ALLOWED_ATTR: RICH_TEXT_ALLOWED_ATTR,
+    ALLOWED_ATTR: [...RICH_TEXT_ALLOWED_ATTR, 'data-list'],
+    RETURN_DOM_FRAGMENT: true,
+    ADD_URI_SAFE_ATTR: ['data-list'],
     ALLOW_DATA_ATTR: false,
     ALLOWED_URI_REGEXP: RICH_TEXT_URI_PATTERN,
     FORBID_TAGS: ['script', 'style'],
   })
-    .replace(NON_BREAKING_SPACE_PATTERN, ' ')
-    .replace(EMPTY_PARAGRAPH_PATTERN, '<p><br></p>')
+  for (const list of [...fragment.querySelectorAll('ol')]) {
+    if (!list.querySelector('li[data-list]')) continue
+    const replacement = list.ownerDocument.createDocumentFragment()
+    let group = null
+    for (const item of [...list.children]) {
+      const tag = item.getAttribute('data-list') === 'bullet' ? 'UL' : 'OL'
+      if (!group || group.tagName !== tag) {
+        group = list.ownerDocument.createElement(tag)
+        replacement.appendChild(group)
+      }
+      item.removeAttribute('data-list')
+      group.appendChild(item)
+    }
+    list.replaceWith(replacement)
+  }
+  for (const item of fragment.querySelectorAll('[data-list]')) item.removeAttribute('data-list')
+  const container = fragment.ownerDocument.createElement('div')
+  container.appendChild(fragment)
+  return container.innerHTML.replace(NON_BREAKING_SPACE_PATTERN, ' ')
+
 }
 
 export function sanitizeNewsItem(item) {

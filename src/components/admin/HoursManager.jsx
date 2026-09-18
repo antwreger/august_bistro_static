@@ -1,5 +1,6 @@
+import LoadError from '../LoadError'
 import React, { useState, useEffect } from 'react'
-import { getAdminHours, getHours, saveHours } from '../../utils/dataProvider'
+import { getAdminHours, saveHours } from '../../utils/dataProvider'
 import { Save, Trash2, Plus } from 'lucide-react'
 
 export default function HoursManager() {
@@ -9,6 +10,7 @@ export default function HoursManager() {
     line3: '',
     extraLines: [],
   })
+  const [loadState, setLoadState] = useState('loading')
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -19,12 +21,11 @@ export default function HoursManager() {
         if (!active) return
         if (!loaded.extraLines) loaded.extraLines = []
         setData(loaded)
+        setLoadState('ready')
       })
       .catch(() => {
         if (!active) return
-        const loaded = getHours()
-        if (!loaded.extraLines) loaded.extraLines = []
-        setData(loaded)
+        setLoadState('error')
       })
 
     return () => {
@@ -66,6 +67,8 @@ export default function HoursManager() {
       })
   }
 
+  if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
+
   return (
     <div className="admin-content-area max-width-container">
       <div className="admin-page-header">
@@ -82,8 +85,8 @@ export default function HoursManager() {
 
           <form onSubmit={handleSave} className="grid-form">
             <div className="form-group width-full">
-              <label className="form-label">Rad 1</label>
-              <input
+              <label className="form-label" htmlFor="hoursmanager-field-1">Rad 1</label>
+              <input id="hoursmanager-field-1"
                 value={data.line1}
                 onChange={(e) => handleChange('line1', e.target.value)}
                 placeholder="Ex: Tisdag - Torsdag: 16:00 - 22:00"
@@ -92,8 +95,8 @@ export default function HoursManager() {
             </div>
 
             <div className="form-group width-full">
-              <label className="form-label">Rad 2</label>
-              <input
+              <label className="form-label" htmlFor="hoursmanager-field-2">Rad 2</label>
+              <input id="hoursmanager-field-2"
                 value={data.line2}
                 onChange={(e) => handleChange('line2', e.target.value)}
                 placeholder="Ex: Fredag - Lördag: 16:00 - 23:00"
@@ -102,8 +105,8 @@ export default function HoursManager() {
             </div>
 
             <div className="form-group width-full">
-              <label className="form-label">Rad 3</label>
-              <input
+              <label className="form-label" htmlFor="hoursmanager-field-3">Rad 3</label>
+              <input id="hoursmanager-field-3"
                 value={data.line3}
                 onChange={(e) => handleChange('line3', e.target.value)}
                 placeholder="Ex: Söndag - Måndag: Stängt"
@@ -130,7 +133,7 @@ export default function HoursManager() {
                       placeholder="Extra information..."
                       className="form-control"
                     />
-                    <button
+                    <button aria-label="Ta bort rad"
                       type="button"
                       onClick={() => removeExtraLine(idx)}
                       className="btn-icon text-alert"
@@ -165,9 +168,9 @@ export default function HoursManager() {
 
         {/* Live Preview */}
         <div className="manager-card preview-card">
-          <h3 className="preview-heading">Förhandsvisning</h3>
+          <h2 className="preview-heading">Förhandsvisning</h2>
           <div className="preview-box">
-            <h3 className="preview-box-title">Öppettider</h3>
+            <h2 className="preview-box-title">Öppettider</h2>
             <p className="preview-box-content">
               {data.line1 || 'Rad 1...'}
               <br />

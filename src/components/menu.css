@@ -52,7 +52,7 @@
   margin-bottom: 2.25rem;
 }
 
-#dynamic-menu .dyn-section > h3 {
+#dynamic-menu .dyn-section > h2 {
   font-family: 'Playfair Display', serif;
   font-weight: 900;
   font-size: 1.35rem;
@@ -92,7 +92,7 @@
 #dynamic-menu .dyn-item__ingredients {
   font-family: var(--font-ui);
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.58);
+  color: #aaa;
   margin-top: 0.25rem;
   text-align: center;
   font-style: italic;

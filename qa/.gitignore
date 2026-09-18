@@ -1,0 +1,7 @@
+# Keep bulky local screenshots and superseded audit runs out of source control.
+/screenshots/
+/after/
+/design/screenshots/
+/*.json
+/master-fixes.patch
+/fresh/

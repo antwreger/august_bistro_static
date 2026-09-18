@@ -166,7 +166,7 @@ a {
 
 @media (max-width: 560px) {
   .news-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .news-title {
@@ -191,3 +191,8 @@ a {
     justify-content: flex-start;
   }
 }
+
+.news-content, .news-grid > a, .news-card { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.news-grid-footer[hidden] { display: none; }
+
+.news-title { font-size: 1.17em; }

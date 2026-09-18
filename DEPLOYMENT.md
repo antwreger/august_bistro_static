@@ -110,6 +110,20 @@ DIRECTADMIN_UPLOAD_TIMEOUT_MS=15000
 
 The DirectAdmin Login Key must allow `filemanager-actions` and should be restricted to the DigitalOcean droplet outbound IP. The upload root directory is relative to the DirectAdmin user home. The API uses that permission for `mkdir` and `upload`.
 
+## Environment loading and proxy configuration
+
+`dotenv/config` reads `.env` by default; naming a file `.env.production` does not load it automatically. If PM2 does not inject all required values, configure `DOTENV_CONFIG_PATH=/absolute/server/path/platform-api/.env.production` in the process environment and keep it stable across releases. Never copy the example credentials over existing server values.
+
+Set `TRUST_PROXY` to the actual reverse proxy IPs/subnets so rate limits identify clients correctly. For Nginx on the same server, `loopback` is appropriate only if the Node port is restricted to trusted local traffic. Do not trust arbitrary forwarded headers or all addresses.
+
+Run the read-only schema/configuration check from `platform-api/` with the same environment as the API:
+
+```bash
+DOTENV_CONFIG_PATH=/absolute/server/path/platform-api/.env.production npm run check:deployment -- --tenant=a3d_dev
+```
+
+This checks configuration and database compatibility without running migrations, changing data or sending email. A pass is necessary but does not replace authenticated staging tests, delivery/upload verification, backups or rollback planning. See [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
 ## Public Read Protection
 
 `robots.txt` allows normal search crawling and points to `sitemap.xml`, while politely blocking common AI/training crawlers. Robots rules are voluntary; real cost protection is handled by the API.
@@ -174,20 +188,20 @@ Admin writes require:
   - `PLATFORM_ADMIN_EMAIL`
   - `PLATFORM_ADMIN_RESET_LINK_BASE_URL`
 
-`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`. 
-After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`; 
-after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links; 
-after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs; 
-after `010_tenant_active.sql` is applied, tenants have an `active` flag for non-destructive disabling. 
+`ADMIN_USER` / `ADMIN_PASS` is the master admin and never seeds or overwrites `public.admin_auth`.
+After `007_admin_auth.sql` is applied, an empty tenant admin row can be seeded from `TENANT_ADMIN_DEFAULT_*`;
+after `008_admin_password_reset.sql` is applied, that tenant profile can store `admin_email` for reset links;
+after `009_tenant_admins.sql` is applied, tenant admin rows are associated to tenant IDs;
+after `010_tenant_active.sql` is applied, tenants have an `active` flag for non-destructive disabling.
 
-Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values. 
+Later tenant username/email changes and password changes are stored in `public.admin_auth`; passwords are stored as salted one-way hashes, not decryptable values.
 The API does not return plaintext tenant admin passwords or reset tokens.
 
 Forgot-password applies only to `public.admin_auth.admin_email`. It must not match or reset `ADMIN_EMAIL`; master admin recovery is a manual server/env operation.
 
-The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only. 
-Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password. 
-Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants. 
+The `/ab-admin-portal/tenant-admins` UI and `/api/admin/tenants*` routes are master-admin-only.
+Tenant admins receive `403` from the tenant management routes and should only use `Profil` for their own username, email, and password.
+Tenant admin sessions can write CMS content only for the tenant slug attached to their `public.admin_auth.tenant_id`; the master admin can operate across tenants.
 
 Tenant deletion is intentionally not implemented; set `active=false` instead.
 
@@ -210,7 +224,7 @@ To re-add the production tenant:
    - Slug: `slugName`
    - Display name: `displayName`
    - Active: `true`
-   
+
 4. Create or update the tenant admin row for that tenant with the correct admin username and admin email.
 5. Send a tenant admin reset link instead of writing a password into documentation.
 6. Restore missing content, categories, and items from the latest database backup or re-enter them through the CMS.
@@ -220,14 +234,14 @@ Important: `tenant_content`, `categories`, `items`, and DB-backed tenant admin r
 
 ## Deployment / Update Path
 
-Use this path for both a full deployment and a routine update.
+Use this path only after explicit deployment authorization. Prepare the frontend locally, then update and verify the backend before uploading the new frontend. The new CMS requires `GET /api/public/:tenant/admin/items`, which the old deployed backend does not provide.
 
 ### 1. Build Frontend Locally
 
 From the repo root, check and build the frontend:
 
 ```bash
-npm install
+npm ci
 npm run lint
 npm run build
 ```
@@ -236,37 +250,30 @@ Before building, create or update `.env.production` from `.env.production.exampl
 
 Confirm `docs/` contains the current built static output.
 
-### 2. Upload Frontend to Inleed
-
-Upload the contents of `docs/` to the Inleed web root, normally `public_html`, with `lftp` or the configured FTP/SFTP client.
-
-Use mirror/delete behavior only after confirming the remote path is the actual public web root. 
-Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to Inleed.
-
-The `public/.htaccess` file is copied into `docs/.htaccess` by Vite. 
-It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
-
-### 3. Sync API to DigitalOcean
+### 2. Sync API to DigitalOcean (before frontend upload)
 
 Sync `platform-api/` to the DigitalOcean server with `rsync`.
 
 Example:
 
 ```bash
-rsync -avz --delete \
+rsync -avz \
   --exclude node_modules \
   --exclude .git \
-  ./platform-api/ user@server:/path/to/platform-api/
+  --exclude '.env*' \
+  --exclude uploads \
+  --exclude storage \
+  ./platform-api/ user@server:/path/to/new-release/platform-api/
 ```
 
 On the DigitalOcean server:
 
 ```bash
 cd /path/to/platform-api
-npm install
+npm ci
 ```
 
-Run `npm install` after `platform-api/package.json` changes. This is required when backend dependencies change, for example compression.
+Run `npm ci` after `platform-api/package.json` changes. This is required when backend dependencies change, for example compression.
 
 Compare env requirements before restarting:
 
@@ -288,7 +295,17 @@ pm2 logs august-bistro-api --lines 100
 
 In production, keep the Node process under a supervisor such as `pm2` or `systemd`, and put Nginx/Caddy in front of it for HTTPS.
 
-If the browser shows CORS errors but the network request is actually `502 Bad Gateway`, the API is probably down or crashing. Check PM2 logs first. A missing `npm install` after a new dependency can cause this.
+If the browser shows CORS errors but the network request is actually `502 Bad Gateway`, the API is probably down or crashing. Check PM2 logs first. A missing `npm ci` after a new dependency can cause this.
+
+### 3. Upload Frontend to Inleed (after backend verification)
+
+Upload the contents of `docs/` to the Inleed web root, normally `public_html`, with `lftp` or the configured FTP/SFTP client.
+
+Use mirror/delete behavior only after confirming the remote path is the actual public web root.
+Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to Inleed.
+
+The `public/.htaccess` file is copied into `docs/.htaccess` by Vite.
+It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
 
 ### 4. Verify
 

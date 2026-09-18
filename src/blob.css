@@ -82,7 +82,7 @@
   line-height: 1.8;
   font-size: 1.1rem;
   overflow-x: hidden;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   word-break: normal;
   width: 100%;
   max-width: var(--text-measure);
@@ -127,7 +127,7 @@
 .blob-content > div {
   max-width: 100%;
   overflow-x: hidden;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   word-break: normal;
   padding: 10px;
 }
@@ -177,3 +177,6 @@
     text-align: center;
   }
 }
+
+.blob-content, .blob-content a, .blob-content p { overflow-wrap: anywhere; }
+.blob-page, .blob-body, .blob-text, .ql-editor { overflow-wrap: anywhere; }

@@ -1,5 +1,5 @@
 const TENANT_BY_SLUG_QUERY = `
-  SELECT id, slug, name
+  SELECT id, slug, name, active
   FROM public.tenants
   WHERE slug = $1
   LIMIT 1
@@ -102,7 +102,7 @@ async function getTenantBySlug(pool, tenantSlug) {
 export async function requireTenant(pool, tenantSlug) {
   const tenant = await getTenantBySlug(pool, tenantSlug)
 
-  if (!tenant) {
+  if (!tenant || tenant.active === false) {
     throw createError('TENANT_NOT_FOUND', `Tenant "${tenantSlug}" not found`, {
       tenantSlug,
     })

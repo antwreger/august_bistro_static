@@ -1,0 +1,226 @@
+[
+  {
+    "engine": "chromium",
+    "route": "/",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/dryck",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/meny",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/tasting/0",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/dryck",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/meny",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/tasting/0",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/dryck",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/meny",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/tasting/0",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/dryck",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/meny",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "route": "/tasting/0",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/dryck",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/meny",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/tasting/0",
+    "width": 320,
+    "height": 568,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/dryck",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/meny",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/tasting/0",
+    "width": 390,
+    "height": 844,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/dryck",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/meny",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/tasting/0",
+    "width": 768,
+    "height": 1024,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/dryck",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/meny",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "route": "/tasting/0",
+    "width": 1440,
+    "height": 900,
+    "passed": true
+  }
+]

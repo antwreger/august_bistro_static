@@ -26,7 +26,8 @@ const corsOptions = {
   credentials: true,
 }
 
-app.set('trust proxy', 1)
+// Configure the actual proxy IPs/subnets; never trust arbitrary forwarding headers.
+app.set('trust proxy', process.env.TRUST_PROXY?.split(',').map(value => value.trim()).filter(Boolean) || false)
 app.use(compression())
 app.use(cors(corsOptions))
 app.options('*', cors(corsOptions))

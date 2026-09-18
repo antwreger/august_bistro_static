@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
@@ -11,6 +11,10 @@ import {
 
 export default function FoodMenuManager() {
   const [sections, setSections] = useState([])
+  const [loadState, setLoadState] = useState('loading')
+  const [retry, setRetry] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const [editingItem, setEditingItem] = useState(null)
   const [editingSectionIndex, setEditingSectionIndex] = useState(null)
   const [editingSectionTitle, setEditingSectionTitle] = useState('')
@@ -19,20 +23,24 @@ export default function FoodMenuManager() {
   useEffect(() => {
     let active = true
 
+    setLoadState('loading')
     loadMenu({ admin: true })
       .then((rows) => {
-        if (active) setSections(rows)
+        if (active) { setSections(rows); setLoadState('ready') }
       })
       .catch(() => {
-        if (active) setSections([])
+        if (active) setLoadState('error')
       })
 
     return () => {
       active = false
     }
-  }, [])
+  }, [retry])
 
   async function saveAndExit(newSections) {
+    if (loadState !== 'ready' || savingRef.current) return false
+    savingRef.current = true
+    setSaving(true)
     try {
       await saveMenu(newSections)
       setSections(newSections)
@@ -44,6 +52,9 @@ export default function FoodMenuManager() {
       console.error('Failed to save menu', err)
       window.alert('Kunde inte spara ändringen i databasen.')
       return false
+    } finally {
+      savingRef.current = false
+      setSaving(false)
     }
   }
 
@@ -72,7 +83,7 @@ export default function FoodMenuManager() {
   }
 
   function moveSection(index, direction) {
-    const updated = [...sections]
+    const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     const targetIndex = index + direction
     if (targetIndex < 0 || targetIndex >= updated.length) return
     ;[updated[index], updated[targetIndex]] = [
@@ -83,7 +94,7 @@ export default function FoodMenuManager() {
   }
 
   function updateSectionTitle(index, newTitle) {
-    const updated = [...sections]
+    const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     updated[index].title = newTitle
     void saveAndExit(updated)
   }
@@ -106,7 +117,7 @@ export default function FoodMenuManager() {
 
   function deleteItem(sectionIndex, itemIndex) {
     if (!confirm('Ta bort rätt?')) return
-    const updated = [...sections]
+    const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     updated[sectionIndex].items.splice(itemIndex, 1)
     void saveAndExit(updated)
   }
@@ -133,7 +144,7 @@ export default function FoodMenuManager() {
   }
 
   function saveItemEdit() {
-    const updated = [...sections]
+    const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     const secIdx = editingItem.sectionIndex
 
     // Convert addons text back to array
@@ -158,8 +169,15 @@ export default function FoodMenuManager() {
     void saveAndExit(updated)
   }
 
+  if (loadState !== 'ready') return (
+    <div className="admin-content-area">
+      <h1>Matmeny</h1>
+      <p role="status">{loadState === 'error' ? 'Kunde inte ladda matmenyn. Försök igen innan du redigerar.' : 'Laddar matmenyn…'}</p>
+      {loadState === 'error' && <button onClick={() => setRetry(n => n + 1)}>Försök igen</button>}
+    </div>
+  )
   return (
-    <div className="admin-content-area max-width-container">
+    <fieldset disabled={saving} className="admin-content-area max-width-container menu-editor">
       <div className="admin-page-header">
         <h1>Matmeny</h1>
         <p className="text-color-muted margin-top-xs">
@@ -206,11 +224,11 @@ export default function FoodMenuManager() {
                 </button>
               </div>
             ) : (
-              <h3 className="margin-none font-title">{section.title}</h3>
+              <h2 className="margin-none font-title">{section.title}</h2>
             )}
 
             <div className="layout-row-center gap-medium-small">
-              <button
+              <button aria-label="Redigera sektionsrubrik"
                 onClick={() => startEditSectionTitle(secIdx)}
                 className="btn-icon"
                 title="Redigera sektionsrubrik"
@@ -218,21 +236,21 @@ export default function FoodMenuManager() {
               >
                 <Edit2 size={18} />
               </button>
-              <button
+              <button aria-label="Flytta upp"
                 onClick={() => moveSection(secIdx, -1)}
                 disabled={secIdx === 0}
                 className={`btn-icon ${secIdx === 0 ? 'opacity-30' : ''}`}
               >
                 <ChevronUp size={20} />
               </button>
-              <button
+              <button aria-label="Flytta ner"
                 onClick={() => moveSection(secIdx, 1)}
                 disabled={secIdx === sections.length - 1}
                 className={`btn-icon ${secIdx === sections.length - 1 ? 'opacity-30' : ''}`}
               >
                 <ChevronDown size={20} />
               </button>
-              <button
+              <button aria-label="Ta bort"
                 onClick={() => deleteSection(secIdx)}
                 className="btn-icon text-alert margin-left-regular"
               >
@@ -265,14 +283,14 @@ export default function FoodMenuManager() {
                 </div>
 
                 <div className="layout-flex gap-small margin-top-tiny">
-                  <button
+                  <button aria-label="Redigera"
                     onClick={() => openEditItem(secIdx, itemIdx, item)}
                     className="btn-icon"
                     title="Redigera"
                   >
                     <Edit2 size={18} />
                   </button>
-                  <button
+                  <button aria-label="Ta bort"
                     onClick={() => deleteItem(secIdx, itemIdx)}
                     className="btn-icon text-alert"
                     title="Ta bort"
@@ -319,10 +337,10 @@ export default function FoodMenuManager() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="layout-row-between margin-bottom-large">
-              <h3 className="margin-none">
+              <h2 className="margin-none">
                 {editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}
-              </h3>
-              <button
+              </h2>
+              <button aria-label="Stäng"
                 onClick={() => setEditingItem(null)}
                 className="btn-icon text-alert"
               >
@@ -332,8 +350,8 @@ export default function FoodMenuManager() {
 
             <div className="grid-gap-regular">
               <div>
-                <label className="form-label">Maträtt</label>
-                <input
+                <label className="form-label" htmlFor="foodmenumanager-field-1">Maträtt</label>
+                <input id="foodmenumanager-field-1"
                   value={editingItem.name}
                   onChange={(e) =>
                     setEditingItem({ ...editingItem, name: e.target.value })
@@ -343,8 +361,8 @@ export default function FoodMenuManager() {
                 />
               </div>
               <div>
-                <label className="form-label">Pris</label>
-                <input
+                <label className="form-label" htmlFor="foodmenumanager-field-2">Pris</label>
+                <input id="foodmenumanager-field-2"
                   value={editingItem.price}
                   onChange={(e) =>
                     setEditingItem({ ...editingItem, price: e.target.value })
@@ -354,8 +372,8 @@ export default function FoodMenuManager() {
                 />
               </div>
               <div>
-                <label className="form-label">Ingredienser / Beskrivning</label>
-                <textarea
+                <label className="form-label" htmlFor="foodmenumanager-field-3">Ingredienser / Beskrivning</label>
+                <textarea id="foodmenumanager-field-3"
                   value={editingItem.ingredients}
                   onChange={(e) =>
                     setEditingItem({
@@ -369,8 +387,8 @@ export default function FoodMenuManager() {
                 />
               </div>
               <div>
-                <label className="form-label">Tillval (ett per rad)</label>
-                <textarea
+                <label className="form-label" htmlFor="foodmenumanager-field-4">Tillval (ett per rad)</label>
+                <textarea id="foodmenumanager-field-4"
                   value={editingItem.addonsText}
                   onChange={(e) =>
                     setEditingItem({
@@ -399,6 +417,6 @@ export default function FoodMenuManager() {
           </div>
         </div>
       )}
-    </div>
+    </fieldset>
   )
 }

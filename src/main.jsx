@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
+import ErrorBoundary from './components/ErrorBoundary'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import App from './App'
-import AdminRoutes from './pages/Admin'
+const AdminRoutes = lazy(() => import('./pages/Admin'))
 import Aktuellt from './pages/Aktuellt'
 import Meny from './pages/Meny'
 import Dryckesprovningar from './pages/Dryckesprovningar'
@@ -17,7 +18,9 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ScrollToTop />
+      <ErrorBoundary>
       <BookingProvider>
+        <Suspense fallback={<p role="status">Laddar…</p>}>
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/ab-admin-portal/*" element={<AdminRoutes />} />
@@ -31,7 +34,9 @@ createRoot(document.getElementById('root')).render(
           <Route path="/504" element={<ErrorPage status={504} />} />
           <Route path="*" element={<ErrorPage status={404} />} />
         </Routes>
+        </Suspense>
       </BookingProvider>
+      </ErrorBoundary>
     </BrowserRouter>
   </React.StrictMode>
 )

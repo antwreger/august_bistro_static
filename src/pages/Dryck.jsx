@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from 'react'
-import MobileNav from '../components/MobileNav'
+import LoadError from '../components/LoadError'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
@@ -141,7 +141,7 @@ function getItemSearchString(item) {
 
 function parseAge(ageStr) {
   if (!ageStr) return null
-  const match = ageStr.match(/(\d+)/)
+  const match = String(ageStr ?? '').match(/(\d+)/)
   return match ? parseInt(match[0], 10) : null
 }
 
@@ -229,17 +229,15 @@ export default function App() {
   useFadeNearHeader()
   useScrollToMiddle()
   const [searchParams] = useSearchParams()
+  const [loadError, setLoadError] = useState(false)
   const [data, setData] = useState({ whiskey: [], rums: [] })
 
   useEffect(() => {
     getBottles()
       .then(setData)
       .catch(() => {
-        setData(
-          import.meta.env.VITE_USE_MOCK_DATA === 'true'
-            ? previewBottles
-            : { whiskey: [], rums: [] }
-        )
+        if (import.meta.env.VITE_USE_MOCK_DATA === 'true') setData(previewBottles)
+        else setLoadError(true)
       })
   }, [])
 
@@ -291,7 +289,7 @@ export default function App() {
     )
   }
 
-  const matchTags = (item) => {
+  const matchTags = useCallback((item) => {
     if (selectedTags.length === 0) return true
 
     return selectedTags.every((tag) => {
@@ -326,7 +324,7 @@ export default function App() {
 
       return false
     })
-  }
+  }, [selectedTags])
 
   const filteredWhiskey = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -344,7 +342,7 @@ export default function App() {
       const matchesTags = matchTags(w)
       return matchesSearch && matchesTags
     })
-  }, [search, whiskey, selectedTags])
+  }, [search, whiskey, matchTags])
 
   const filteredRums = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -362,7 +360,7 @@ export default function App() {
       const matchesTags = matchTags(r)
       return matchesSearch && matchesTags
     })
-  }, [search, rums, selectedTags])
+  }, [search, rums, matchTags])
 
   const isFiltered = Boolean(search.trim()) || selectedTags.length > 0
 
@@ -374,7 +372,8 @@ export default function App() {
         keywords="dryck Kungälv, whiskylista, whiskybar, ett stort utbud av whisky, August Bistro"
       />
       <Header />
-      <MobileNav />
+      <main>
+      {loadError && <LoadError message="Kunde inte ladda dryckeslistan." />}
 
       <section className="dryck-page-section" id="dryck-section">
         <div className="dryck-content-wrapper">
@@ -542,12 +541,12 @@ export default function App() {
                 if (!tags || tags.length === 0) return null
                 return (
                   <div key={category} className="filter-category-group">
-                    <h4 className="filter-category-title">
+                    <h2 className="filter-category-title">
                       {category}
                       <span className="filter-category-count">
                         {tags.length}
                       </span>
-                    </h4>
+                    </h2>
                     <div className="tags-wrapper">
                       {tags.map((tag) => (
                         <button
@@ -597,18 +596,10 @@ export default function App() {
               {categoryFilter === 'all' && (
                 <>
                   <div className="dryck-column">
-                    <h2
+                    <h2 className="dryck-category-heading"><button type="button"
                       className={`dryck-cat-title ${whiskeyOpen ? 'open' : ''} collapsible`}
                       onClick={() => setWhiskeyOpen(!whiskeyOpen)}
-                      role="button"
-                      tabIndex={0}
                       aria-expanded={whiskeyOpen}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          setWhiskeyOpen(!whiskeyOpen)
-                        }
-                      }}
                     >
                       Whiskey{' '}
                       <span className="dryck-cat-count">
@@ -619,8 +610,9 @@ export default function App() {
                           Visar {filteredWhiskey.length}
                         </span>
                       )}
-                    </h2>
+                    </button></h2>
                     <div
+                      inert={!whiskeyOpen}
                       className={`dryck-column-content ${whiskeyOpen ? 'open' : 'closed'}`}
                     >
                       <ul className="dryck-list">
@@ -631,18 +623,10 @@ export default function App() {
                     </div>
                   </div>
                   <div className="dryck-column">
-                    <h2
+                    <h2 className="dryck-category-heading"><button type="button"
                       className={`dryck-cat-title ${rumOpen ? 'open' : ''} collapsible`}
                       onClick={() => setRumOpen(!rumOpen)}
-                      role="button"
-                      tabIndex={0}
                       aria-expanded={rumOpen}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          setRumOpen(!rumOpen)
-                        }
-                      }}
                     >
                       Rom{' '}
                       <span className="dryck-cat-count">{rums.length}</span>
@@ -651,8 +635,9 @@ export default function App() {
                           Visar {filteredRums.length}
                         </span>
                       )}
-                    </h2>
+                    </button></h2>
                     <div
+                      inert={!rumOpen}
                       className={`dryck-column-content ${rumOpen ? 'open' : 'closed'}`}
                     >
                       <ul className="dryck-list">
@@ -722,6 +707,7 @@ export default function App() {
           </div>
         </div>
       </section>
+      </main>
       <Footer />
     </div>
   )

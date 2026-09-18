@@ -324,8 +324,8 @@ export default function TenantAdminManager() {
           </h2>
           <form onSubmit={submitTenant}>
             <div className="form-group">
-              <label className="form-label">Slug</label>
-              <input
+              <label className="form-label" htmlFor="tenantadminmanager-field-1">Slug</label>
+              <input id="tenantadminmanager-field-1"
                 required
                 name="tenant-slug"
                 autoComplete="off"
@@ -342,8 +342,8 @@ export default function TenantAdminManager() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Visningsnamn</label>
-              <input
+              <label className="form-label" htmlFor="tenantadminmanager-field-2">Visningsnamn</label>
+              <input id="tenantadminmanager-field-2"
                 required
                 name="tenant-name"
                 autoComplete="organization"
@@ -407,8 +407,8 @@ export default function TenantAdminManager() {
           </h2>
           <form onSubmit={submitAdmin}>
             <div className="form-group">
-              <label className="form-label">Användarnamn</label>
-              <input
+              <label className="form-label" htmlFor="tenantadminmanager-field-3">Användarnamn</label>
+              <input id="tenantadminmanager-field-3"
                 required
                 name="username"
                 autoComplete="username"
@@ -425,8 +425,8 @@ export default function TenantAdminManager() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Admin e-postadress</label>
-              <input
+              <label className="form-label" htmlFor="tenantadminmanager-field-4">Admin e-postadress</label>
+              <input id="tenantadminmanager-field-4"
                 type="email"
                 name="email"
                 autoComplete="email"

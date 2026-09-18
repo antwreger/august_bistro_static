@@ -15,7 +15,7 @@ export function Hero() {
           />
         </h1>
         <span className="description">
-          Sidan är under uppbyggnad, välkommen åter!
+          Liten intim krog med stort utbud i utkanten av Göteborg
         </span>
 
         <div className="hero-cta-group">

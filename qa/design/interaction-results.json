@@ -1,0 +1,981 @@
+[
+  {
+    "name": "Closed mobile menu remains in keyboard tab order",
+    "focused": "<button class=\"hamburger\" id=\"hamburger\" aria-controls=\"primary-nav\" aria-expanded=\"false\" aria-label=\"Öppna meny\"><span></span><span></span><span></span></button>",
+    "navOpen": false,
+    "navOpacity": "0",
+    "errors": []
+  },
+  {
+    "name": "Missing article hamburger",
+    "expanded": "true",
+    "overlayCount": 1,
+    "errors": []
+  },
+  {
+    "name": "Landscape mobile navigation reachability",
+    "height": 375,
+    "viewport": 375,
+    "overflowY": "auto",
+    "lastLink": {
+      "x": 277.578125,
+      "y": 372,
+      "width": 111.84375,
+      "height": 51,
+      "top": 372,
+      "right": 389.421875,
+      "bottom": 423,
+      "left": 277.578125
+    },
+    "bodyOverflow": "hidden",
+    "errors": []
+  },
+  {
+    "name": "Open mobile menu resize to desktop",
+    "bodyClass": "",
+    "overflowY": "visible",
+    "overlayHidden": true,
+    "hamburgerDisplay": "none",
+    "errors": []
+  },
+  {
+    "name": "News pagination and drink search",
+    "before": 4,
+    "after": 4,
+    "matches": 1,
+    "expanded": 1,
+    "errors": []
+  },
+  {
+    "name": "Numeric age metadata crash",
+    "rootText": "August\n\nBistro & Co. 2022\n\nWhiskey\n\nUtforska vårt noggrant utvalda sortiment av whiskey, eller boka en av våra uppskattade provningar.\n\nBoka provning\nWhiskey\nRom\n🔍\nFilter\nStil\n1\nSingle Malt\nDestilleri\n1\nGlenlivet\nLand & Region\n2\nSkottland\nSpeyside\nÅlder\n1\n11-15 år\nRökighet\n1\nlåg\nFat\n1\nex-bourbon\nWhiskey 1\nGlenlivet 12 Year Old\n12 år • 40 %vol • 8 kr/cl\nHitta Oss\nAdress\n\nVästra Gatan 62\n442 31 Kungälv\n\nHitta hit\n\nKontakt\n\nTelefon: 0706-730 442\nE-post: info@augustbistro.se\n\nÖppettider\n\nTisdag – torsdag: 16:00–22:00\nFredag – lördag: 16:00–23:00\nSöndag – måndag: Stängt\n\n© 2026 August Bistro",
+    "errors": []
+  },
+  {
+    "name": "Failed public content loading",
+    "pages": [
+      {
+        "route": "/meny",
+        "text": "August\n\nBistro & Co. 2022\n\nMeny\n\nKunde inte ladda matmenyn.\n\nFörsök igen\nBoka bord\nHitta Oss\nAdress\n\nVästra Gatan 62\n442 31 Kungälv\n\nHitta hit\n\nKontakt\n\nTelefon: 0706-730 442\nE-post: info@augustbistro.se\n\nÖppettider\n\nTisdag – torsdag: 16:00–22:00\nFredag – lördag: 16:00–23:00\nSöndag – måndag: Stängt\n\n© 2026 August Bistro"
+      },
+      {
+        "route": "/aktuellt",
+        "text": "August\n\nBistro & Co. 2022\n\nAktuellt hos August Bistro\n\nDetta händer hos oss på August Bistro — provningar, nya flaskor och evenemang.\n\nKunde inte ladda innehållet.\n\nFörsök igen\nHitta Oss\nAdress\n\nVästra Gatan 62\n442 31 Kungälv\n\nHitta hit\n\nKontakt\n\nTelefon: 0706-730 442\nE-post: info@augustbistro.se\n\nÖppettider\n\nTisdag – torsdag: 16:00–22:00\nFredag – lördag: 16:00–23:00\nSöndag – måndag: Stängt\n\n© 2026 August Bistro"
+      },
+      {
+        "route": "/dryckesprovningar",
+        "text": "August\n\nBistro & Co. 2022\n\nKommande dryckesprovningar\n\nVåra kommande dryckesprovningar — boka plats och läs mer om varje event.\n\nKunde inte ladda innehållet.\n\nFörsök igen\nHitta Oss\nAdress\n\nVästra Gatan 62\n442 31 Kungälv\n\nHitta hit\n\nKontakt\n\nTelefon: 0706-730 442\nE-post: info@augustbistro.se\n\nÖppettider\n\nTisdag – torsdag: 16:00–22:00\nFredag – lördag: 16:00–23:00\nSöndag – måndag: Stängt\n\n© 2026 August Bistro"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "name": "Failed admin load can overwrite menu",
+    "writes": [],
+    "editControls": 0,
+    "retryVisible": true,
+    "errors": []
+  },
+  {
+    "name": "Failed food-menu save mutates state",
+    "before": 16,
+    "afterFailedSave": 16,
+    "errors": []
+  },
+  {
+    "name": "Reduced motion carousel",
+    "animation": "none",
+    "errors": []
+  },
+  {
+    "name": "Admin layout news 320",
+    "section": "news",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nAktuellt\nSkapa händelse\n1. Nyheter från August B",
+    "errors": []
+  },
+  {
+    "name": "Admin layout menu 320",
+    "section": "menu",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nMatmeny\n\nHantera sektioner och rätter.\n\nMindre\nO",
+    "errors": []
+  },
+  {
+    "name": "Admin layout bottles 320",
+    "section": "bottles",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [],
+    "smallTargets": [
+      {
+        "text": "",
+        "x": 75,
+        "y": 585,
+        "w": 202,
+        "h": 23
+      }
+    ],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckeshanterare\nWhiskey (1)\nRom (1)\nLägg till n",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tastings 320",
+    "section": "tastings",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckesprovningar\nSkapa Ny\n1. Nordiska fatval – ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout hours 320",
+    "section": "hours",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nÖppettider\nRedigera Tider\n\nDessa rader visas i \"",
+    "errors": []
+  },
+  {
+    "name": "Admin layout profile 320",
+    "section": "profile",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nProfil\nAnvändarnamn\nAdmin e-postadress\n\nDen här ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tenant-admins 320",
+    "section": "tenant-admins",
+    "width": 320,
+    "docWidth": 320,
+    "bodyWidth": 320,
+    "overflow": [
+      {
+        "tag": "TABLE",
+        "cls": "tenant-admin-table",
+        "text": "Slug\tNamn\tStatus\tAdmin\tE-post\tÅtgärder\na3d_dev\tAugust Bistro",
+        "x": 57,
+        "y": 628,
+        "w": 606,
+        "h": 202
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "text": "Slug\tNamn\tStatus\tAdmin\tE-post\tÅtgärder\n",
+        "x": 57,
+        "y": 628,
+        "w": 606,
+        "h": 43
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "text": "Slug\tNamn\tStatus\tAdmin\tE-post\tÅtgärder",
+        "x": 57,
+        "y": 628,
+        "w": 606,
+        "h": 43
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "text": "Admin",
+        "x": 295,
+        "y": 628,
+        "w": 70,
+        "h": 43
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "text": "E-post",
+        "x": 365,
+        "y": 628,
+        "w": 168,
+        "h": 43
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "text": "Åtgärder",
+        "x": 532,
+        "y": 628,
+        "w": 131,
+        "h": 43
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "text": "a3d_dev\tAugust Bistro\tAktiv\tqa-admin\tqa@example.invalid\t\nTen",
+        "x": 57,
+        "y": 671,
+        "w": 606,
+        "h": 159
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "text": "a3d_dev\tAugust Bistro\tAktiv\tqa-admin\tqa@example.invalid\t\nTen",
+        "x": 57,
+        "y": 671,
+        "w": 606,
+        "h": 159
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "text": "qa-admin",
+        "x": 295,
+        "y": 671,
+        "w": 70,
+        "h": 159
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "text": "qa@example.invalid",
+        "x": 365,
+        "y": 671,
+        "w": 168,
+        "h": 159
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "text": "Tenant\nAdmin\nSkicka resetlänk",
+        "x": 532,
+        "y": 671,
+        "w": 131,
+        "h": 159
+      },
+      {
+        "tag": "DIV",
+        "cls": "tenant-admin-actions",
+        "text": "Tenant\nAdmin\nSkicka resetlänk",
+        "x": 544,
+        "y": 683,
+        "w": 107,
+        "h": 134
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary small btn-flex",
+        "text": "Tenant",
+        "x": 544,
+        "y": 683,
+        "w": 93,
+        "h": 32
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary small btn-flex",
+        "text": "Admin",
+        "x": 544,
+        "y": 725,
+        "w": 91,
+        "h": 32
+      },
+      {
+        "tag": "circle",
+        "cls": "",
+        "x": 561,
+        "y": 735,
+        "w": 5,
+        "h": 5
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary small btn-flex",
+        "text": "Skicka resetlänk",
+        "x": 544,
+        "y": 767,
+        "w": 107,
+        "h": 50
+      },
+      {
+        "tag": "circle",
+        "cls": "",
+        "x": 564,
+        "y": 790,
+        "w": 0,
+        "h": 0
+      }
+    ],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nTenant management\nLogga ut\nTenant management\nNy tenant\nSlug\tNamn",
+    "errors": []
+  },
+  {
+    "name": "Admin layout news 390",
+    "section": "news",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nAktuellt\nSkapa händelse\n1. Nyheter från August B",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout menu 390",
+    "section": "menu",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nMatmeny\n\nHantera sektioner och rätter.\n\nMindre\nO",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout bottles 390",
+    "section": "bottles",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [],
+    "smallTargets": [
+      {
+        "text": "",
+        "x": 75,
+        "y": 585,
+        "w": 272,
+        "h": 23
+      }
+    ],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckeshanterare\nWhiskey (1)\nRom (1)\nLägg till n",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout tastings 390",
+    "section": "tastings",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckesprovningar\nSkapa Ny\n1. Nordiska fatval – ",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout hours 390",
+    "section": "hours",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nÖppettider\nRedigera Tider\n\nDessa rader visas i \"",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout profile 390",
+    "section": "profile",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nProfil\nAnvändarnamn\nAdmin e-postadress\n\nDen här ",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout tenant-admins 390",
+    "section": "tenant-admins",
+    "width": 390,
+    "docWidth": 390,
+    "bodyWidth": 390,
+    "overflow": [
+      {
+        "tag": "TABLE",
+        "cls": "tenant-admin-table",
+        "text": "Slug\tNamn\tStatus\tAdmin\tE-post\tÅtgärder\na3d_dev\tAugust Bistro",
+        "x": 57,
+        "y": 585,
+        "w": 606,
+        "h": 202
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "text": "Slug\tNamn\tStatus\tAdmin\tE-post\tÅtgärder\n",
+        "x": 57,
+        "y": 585,
+        "w": 606,
+        "h": 43
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "text": "Slug\tNamn\tStatus\tAdmin\tE-post\tÅtgärder",
+        "x": 57,
+        "y": 585,
+        "w": 606,
+        "h": 43
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "text": "E-post",
+        "x": 365,
+        "y": 585,
+        "w": 168,
+        "h": 43
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "text": "Åtgärder",
+        "x": 532,
+        "y": 585,
+        "w": 131,
+        "h": 43
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "text": "a3d_dev\tAugust Bistro\tAktiv\tqa-admin\tqa@example.invalid\t\nTen",
+        "x": 57,
+        "y": 628,
+        "w": 606,
+        "h": 159
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "text": "a3d_dev\tAugust Bistro\tAktiv\tqa-admin\tqa@example.invalid\t\nTen",
+        "x": 57,
+        "y": 628,
+        "w": 606,
+        "h": 159
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "text": "qa@example.invalid",
+        "x": 365,
+        "y": 628,
+        "w": 168,
+        "h": 159
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "text": "Tenant\nAdmin\nSkicka resetlänk",
+        "x": 532,
+        "y": 628,
+        "w": 131,
+        "h": 159
+      },
+      {
+        "tag": "DIV",
+        "cls": "tenant-admin-actions",
+        "text": "Tenant\nAdmin\nSkicka resetlänk",
+        "x": 544,
+        "y": 640,
+        "w": 107,
+        "h": 134
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary small btn-flex",
+        "text": "Tenant",
+        "x": 544,
+        "y": 640,
+        "w": 93,
+        "h": 32
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary small btn-flex",
+        "text": "Admin",
+        "x": 544,
+        "y": 682,
+        "w": 91,
+        "h": 32
+      },
+      {
+        "tag": "circle",
+        "cls": "",
+        "x": 561,
+        "y": 692,
+        "w": 5,
+        "h": 5
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "btn-secondary small btn-flex",
+        "text": "Skicka resetlänk",
+        "x": 544,
+        "y": 724,
+        "w": 107,
+        "h": 50
+      },
+      {
+        "tag": "circle",
+        "cls": "",
+        "x": 564,
+        "y": 747,
+        "w": 0,
+        "h": 0
+      }
+    ],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nTenant management\nLogga ut\nTenant management\nNy tenant\nSlug\tNamn",
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "Admin layout news 768",
+    "section": "news",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nAktuellt\nSkapa händelse\n1. Nyheter från August B",
+    "errors": []
+  },
+  {
+    "name": "Admin layout menu 768",
+    "section": "menu",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nMatmeny\n\nHantera sektioner och rätter.\n\nMindre\nO",
+    "errors": []
+  },
+  {
+    "name": "Admin layout bottles 768",
+    "section": "bottles",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [
+      {
+        "text": "",
+        "x": 83,
+        "y": 593,
+        "w": 634,
+        "h": 23
+      }
+    ],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckeshanterare\nWhiskey (1)\nRom (1)\nLägg till n",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tastings 768",
+    "section": "tastings",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckesprovningar\nSkapa Ny\n1. Nordiska fatval – ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout hours 768",
+    "section": "hours",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nÖppettider\nRedigera Tider\n\nDessa rader visas i \"",
+    "errors": []
+  },
+  {
+    "name": "Admin layout profile 768",
+    "section": "profile",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nProfil\nAnvändarnamn\nAdmin e-postadress\n\nDen här ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tenant-admins 768",
+    "section": "tenant-admins",
+    "width": 768,
+    "docWidth": 768,
+    "bodyWidth": 768,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nTenant management\nLogga ut\nTenant management\nNy tenant\nSlug\tNamn",
+    "errors": []
+  },
+  {
+    "name": "Admin layout news 1024",
+    "section": "news",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nAktuellt\nSkapa händelse\n1. Nyheter från August B",
+    "errors": []
+  },
+  {
+    "name": "Admin layout menu 1024",
+    "section": "menu",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nMatmeny\n\nHantera sektioner och rätter.\n\nMindre\nO",
+    "errors": []
+  },
+  {
+    "name": "Admin layout bottles 1024",
+    "section": "bottles",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [
+      {
+        "text": "",
+        "x": 363,
+        "y": 155,
+        "w": 443,
+        "h": 23
+      }
+    ],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckeshanterare\nWhiskey (1)\nRom (1)\nLägg till n",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tastings 1024",
+    "section": "tastings",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckesprovningar\nSkapa Ny\n1. Nordiska fatval – ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout hours 1024",
+    "section": "hours",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nÖppettider\nRedigera Tider\n\nDessa rader visas i \"",
+    "errors": []
+  },
+  {
+    "name": "Admin layout profile 1024",
+    "section": "profile",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nProfil\nAnvändarnamn\nAdmin e-postadress\n\nDen här ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tenant-admins 1024",
+    "section": "tenant-admins",
+    "width": 1024,
+    "docWidth": 1024,
+    "bodyWidth": 1024,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nTenant management\nLogga ut\nTenant management\nNy tenant\nSlug\tNamn",
+    "errors": []
+  },
+  {
+    "name": "Admin layout news 1440",
+    "section": "news",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nAktuellt\nSkapa händelse\n1. Nyheter från August B",
+    "errors": []
+  },
+  {
+    "name": "Admin layout menu 1440",
+    "section": "menu",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nMatmeny\n\nHantera sektioner och rätter.\n\nMindre\nO",
+    "errors": []
+  },
+  {
+    "name": "Admin layout bottles 1440",
+    "section": "bottles",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [
+      {
+        "text": "",
+        "x": 423,
+        "y": 155,
+        "w": 739,
+        "h": 23
+      }
+    ],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckeshanterare\nWhiskey (1)\nRom (1)\nLägg till n",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tastings 1440",
+    "section": "tastings",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nDryckesprovningar\nSkapa Ny\n1. Nordiska fatval – ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout hours 1440",
+    "section": "hours",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nÖppettider\nRedigera Tider\n\nDessa rader visas i \"",
+    "errors": []
+  },
+  {
+    "name": "Admin layout profile 1440",
+    "section": "profile",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nProfil\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nLogga ut\nProfil\nAnvändarnamn\nAdmin e-postadress\n\nDen här ",
+    "errors": []
+  },
+  {
+    "name": "Admin layout tenant-admins 1440",
+    "section": "tenant-admins",
+    "width": 1440,
+    "docWidth": 1440,
+    "bodyWidth": 1440,
+    "overflow": [],
+    "smallTargets": [],
+    "brokenImages": [],
+    "h1": 1,
+    "lang": "sv",
+    "text": "August Bistro\nAktuellt\nMatmeny\nDryckeslista\nProvningar\nÖppettider\nTenant management\nLogga ut\nTenant management\nNy tenant\nSlug\tNamn",
+    "errors": []
+  },
+  {
+    "name": "Booking focus, semantics and body scroll",
+    "initial": {
+      "focus": "<button type=\"button\" class=\"booking-modal-close\" aria-label=\"Stäng\">✕</button>",
+      "bodyOverflow": "hidden",
+      "role": "dialog",
+      "ariaModal": "true"
+    },
+    "tabAfterLast": {
+      "inModal": true,
+      "focus": "<button type=\"button\" class=\"booking-modal-close\" aria-label=\"Stäng\">✕</button>"
+    },
+    "escapeClosed": true,
+    "errors": []
+  },
+  {
+    "name": "Booking 320px overflow",
+    "measure": {
+      "width": 320,
+      "docWidth": 320,
+      "bodyWidth": 320,
+      "overflow": [],
+      "smallTargets": [
+        {
+          "text": "Hitta hit",
+          "x": 128,
+          "y": 598,
+          "w": 64,
+          "h": 23
+        },
+        {
+          "text": "info@augustbistro.se",
+          "x": 108,
+          "y": 737,
+          "w": 166,
+          "h": 23
+        }
+      ],
+      "brokenImages": [],
+      "h1": 1,
+      "lang": "sv-SE",
+      "text": "August\n\nMeny\nMindre\nOliver\n55kr\nVitlöksbröd\n75kr\nvitlöksbröd - aioli\nRökta Räkor\n125kr\ncitron & dillmajjo - surdegsbröd\nSpicy Skag"
+    },
+    "modal": {
+      "clientWidth": 318,
+      "scrollWidth": 318
+    },
+    "errors": []
+  },
+  {
+    "name": "Tasting booking prefill",
+    "date": "2026-10-15",
+    "time": "18:30",
+    "title": "Boka plats",
+    "errors": []
+  },
+  {
+    "name": "Booking mock submission",
+    "success": "Tack! Din bokningsförfrågan skickades.",
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/api/public/a3d_dev/bookings",
+        "body": "{\"booking_type\":\"middag\",\"name\":\"QA Local Only\",\"email\":\"qa@example.invalid\",\"date\":\"2026-10-15\",\"time\":\"18:30\",\"guests\":\"2\",\"special_needs\":\"\",\"tastingTitle\":\"\"}"
+      }
+    ],
+    "errors": []
+  }
+]

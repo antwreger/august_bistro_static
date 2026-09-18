@@ -1,3 +1,4 @@
+import LoadError from '../LoadError'
 import React, { useEffect, useRef, useState } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
@@ -25,6 +26,7 @@ const toolbarOptions = [
 
 export default function NewsManager() {
   const [news, setNews] = useState([])
+  const [loadState, setLoadState] = useState('loading')
   const [isEditing, setIsEditing] = useState(false)
   const [previewItem, setPreviewItem] = useState(null)
   const [formData, setFormData] = useState(initialFormState())
@@ -35,10 +37,10 @@ export default function NewsManager() {
 
     loadNews({ admin: true })
       .then((rows) => {
-        if (active) setNews(rows)
+        if (active) { setNews(rows); setLoadState('ready') }
       })
       .catch(() => {
-        if (active) setNews([])
+        if (active) setLoadState('error')
       })
 
     return () => {
@@ -248,7 +250,7 @@ export default function NewsManager() {
       <div className="manager-card position-relative">
         <div className="admin-page-header layout-row-between">
           <h2>Förhandsgrandska</h2>
-          <button className="btn-icon" onClick={() => setPreviewItem(null)}>
+          <button aria-label="Stäng" className="btn-icon" onClick={() => setPreviewItem(null)}>
             <X size={24} />
           </button>
         </div>
@@ -268,12 +270,14 @@ export default function NewsManager() {
   }
 
   // --- EDIT MODE ---
+  if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
+
   if (isEditing) {
     return (
       <div className="manager-card">
         <div className="admin-page-header layout-row-between">
           <h2>{hasItemId(formData.id) ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
-          <button
+          <button aria-label="Stäng"
             className="btn-icon text-alert"
             onClick={() => setIsEditing(false)}
           >
@@ -283,8 +287,8 @@ export default function NewsManager() {
 
         <form onSubmit={handleSave}>
           <div className="form-group">
-            <label className="form-label">Rubrik</label>
-            <input
+            <label className="form-label" htmlFor="newsmanager-field-1">Rubrik</label>
+            <input id="newsmanager-field-1"
               required
               value={formData.title}
               onChange={(e) =>
@@ -295,8 +299,8 @@ export default function NewsManager() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Datum</label>
-            <input
+            <label className="form-label" htmlFor="newsmanager-field-2">Datum</label>
+            <input id="newsmanager-field-2"
               type="date"
               required
               value={formData.date}
@@ -308,8 +312,8 @@ export default function NewsManager() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Kort utdrag (visas i listan)</label>
-            <textarea
+            <label className="form-label" htmlFor="newsmanager-field-3">Kort utdrag (visas i listan)</label>
+            <textarea id="newsmanager-field-3"
               required
               rows={3}
               value={formData.excerpt}
@@ -368,7 +372,7 @@ export default function NewsManager() {
             onClick={() => setPreviewItem(item)}
           >
             <div className="layout-row-between margin-bottom-small">
-              <h3 className="news-item-title margin-none">{item.title}</h3>
+              <h2 className="news-item-title margin-none">{item.title}</h2>
             </div>
             <small className="news-meta display-block margin-bottom-medium">
               {item.date}
@@ -377,7 +381,7 @@ export default function NewsManager() {
               {item.excerpt}
             </p>
             <div className="card-actions-bottom">
-              <button
+              <button aria-label="Förhandsgranska"
                 onClick={(e) => {
                   e.stopPropagation()
                   setPreviewItem(item)
@@ -387,7 +391,7 @@ export default function NewsManager() {
               >
                 <Eye size={18} />
               </button>
-              <button
+              <button aria-label="Redigera"
                 onClick={(e) => {
                   e.stopPropagation()
                   handleEdit(item)
@@ -397,7 +401,7 @@ export default function NewsManager() {
               >
                 <Edit2 size={18} />
               </button>
-              <button
+              <button aria-label="Ta bort"
                 onClick={(e) => {
                   e.stopPropagation()
                   handleDelete(item.id)

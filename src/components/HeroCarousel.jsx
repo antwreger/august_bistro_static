@@ -17,6 +17,13 @@ export default function HeroCarousel() {
   const [prevIndex, setPrevIndex] = useState(-1)
   const [isLoaded, setIsLoaded] = useState(false)
   const intervalRef = useRef(null)
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReducedMotion(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -42,26 +49,18 @@ export default function HeroCarousel() {
   }, [])
 
   useEffect(() => {
-    if (!isLoaded) return
+    if (!isLoaded || reducedMotion) return
 
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-    }
-
+    const nextIndex = (currentIndex + 1) % images.length
+    const nextImage = new Image()
+    nextImage.src = images[nextIndex]
     intervalRef.current = setInterval(() => {
-      setCurrentIndex((curr) => {
-        setPrevIndex(curr)
-        return (curr + 1) % images.length
-      })
+      if (!nextImage.complete || !nextImage.naturalWidth) return
+      setPrevIndex(currentIndex)
+      setCurrentIndex(nextIndex)
     }, 6000)
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-        intervalRef.current = null
-      }
-    }
-  }, [isLoaded])
+    return () => clearInterval(intervalRef.current)
+  }, [isLoaded, reducedMotion, currentIndex])
 
   return (
     <div className="hero-bg">
@@ -69,6 +68,7 @@ export default function HeroCarousel() {
       {images.map((src, index) => {
         const isActive = index === currentIndex
         const isPrev = index === prevIndex
+        if (!isActive && !isPrev) return null
         // Keep zooming if active OR if it was the previous image (fading out)
         const shouldZoom = isActive || isPrev
 

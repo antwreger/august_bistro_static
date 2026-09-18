@@ -1,3 +1,4 @@
+import LoadError from '../LoadError'
 import React, { useState, useEffect } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
@@ -73,6 +74,7 @@ const TASTING_EDITOR_FORMATS = [
 
 export default function TastingManager() {
   const [items, setItems] = useState([])
+  const [loadState, setLoadState] = useState('loading')
 
   // "Add Mode" uses a modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
@@ -91,10 +93,10 @@ export default function TastingManager() {
 
     loadTastings({ admin: true })
       .then((rows) => {
-        if (active) setItems(rows)
+        if (active) { setItems(rows); setLoadState('ready') }
       })
       .catch(() => {
-        if (active) setItems([])
+        if (active) setLoadState('error')
       })
 
     return () => {
@@ -239,8 +241,8 @@ export default function TastingManager() {
     return (
       <form onSubmit={handleSubmit} className="grid-form-2">
         <div className="form-group span-2">
-          <label className="form-label">Titel</label>
-          <input
+          <label className="form-label" htmlFor="tastingmanager-field-1">Titel</label>
+          <input id="tastingmanager-field-1"
             required
             className="form-control"
             value={formData.title}
@@ -251,8 +253,8 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Datum</label>
-          <input
+          <label className="form-label" htmlFor="tastingmanager-field-2">Datum</label>
+          <input id="tastingmanager-field-2"
             type="date"
             required
             className="form-control"
@@ -262,8 +264,8 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Tid</label>
-          <select
+          <label className="form-label" htmlFor="tastingmanager-field-3">Tid</label>
+          <select id="tastingmanager-field-3"
             required
             className="form-control"
             value={formData.time}
@@ -281,8 +283,8 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Pris (kr)</label>
-          <input
+          <label className="form-label" htmlFor="tastingmanager-field-4">Pris (kr)</label>
+          <input id="tastingmanager-field-4"
             type="number"
             required
             className="form-control"
@@ -294,8 +296,8 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Platser</label>
-          <input
+          <label className="form-label" htmlFor="tastingmanager-field-5">Platser</label>
+          <input id="tastingmanager-field-5"
             type="number"
             required
             className="form-control"
@@ -338,8 +340,8 @@ export default function TastingManager() {
         </div>
 
         <div className="form-group span-2">
-          <label className="form-label">Kort utdrag</label>
-          <textarea
+          <label className="form-label" htmlFor="tastingmanager-field-6">Kort utdrag</label>
+          <textarea id="tastingmanager-field-6"
             required
             className="form-control"
             rows={3}
@@ -386,7 +388,7 @@ export default function TastingManager() {
   // Live preview rendering
   const renderLivePreview = () => (
     <div className="h-100 flex-column">
-      <h3 className="preview-heading">Förhandsvisning</h3>
+      <h2 className="preview-heading">Förhandsvisning</h2>
 
       {/* Mocking the public card style */}
       <div className="preview-card-mock">
@@ -398,7 +400,7 @@ export default function TastingManager() {
           />
         )}
         <div className="preview-card-body">
-          <h3 className="preview-title">{formData.title || 'Titel'}</h3>
+          <h2 className="preview-title">{formData.title || 'Titel'}</h2>
           <p className="preview-excerpt">
             {formData.excerpt || 'Kort utdrag...'}
           </p>
@@ -417,6 +419,8 @@ export default function TastingManager() {
       </div>
     </div>
   )
+
+  if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
 
   return (
     <div className="admin-content-area max-width-container">
@@ -451,9 +455,9 @@ export default function TastingManager() {
                 className="manager-card full-width-card border-color-brand"
               >
                 <div className="margin-bottom-xl">
-                  <h3 className="text-color-brand margin-none">
+                  <h2 className="text-color-brand margin-none">
                     Redigera: {item.title}
-                  </h3>
+                  </h2>
                 </div>
 
                 <div className="split-layout">
@@ -478,7 +482,7 @@ export default function TastingManager() {
               }
             >
               <div className="layout-row-between margin-bottom-xl">
-                <h3 className="margin-none font-title">{item.title}</h3>
+                <h2 className="margin-none font-title">{item.title}</h2>
                 <div className="layout-row-center gap-small">
                   <span className="text-color-muted layout-row-center gap-small font-tiny">
                     <Calendar size={14} />
@@ -486,7 +490,7 @@ export default function TastingManager() {
                     {item.time ? ` ${item.time}` : ''}
                   </span>
                   {isExpanded && (
-                    <button
+                    <button aria-label="Stäng"
                       className="btn-icon"
                       onClick={(e) => {
                         e.stopPropagation()
@@ -546,7 +550,7 @@ export default function TastingManager() {
 
                 <div className="layout-flex gap-small">
                   {!isExpanded && (
-                    <button
+                    <button aria-label="Förhandsgranska"
                       className="btn-icon"
                       onClick={(e) => {
                         e.stopPropagation()
@@ -557,13 +561,13 @@ export default function TastingManager() {
                       <Eye size={18} />
                     </button>
                   )}
-                  <button
+                  <button aria-label="Redigera"
                     className="btn-icon"
                     onClick={(e) => startInlineEdit(e, item)}
                   >
                     <Edit2 size={18} />
                   </button>
-                  <button
+                  <button aria-label="Ta bort"
                     className="btn-icon text-alert"
                     onClick={(e) => handleDelete(e, item.id)}
                   >
@@ -591,7 +595,7 @@ export default function TastingManager() {
           >
             <div className="layout-row-between margin-bottom-xl">
               <h2 className="margin-none">Ny Provning</h2>
-              <button
+              <button aria-label="Stäng"
                 className="btn-icon text-alert"
                 onClick={() => setIsAddModalOpen(false)}
               >

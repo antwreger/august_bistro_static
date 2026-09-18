@@ -75,7 +75,7 @@ export default function Seo({
 
   useEffect(() => {
     document.title = pageTitle
-    document.documentElement.lang = pageLocale
+    document.documentElement.lang = pageLocale.replace('_', '-')
 
     ensureMeta('description', pageDescription)
     ensureMeta('robots', pageRobots)
@@ -110,7 +110,10 @@ export default function Seo({
         document.head.appendChild(script)
       }
       script.textContent = JSON.stringify(jsonLd)
+    } else {
+      document.getElementById('seo-json-ld')?.remove()
     }
+    return () => document.getElementById('seo-json-ld')?.remove()
   }, [
     pageTitle,
     pageDescription,

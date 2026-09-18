@@ -19,7 +19,6 @@ dist-pages
 !.env.pages
 .env.*.local
 .env.example
-package-lock.json
 yarn.lock
 
 # Editor directories and files

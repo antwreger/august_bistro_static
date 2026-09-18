@@ -1,7 +1,6 @@
 // menu goes here
 
 import Header from '../components/Header'
-import MobileNav from '../components/MobileNav'
 import Footer from '../components/Footer'
 import Menu from '../components/Menu'
 import Seo from '../components/Seo'
@@ -18,8 +17,7 @@ export default function Meny() {
         keywords="meny Kungälv, bistromeny, whiskybar, rom, August Bistro"
       />
       <Header />
-      <MobileNav />
-      <Menu className="menu" />
+      <main><Menu className="menu" /></main>
       <Footer />
     </>
   )

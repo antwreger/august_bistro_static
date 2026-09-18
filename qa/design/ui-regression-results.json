@@ -1,0 +1,132 @@
+[
+  {
+    "engine": "chromium",
+    "name": "Hidden navigation, missing page navigation and resize cleanup",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Landscape navigation can scroll to its last link",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Booking focus, time prefill, keyboard containment and restoration",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Failed menu load blocks editing and writes",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Failed delete leaves every dish intact",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Landscape admin content is scrollable and actionable",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Enlarged text fits public pages",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Numeric bottle age renders safely",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Malformed menu shows recovery UI",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Admin controls have accessible names and headings",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Rich-text editor saves semantic bullet lists",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Hidden navigation, missing page navigation and resize cleanup",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Landscape navigation can scroll to its last link",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Booking focus, time prefill, keyboard containment and restoration",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Failed menu load blocks editing and writes",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Failed delete leaves every dish intact",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Landscape admin content is scrollable and actionable",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Enlarged text fits public pages",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Numeric bottle age renders safely",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Malformed menu shows recovery UI",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Admin controls have accessible names and headings",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Rich-text editor saves semantic bullet lists",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "All 150 drinks are reachable",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "All 150 drinks are reachable",
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "name": "Design filters and four-card pagination",
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "name": "Design filters and four-card pagination",
+    "passed": true
+  }
+]

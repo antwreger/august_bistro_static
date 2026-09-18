@@ -1,4 +1,4 @@
-import MobileNav from '../components/MobileNav'
+import LoadError from '../components/LoadError'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
 import useScrollToMiddle from '../hooks/useScrollToMiddle'
@@ -17,6 +17,7 @@ export default function DryckesprovningarPage() {
   useFadeNearHeader()
   useScrollToMiddle()
   const [tastings, setTastings] = useState([])
+  const [loadError, setLoadError] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
   const perPage = 4
   const [currentPage, setCurrentPage] = useState(1)
@@ -34,7 +35,7 @@ export default function DryckesprovningarPage() {
       })
       .catch(() => {
         if (active) {
-          setTastings([])
+          setLoadError(true)
           setIsLoaded(true)
         }
       })
@@ -51,7 +52,7 @@ export default function DryckesprovningarPage() {
         keywords="whiskeyprovning Göteborg, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
       />
       <Header />
-      <MobileNav />
+      <main>
 
       <section className="news-section" id="news">
         <BackgroundImage
@@ -61,7 +62,7 @@ export default function DryckesprovningarPage() {
         >
           <div className="news-content aktuellt-content">
             <div className="news-text-content">
-              <div className="news-header" role="banner">
+              <div className="news-header">
                 <h1>Kommande dryckesprovningar</h1>
               </div>
               <p>
@@ -70,7 +71,7 @@ export default function DryckesprovningarPage() {
               </p>
             </div>
 
-            {isLoaded && tastings.length === 0 ? (
+            {loadError ? <LoadError /> : isLoaded && tastings.length === 0 ? (
               <div className="news-empty-state" role="status">
                 <h2>Inga kommande provningar just nu</h2>
                 <p>Nya provningstillfällen publiceras här.</p>
@@ -89,7 +90,7 @@ export default function DryckesprovningarPage() {
                               {t.time ? ` · ${t.time}` : ''}
                             </small>
                           </div>
-                          <h3 className="news-title">{t.title}</h3>
+                          <h2 className="news-title">{t.title}</h2>
                           <p className="news-excerpt">{t.excerpt}</p>
                           <p className="more-info">Läs mer</p>
                         </div>
@@ -143,6 +144,7 @@ export default function DryckesprovningarPage() {
           </div>
         </BackgroundImage>
       </section>
+      </main>
       <Footer />
     </div>
   )

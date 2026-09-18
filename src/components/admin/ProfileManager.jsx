@@ -147,8 +147,8 @@ export default function ProfileManager() {
       <div className="manager-card margin-bottom-large">
         <form onSubmit={saveUsername}>
           <div className="form-group">
-            <label className="form-label">Användarnamn</label>
-            <input
+            <label className="form-label" htmlFor="profilemanager-field-1">Användarnamn</label>
+            <input id="profilemanager-field-1"
               required
               name="username"
               autoComplete="username"
@@ -160,8 +160,8 @@ export default function ProfileManager() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Admin e-postadress</label>
-            <input
+            <label className="form-label" htmlFor="profilemanager-field-2">Admin e-postadress</label>
+            <input id="profilemanager-field-2"
               type="email"
               name="email"
               autoComplete="email"
@@ -205,8 +205,8 @@ export default function ProfileManager() {
           />
 
           <div className="form-group">
-            <label className="form-label">Nuvarande lösenord</label>
-            <input
+            <label className="form-label" htmlFor="profilemanager-field-3">Nuvarande lösenord</label>
+            <input id="profilemanager-field-3"
               type="password"
               name="current-password"
               autoComplete="current-password"
@@ -218,8 +218,8 @@ export default function ProfileManager() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Nytt lösenord</label>
-            <input
+            <label className="form-label" htmlFor="profilemanager-field-4">Nytt lösenord</label>
+            <input id="profilemanager-field-4"
               type="text"
               name="new-password"
               autoComplete="new-password"

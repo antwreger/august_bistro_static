@@ -1,4 +1,3 @@
-import MobileNav from './components/MobileNav'
 import Menu from './components/Menu'
 import Header from './components/Header'
 import Hero from './components/Hero'
@@ -31,28 +30,8 @@ export default function App() {
       addressCountry: 'SE',
     },
     image:
-      'https://augustbistro.se/assets/logo-vit-DrnLT_8W.png',
+      new URL('./images/logo-vit.png', import.meta.url).href,
     priceRange: '$$',
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-        opens: '11:00',
-        closes: '23:00',
-      },
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: 'Saturday',
-        opens: '12:00',
-        closes: '00:00',
-      },
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: 'Sunday',
-        opens: '12:00',
-        closes: '22:00',
-      },
-    ],
     geo: {
       '@type': 'GeoCoordinates',
       latitude: 58.0639,
@@ -72,12 +51,13 @@ export default function App() {
         jsonLd={localBusinessSchema}
       />
       <Header />
-      <MobileNav />
+      <main>
 
       <Hero />
 
       <OmAugustBistro />
 
+      </main>
       <Footer />
     </div>
   )

@@ -154,15 +154,15 @@ function Login() {
   }
 
   return (
-    <div className="admin-login-wrapper">
+    <main className="admin-login-wrapper">
       <div className="login-box">
-        <h2 className="flex-center gap-8">
+        <h1 className="flex-center gap-8">
           <Lock size={24} /> ADMIN LOGIN
-        </h2>
+        </h1>
         <form onSubmit={submit} className="login-form">
           <div className="form-group">
-            <label className="text-muted">Användarnamn</label>
-            <input
+            <label className="text-muted" htmlFor="admin-field-1">Användarnamn</label>
+            <input id="admin-field-1"
               name="username"
               autoComplete="username"
               value={user}
@@ -171,8 +171,8 @@ function Login() {
             />
           </div>
           <div className="form-group mt-20">
-            <label className="text-muted">Lösenord</label>
-            <input
+            <label className="text-muted" htmlFor="admin-field-2">Lösenord</label>
+            <input id="admin-field-2"
               type="password"
               name="current-password"
               autoComplete="current-password"
@@ -210,8 +210,8 @@ function Login() {
             <h2>Återställ lösenord</h2>
             <form onSubmit={submitPasswordResetRequest} className="login-form">
               <div className="form-group">
-                <label className="text-muted">Admin e-postadress</label>
-                <input
+                <label className="text-muted" htmlFor="admin-field-3">Admin e-postadress</label>
+                <input id="admin-field-3"
                   type="email"
                   name="email"
                   autoComplete="email"
@@ -249,7 +249,7 @@ function Login() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   )
 }
 
@@ -300,11 +300,11 @@ function ResetPassword() {
   }
 
   return (
-    <div className="admin-login-wrapper">
+    <main className="admin-login-wrapper">
       <div className="login-box">
-        <h2 className="flex-center gap-8">
+        <h1 className="flex-center gap-8">
           <Lock size={24} /> Återställ lösenord
-        </h2>
+        </h1>
 
         {status === 'success' && (
           <>
@@ -333,8 +333,8 @@ function ResetPassword() {
         {status === 'form' && (
           <form onSubmit={submit} className="login-form">
             <div className="form-group">
-              <label className="text-muted">Nytt lösenord</label>
-              <input
+              <label className="text-muted" htmlFor="admin-field-4">Nytt lösenord</label>
+              <input id="admin-field-4"
                 type="password"
                 name="new-password"
                 autoComplete="new-password"
@@ -346,8 +346,8 @@ function ResetPassword() {
               />
             </div>
             <div className="form-group mt-20">
-              <label className="text-muted">Bekräfta lösenord</label>
-              <input
+              <label className="text-muted" htmlFor="admin-field-5">Bekräfta lösenord</label>
+              <input id="admin-field-5"
                 type="password"
                 name="confirm-password"
                 autoComplete="new-password"
@@ -371,7 +371,7 @@ function ResetPassword() {
           </form>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 

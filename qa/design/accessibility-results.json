@@ -1,0 +1,122 @@
+[
+  {
+    "route": "/",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/meny",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/dryck",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/aktuellt",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/dryckesprovningar",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/news/0",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/tasting/0",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/news/missing",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/404",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/504",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/ab-admin-portal/login",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/ab-admin-portal/reset-password?token=qa",
+    "width": 390,
+    "violations": []
+  },
+  {
+    "route": "/",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/meny",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/dryck",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/aktuellt",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/dryckesprovningar",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/news/0",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/tasting/0",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/news/missing",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/404",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/504",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/ab-admin-portal/login",
+    "width": 1440,
+    "violations": []
+  },
+  {
+    "route": "/ab-admin-portal/reset-password?token=qa",
+    "width": 1440,
+    "violations": []
+  }
+]

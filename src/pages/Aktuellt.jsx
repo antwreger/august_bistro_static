@@ -1,4 +1,4 @@
-import MobileNav from '../components/MobileNav'
+import LoadError from '../components/LoadError'
 import Header from '../components/Header'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
 import useFadeNearHeader from '../hooks/useFadeNearHeader'
@@ -17,6 +17,7 @@ export default function Aktuellt() {
   useFadeNearHeader()
   useScrollToMiddle()
   const [news, setNews] = useState([])
+  const [loadError, setLoadError] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
   const perPage = 4
   const [currentPage, setCurrentPage] = useState(1)
@@ -34,7 +35,7 @@ export default function Aktuellt() {
       })
       .catch(() => {
         if (active) {
-          setNews([])
+          setLoadError(true)
           setIsLoaded(true)
         }
       })
@@ -51,8 +52,8 @@ export default function Aktuellt() {
         keywords="whiskynyheter, whiskyprovningar, August Bistro, Göteborg"
       />
       <Header />
-      <MobileNav />
       <div className="app-root">
+      <main>
         <section className="news-section aktuellt-section" id="news">
           <BackgroundImage
             src={aktuelltBgImg}
@@ -61,7 +62,7 @@ export default function Aktuellt() {
           >
             <div className="news-content aktuellt-content">
               <div className="news-text-content">
-                <div className="news-header" role="banner">
+                <div className="news-header">
                   <h1>Aktuellt hos August Bistro</h1>
                 </div>
                 <p>
@@ -70,7 +71,7 @@ export default function Aktuellt() {
                 </p>
               </div>
               
-              {isLoaded && news.length === 0 ? (
+              {loadError ? <LoadError /> : isLoaded && news.length === 0 ? (
                 <div className="news-empty-state" role="status">
                   <h2>Inga aktuella inlägg just nu</h2>
                   <p>Nya provningar och nyheter publiceras här.</p>
@@ -86,7 +87,7 @@ export default function Aktuellt() {
                             <div className="news-meta">
                               <small className="news-date">{n.date}</small>
                             </div>
-                            <h3 className="news-title">{n.title}</h3>
+                            <h2 className="news-title">{n.title}</h2>
                             <p className="news-excerpt">{n.excerpt}</p>
                             <p className="more-info">Läs mer och boka här</p>
                           </div>
@@ -140,7 +141,8 @@ export default function Aktuellt() {
             </div>
           </BackgroundImage>
         </section>
-        <Footer />
+        </main>
+      <Footer />
       </div>
     </>
   )

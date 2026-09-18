@@ -648,6 +648,10 @@ export async function verifyAdminToken(token) {
     }
 
     const isTeamAccount = profile.accountType === TEAM_ACCOUNT_TYPE
+    if (!isTeamAccount) {
+      const { rows } = await pool.query('SELECT active FROM public.tenants WHERE id = $1', [profile.tenantId])
+      if (!rows[0] || rows[0].active === false) return null
+    }
 
     return {
       sub: profile.id,

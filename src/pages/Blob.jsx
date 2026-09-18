@@ -1,9 +1,9 @@
+import LoadError from '../components/LoadError'
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { loadNews, loadTastings } from '../utils/dataProvider'
 import { useBooking } from '../context/BookingContext'
 import Header from '../components/Header'
-import MobileNav from '../components/MobileNav'
 import Seo from '../components/Seo'
 import { sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 import '../index.css'
@@ -14,9 +14,12 @@ export default function Blob({ type }) {
   const { openModal } = useBooking()
   const [data, setData] = useState([])
   const [isLoaded, setIsLoaded] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   useEffect(() => {
     let active = true
+    setIsLoaded(false)
+    setLoadError(false)
     const loader = type === 'news' ? loadNews : loadTastings
 
     loader()
@@ -28,7 +31,7 @@ export default function Blob({ type }) {
       })
       .catch(() => {
         if (active) {
-          setData([])
+          setLoadError(true)
           setIsLoaded(true)
         }
       })
@@ -38,13 +41,15 @@ export default function Blob({ type }) {
     }
   }, [type])
 
+  if (loadError) return <><Header /><main className="blob-not-found"><LoadError /></main></>
+
   if (!isLoaded) {
     return (
       <>
         <Header />
-        <div className="blob-not-found">
-          <h2>Laddar...</h2>
-        </div>
+        <main className="blob-not-found">
+          <h1>Laddar...</h1>
+        </main>
       </>
     )
   }
@@ -59,8 +64,8 @@ export default function Blob({ type }) {
     return (
       <>
         <Header />
-        <div className="blob-not-found">
-          <h2>{type === 'news' ? 'Artikel' : 'Provning'} hittades inte</h2>
+        <main className="blob-not-found">
+          <h1>{type === 'news' ? 'Artikel' : 'Provning'} hittades inte</h1>
           <p>Sidan finns inte eller har raderats.</p>
           <Link
             to={type === 'news' ? '/aktuellt' : '/dryckesprovningar'}
@@ -68,7 +73,7 @@ export default function Blob({ type }) {
           >
             Tillbaka
           </Link>
-        </div>
+        </main>
       </>
     )
   }
@@ -91,9 +96,8 @@ export default function Blob({ type }) {
         }, August Bistro Kungälv`}
       />
       <Header />
-      <MobileNav />
 
-      <div className="blob-container">
+      <main className="blob-container">
         {type === 'news' && (
           <div className="blob-date-wrapper">
             <small className="blob-date">{item.date}</small>
@@ -143,7 +147,7 @@ export default function Blob({ type }) {
           {type === 'tasting' ? (
             <TastingBooking item={item} />
           ) : (
-            <button className="btn CTA_btn" onClick={() => openModal()}>
+            <button className="btn CTA_btn" onClick={(event) => openModal({}, event.currentTarget)}>
               Boka bord
             </button>
           )}
@@ -154,9 +158,11 @@ export default function Blob({ type }) {
             Tillbaka till {type === 'news' ? 'aktuellt' : 'provningar'}
           </Link>
         </div>
-      </div>
+      </main>
     </>
   )
+
+}
 
   function TastingBooking({ item }) {
     const { openModal } = useBooking()
@@ -164,13 +170,13 @@ export default function Blob({ type }) {
     const prefill = {
       booking_type: 'dryckesprovning',
       date: item.date || '',
+      time: item.time || '',
       tastingTitle: item.title,
     }
 
     return (
-      <button className="btn CTA_btn" onClick={() => openModal(prefill)}>
+      <button className="btn CTA_btn" onClick={(event) => openModal(prefill, event.currentTarget)}>
         Boka plats
       </button>
     )
   }
-}

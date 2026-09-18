@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import './bookingModal.css'
 import {
   getHours,
@@ -38,7 +38,10 @@ const VALIDATION_MESSAGES = {
   },
 }
 
-export default function BookingModal({ open, onClose, prefill = {} }) {
+export default function BookingModal({ open, onClose, prefill = {}, returnFocusRef }) {
+  const dialogRef = useRef(null)
+  const closeTimer = useRef(null)
+  const requestGeneration = useRef(0)
   const [form, setForm] = useState(() => createInitialForm())
   const [hours, setHours] = useState(() => getHours())
 
@@ -76,12 +79,34 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
   }, [open, prefill])
 
   useEffect(() => {
-    function onKey(e) {
-      if (e.key === 'Escape') onClose && onClose()
+    if (!open) return
+    const previous = returnFocusRef?.current || document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const dialog = dialogRef.current
+    const controls = () => [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]')]
+    controls()[0]?.focus()
+    function onKey(event) {
+      if (event.key === 'Escape') { event.preventDefault(); onClose?.(); return }
+      if (event.key !== 'Tab') return
+      const list = controls(), first = list[0], last = list.at(-1)
+      if (!list.length) { event.preventDefault(); dialog.focus(); return }
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault(); first.focus()
+      }
     }
-    if (open) window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    window.addEventListener('keydown', onKey)
+    return () => {
+      requestGeneration.current += 1
+      window.clearTimeout(closeTimer.current)
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKey)
+      if (previous?.closest('#primary-nav')?.inert) document.getElementById('hamburger')?.focus()
+      else if (previous?.isConnected) previous.focus()
+    }
+  }, [open, onClose, returnFocusRef])
 
   useEffect(() => {
     let active = true
@@ -141,11 +166,11 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
 
   return (
     <div className="booking-modal-overlay" onClick={handleOverlayClick}>
-      <div className="booking-modal">
+      <div className="booking-modal" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="booking-title" tabIndex={-1}>
         <div className="booking-modal-header">
-          <h3 className="booking-modal-title">
+          <h2 id="booking-title" className="booking-modal-title">
             {isTastingBooking ? 'Boka plats' : 'Boka bord'}
-          </h3>
+          </h2>
           <button
             type="button"
             className="booking-modal-close"
@@ -195,6 +220,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
                 <label htmlFor="booking-date">Datum:</label>
                 <input
                   type="date"
+                  min={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date())}
                   id="booking-date"
                   name="date"
                   required
@@ -207,7 +233,7 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               <div className="form-group">
                 <label htmlFor="booking-time">Tid:</label>
                 <input
-                  type="text"
+                  type="time"
                   id="booking-time"
                   name="time"
                   required
@@ -222,7 +248,8 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
             <div className="form-group">
               <label htmlFor="booking-guests">Antal personer:</label>
               <input
-                type="text"
+                type="number"
+                min="1" max="100" step="1"
                 id="booking-guests"
                 name="guests"
                 required
@@ -263,8 +290,8 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
               e-post så snart vi kan.
             </p>
 
-            {success && <div className="booking-msg-success">{success}</div>}
-            {error && <div className="booking-msg-error">{error}</div>}
+            {success && <div role="status" className="booking-msg-success">{success}</div>}
+            {error && <div role="alert" className="booking-msg-error">{error}</div>}
           </div>
 
           <div className="booking-modal-actions">
@@ -290,23 +317,26 @@ export default function BookingModal({ open, onClose, prefill = {} }) {
 
   async function handleBookSitting(e) {
     if (e && e.preventDefault) e.preventDefault()
+    const generation = requestGeneration.current
     setLoading(true)
     setError(null)
     setSuccess(null)
     try {
       await submitBookingRequest(form)
+      if (generation !== requestGeneration.current) return
       setSuccess('Tack! Din bokningsförfrågan skickades.')
-      window.setTimeout(() => {
+      closeTimer.current = window.setTimeout(() => {
         onClose && onClose()
       }, 1200)
     } catch (err) {
+      if (generation !== requestGeneration.current) return
       setError(
         err?.status >= 500
           ? 'Kunde inte skicka bokningen just nu. Försök igen om en stund.'
           : err.message || 'Kunde inte skicka bokningen.'
       )
     } finally {
-      setLoading(false)
+      if (generation === requestGeneration.current) setLoading(false)
     }
   }
 }

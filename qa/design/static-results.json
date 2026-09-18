@@ -1,0 +1,335 @@
+{
+  "commit": "fe018ffe0be0e2fd23bf615d754ea34c2c6cd0da",
+  "inventory": [
+    {
+      "file": "src/components/ErrorBoundary.jsx",
+      "lines": 11
+    },
+    {
+      "file": "src/components/LoadError.jsx",
+      "lines": 4
+    },
+    {
+      "file": "eslint.config.js",
+      "lines": 12
+    },
+    {
+      "file": "platform-api/db.js",
+      "lines": 23
+    },
+    {
+      "file": "platform-api/helpers/adminAuth.js",
+      "lines": 1517
+    },
+    {
+      "file": "platform-api/helpers/bookings.js",
+      "lines": 421
+    },
+    {
+      "file": "platform-api/helpers/bottles.js",
+      "lines": 503
+    },
+    {
+      "file": "platform-api/helpers/cors.js",
+      "lines": 17
+    },
+    {
+      "file": "platform-api/helpers/directAdminUploads.js",
+      "lines": 272
+    },
+    {
+      "file": "platform-api/helpers/platformChat.js",
+      "lines": 469
+    },
+    {
+      "file": "platform-api/helpers/sanitizeHtml.js",
+      "lines": 96
+    },
+    {
+      "file": "platform-api/migrations/001_init.sql",
+      "lines": 9
+    },
+    {
+      "file": "platform-api/migrations/002_categories_items.sql",
+      "lines": 47
+    },
+    {
+      "file": "platform-api/migrations/003_tenant_content.sql",
+      "lines": 14
+    },
+    {
+      "file": "platform-api/migrations/005_seed_dev_tenant.sql",
+      "lines": 209
+    },
+    {
+      "file": "platform-api/migrations/006_drop_legacy_bottles.sql",
+      "lines": 5
+    },
+    {
+      "file": "platform-api/migrations/007_admin_auth.sql",
+      "lines": 17
+    },
+    {
+      "file": "platform-api/migrations/008_admin_password_reset.sql",
+      "lines": 9
+    },
+    {
+      "file": "platform-api/migrations/009_tenant_admins.sql",
+      "lines": 47
+    },
+    {
+      "file": "platform-api/migrations/010_tenant_active.sql",
+      "lines": 6
+    },
+    {
+      "file": "platform-api/migrations/011_team_admins.sql",
+      "lines": 29
+    },
+    {
+      "file": "platform-api/migrations/012_platform_chat.sql",
+      "lines": 54
+    },
+    {
+      "file": "platform-api/routes/admin.js",
+      "lines": 674
+    },
+    {
+      "file": "platform-api/routes/health.js",
+      "lines": 17
+    },
+    {
+      "file": "platform-api/routes/public.js",
+      "lines": 683
+    },
+    {
+      "file": "platform-api/server.js",
+      "lines": 49
+    },
+    {
+      "file": "src/App.jsx",
+      "lines": 65
+    },
+    {
+      "file": "src/admin.css",
+      "lines": 1344
+    },
+    {
+      "file": "src/aktuellt.css",
+      "lines": 199
+    },
+    {
+      "file": "src/blob.css",
+      "lines": 183
+    },
+    {
+      "file": "src/components/BackgroundImage.css",
+      "lines": 38
+    },
+    {
+      "file": "src/components/BackgroundImage.jsx",
+      "lines": 56
+    },
+    {
+      "file": "src/components/BookingModal.jsx",
+      "lines": 343
+    },
+    {
+      "file": "src/components/Footer.jsx",
+      "lines": 24
+    },
+    {
+      "file": "src/components/Header.jsx",
+      "lines": 87
+    },
+    {
+      "file": "src/components/Hero.jsx",
+      "lines": 38
+    },
+    {
+      "file": "src/components/HeroCarousel.jsx",
+      "lines": 85
+    },
+    {
+      "file": "src/components/HittaOss.jsx",
+      "lines": 105
+    },
+    {
+      "file": "src/components/Logo.jsx",
+      "lines": 19
+    },
+    {
+      "file": "src/components/Menu.jsx",
+      "lines": 108
+    },
+    {
+      "file": "src/components/MobileNav.jsx",
+      "lines": 71
+    },
+    {
+      "file": "src/components/OmAugustBistro.jsx",
+      "lines": 27
+    },
+    {
+      "file": "src/components/ScrollToTop.jsx",
+      "lines": 13
+    },
+    {
+      "file": "src/components/Seo.jsx",
+      "lines": 133
+    },
+    {
+      "file": "src/components/admin/BottleManager.jsx",
+      "lines": 635
+    },
+    {
+      "file": "src/components/admin/FoodMenuManager.jsx",
+      "lines": 423
+    },
+    {
+      "file": "src/components/admin/HoursManager.jsx",
+      "lines": 196
+    },
+    {
+      "file": "src/components/admin/NewsManager.jsx",
+      "lines": 426
+    },
+    {
+      "file": "src/components/admin/ProfileManager.jsx",
+      "lines": 251
+    },
+    {
+      "file": "src/components/admin/TastingManager.jsx",
+      "lines": 613
+    },
+    {
+      "file": "src/components/admin/TenantAdminManager.jsx",
+      "lines": 475
+    },
+    {
+      "file": "src/components/admin/manager.css",
+      "lines": 343
+    },
+    {
+      "file": "src/components/admin/menuManager.css",
+      "lines": 14
+    },
+    {
+      "file": "src/components/bookingModal.css",
+      "lines": 241
+    },
+    {
+      "file": "src/components/hero.css",
+      "lines": 44
+    },
+    {
+      "file": "src/components/hittaOss.css",
+      "lines": 21
+    },
+    {
+      "file": "src/components/menu.css",
+      "lines": 140
+    },
+    {
+      "file": "src/context/BookingContext.jsx",
+      "lines": 71
+    },
+    {
+      "file": "src/dryck.css",
+      "lines": 877
+    },
+    {
+      "file": "src/error.css",
+      "lines": 55
+    },
+    {
+      "file": "src/hooks/useFadeNearHeader.js",
+      "lines": 90
+    },
+    {
+      "file": "src/hooks/useFadeOnScroll.js",
+      "lines": 68
+    },
+    {
+      "file": "src/hooks/useIsMobile.js",
+      "lines": 21
+    },
+    {
+      "file": "src/hooks/useScrollToMiddle.js",
+      "lines": 93
+    },
+    {
+      "file": "src/index.css",
+      "lines": 1109
+    },
+    {
+      "file": "src/login.css",
+      "lines": 215
+    },
+    {
+      "file": "src/main.jsx",
+      "lines": 43
+    },
+    {
+      "file": "src/mockData/previewBottles.js",
+      "lines": 96
+    },
+    {
+      "file": "src/mockData/previewPagination.js",
+      "lines": 112
+    },
+    {
+      "file": "src/pages/Admin.jsx",
+      "lines": 521
+    },
+    {
+      "file": "src/pages/Aktuellt.jsx",
+      "lines": 150
+    },
+    {
+      "file": "src/pages/Blob.jsx",
+      "lines": 183
+    },
+    {
+      "file": "src/pages/Dryck.jsx",
+      "lines": 715
+    },
+    {
+      "file": "src/pages/Dryckesprovningar.jsx",
+      "lines": 152
+    },
+    {
+      "file": "src/pages/ErrorPage.jsx",
+      "lines": 65
+    },
+    {
+      "file": "src/pages/Meny.jsx",
+      "lines": 25
+    },
+    {
+      "file": "src/pages/TenantTest.jsx",
+      "lines": 267
+    },
+    {
+      "file": "src/provningar.css",
+      "lines": 48
+    },
+    {
+      "file": "src/utils/dataProvider.js",
+      "lines": 892
+    },
+    {
+      "file": "src/utils/imageProcessing.js",
+      "lines": 318
+    },
+    {
+      "file": "src/utils/sanitizeHtml.js",
+      "lines": 132
+    },
+    {
+      "file": "vite.config.ts",
+      "lines": 75
+    }
+  ],
+  "importProblems": [],
+  "lint": []
+}

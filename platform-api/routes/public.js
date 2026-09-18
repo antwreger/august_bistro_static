@@ -23,7 +23,7 @@ import {
   DIRECTADMIN_IMAGE_CONTENT_TYPES,
   uploadDirectAdminImage,
 } from '../helpers/directAdminUploads.js'
-import { sanitizeNewsValue } from '../helpers/sanitizeHtml.js'
+import { sanitizeNewsValue, sanitizeTastingValue } from '../helpers/sanitizeHtml.js'
 
 const router = Router()
 const CMS_IMAGE_UPLOAD_SCOPES = new Set(['news', 'tastings'])
@@ -127,6 +127,7 @@ function maskEmail(email) {
 }
 
 async function loadPublicCachedValue(tenant, cacheKey, loader) {
+  await requireTenant(pool, tenant)
   if (!isPublicCacheEnabled()) {
     return loader()
   }
@@ -210,18 +211,6 @@ function invalidateTenantPublicCache(tenant, scopes = []) {
 }
 
 function getClientIp(req) {
-  const forwardedFor = req.headers['x-forwarded-for']
-
-  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
-    return forwardedFor.split(',')[0].trim()
-  }
-
-  const realIp = req.headers['x-real-ip']
-
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim()
-  }
-
   return req.ip || req.socket?.remoteAddress || 'unknown'
 }
 
@@ -389,10 +378,26 @@ function requireAdminTenantAccess(req, res, next) {
 
 router.use(limitPublicReadRequests)
 
+const PUBLIC_METADATA_KEYS = ['namn', 'alder', 'ålder', 'procent', 'fat', 'rokighet', 'rökighet', 'destilleri', 'serie', 'flaska', 'region', 'land', 'stil', 'importor', 'importör', 'buteljerad', 'buteljerare', 'fritext', 'pris']
+function toPublicItem(row) {
+  const { id, category_id, category, category_slug, category_sort_order, name, description, price_text, sort_order } = row
+  return { id, category_id, category, category_slug, category_sort_order, name, description, price_text, sort_order,
+    metadata: Object.fromEntries(PUBLIC_METADATA_KEYS.filter(key => Object.hasOwn(row.metadata || {}, key)).map(key => [key, row.metadata[key]])) }
+}
+
+router.get('/:tenant/admin/items', requireAdminAuth, requireAdminTenantAccess, async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  try {
+    res.json(await getItemsByTenant(pool, req.params.tenant, {
+      category: req.query.category, activeOnly: req.query.activeOnly !== 'false',
+    }))
+  } catch (err) { handleRouteError(res, err, 'Failed to load inventory') }
+})
+
 router.get('/:tenant/items', async (req, res) => {
   const { tenant } = req.params
   const { category } = req.query
-  const activeOnly = req.query.activeOnly !== 'false'
+  const activeOnly = true
   const variant = new URLSearchParams({
     activeOnly: activeOnly ? 'true' : 'false',
   })
@@ -411,7 +416,7 @@ router.get('/:tenant/items', async (req, res) => {
           activeOnly,
         })
     )
-    sendPublicJson(res, rows)
+    sendPublicJson(res, rows.filter(row => row.is_active !== false).map(toPublicItem))
   } catch (err) {
     handleRouteError(res, err, 'Failed to load items')
   }
@@ -575,9 +580,18 @@ router.put(
       return res.status(400).json({ error: 'Request body must contain value' })
     }
 
+    if (key === 'menu' && (!Array.isArray(req.body.value) || !req.body.value.every(section =>
+      section && typeof section.title === 'string' && Array.isArray(section.items) &&
+      section.items.every(item => item && typeof item.name === 'string' &&
+        (item.price == null || ['string', 'number'].includes(typeof item.price)) &&
+        (item.ingredients == null || typeof item.ingredients === 'string') &&
+        (item.addons == null || (Array.isArray(item.addons) && item.addons.every(addon => typeof addon === 'string'))))))) {
+      return res.status(400).json({ error: 'Invalid menu structure' })
+    }
     try {
       const sanitizedValue =
-        key === 'news' ? sanitizeNewsValue(req.body.value) : req.body.value
+        key === 'news' ? sanitizeNewsValue(req.body.value) :
+        key === 'tastings' ? sanitizeTastingValue(req.body.value) : req.body.value
       const row = await upsertTenantContent(pool, tenant, key, sanitizedValue)
       invalidateTenantPublicCache(
         tenant,

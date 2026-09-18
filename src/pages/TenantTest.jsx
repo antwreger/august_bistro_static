@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import Header from '../components/Header'
-import MobileNav from '../components/MobileNav'
 import Footer from '../components/Footer'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -213,7 +212,6 @@ export default function TenantTest() {
   return (
     <div className="app-root">
       <Header />
-      <MobileNav />
 
       <section className="findus-section">
         <div className="findus-content">

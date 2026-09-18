@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Logo from './Logo.jsx'
+import MobileNav from './MobileNav'
 import { useBooking } from '../context/BookingContext'
 
 function Header() {
@@ -7,6 +8,7 @@ function Header() {
 
   return (
     <header>
+      <MobileNav />
       <Logo />
       <nav id="primary-nav">
         <ul>
@@ -25,7 +27,7 @@ function Header() {
             <Link to="/dryckesprovningar">Provningar</Link>
           </li>
           <li>
-            <button className="nav-link-btn" onClick={() => openModal()}>
+            <button className="nav-link-btn" onClick={(event) => openModal({}, event.currentTarget)}>
               Boka
             </button>
           </li>
@@ -54,6 +56,7 @@ function Header() {
         {/* Instagram SVG here */}
         <a
           className="insta-link"
+          aria-label="August Bistro på Instagram (öppnas i ny flik)"
           href="https://www.instagram.com/augustbistrokungalv/"
           target="_blank"
           rel="noreferrer"

@@ -343,8 +343,7 @@ function normalizeHoursData(value) {
     const hasExplicitLineFields =
       Object.prototype.hasOwnProperty.call(value, 'line1') ||
       Object.prototype.hasOwnProperty.call(value, 'line2') ||
-      Object.prototype.hasOwnProperty.call(value, 'line3') ||
-      Object.prototype.hasOwnProperty.call(value, 'extraLines')
+      Object.prototype.hasOwnProperty.call(value, 'line3')
 
     if (hasExplicitLineFields) {
       lines = [
@@ -354,7 +353,7 @@ function normalizeHoursData(value) {
         ...(Array.isArray(value.extraLines) ? value.extraLines : []),
       ]
     } else if (Array.isArray(value.lines)) {
-      lines = value.lines
+      lines = [...value.lines, ...(Array.isArray(value.extraLines) ? value.extraLines : [])]
     }
   }
 
@@ -616,7 +615,7 @@ function apiItemToBottleUi(row) {
     id: row.id,
     isActive: row.is_active !== false,
     namn: row.name ?? meta.namn ?? '',
-    ålder: alder,
+    ålder: String(alder),
     procent: meta.procent ?? '',
     fat: meta.fat ?? '',
     rökighet: rokighet,
@@ -718,13 +717,15 @@ async function fetchTenantItemsRaw(options = {}) {
   }
 
   const suffix = params.toString()
-  const endpoint = suffix ? `items?${suffix}` : 'items'
+  const itemPath = options.admin ? 'admin/items' : 'items'
+  const endpoint = suffix ? `${itemPath}?${suffix}` : itemPath
   return fetchJson(
     buildTenantApiUrl(endpoint, {
       adminTenant: options.admin === true,
     }),
     {
       noCache: options.admin === true,
+      adminAuth: options.admin === true,
     }
   )
 }
@@ -868,7 +869,13 @@ export function getMenu() {
   return []
 }
 export async function loadMenu(options = {}) {
-  return loadArrayContent('menu', options)
+  const sections = await loadArrayContent('menu', options)
+  if (!sections.every(section => section && typeof section.title === 'string' &&
+    Array.isArray(section.items) && section.items.every(item => item &&
+      typeof item.name === 'string' && (item.addons == null || Array.isArray(item.addons))))) {
+    throw new Error('Matmenyn innehåller ogiltiga uppgifter.')
+  }
+  return sections
 }
 export async function saveMenu(data) {
   await persistContentToApi('menu', data)

@@ -2,7 +2,7 @@ import HittaOss from './HittaOss'
 
 export function Footer() {
   return (
-    <>
+    <footer>
       <HittaOss />
       <div className="image-overlay">
         <img
@@ -12,11 +12,11 @@ export function Footer() {
           alt="August Bistro interiör"
         />
       </div>
-      <footer className="footer">
+      <div className="footer">
         <p className="footer_CTA">© {new Date().getFullYear()} August Bistro</p>
         {/* <p className="footer_CTA_Right">by <a href="https://atreb.se" target="_blank" rel="noopener noreferrer">A3B</a></p> */}
-      </footer>
-    </>
+      </div>
+    </footer>
   )
 }
 

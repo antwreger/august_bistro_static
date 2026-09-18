@@ -1,3 +1,4 @@
+import LoadError from './LoadError'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { loadMenu } from '../utils/dataProvider'
@@ -9,6 +10,7 @@ export default function Menu() {
   const { openModal } = useBooking()
   const location = useLocation()
   const [sections, setSections] = useState([])
+  const [loadError, setLoadError] = useState(false)
   const [isMenuLoaded, setIsMenuLoaded] = useState(false)
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export default function Menu() {
       })
       .catch(() => {
         if (active) {
-          setSections([])
+          setLoadError(true)
           setIsMenuLoaded(true)
         }
       })
@@ -58,7 +60,8 @@ export default function Menu() {
       <div className="menu-content">
         <h1 id="menu-title">Meny</h1>
         <div id="dynamic-menu">
-          {isMenuLoaded && sections.length === 0 && (
+          {loadError && <LoadError message="Kunde inte ladda matmenyn." />}
+          {isMenuLoaded && !loadError && sections.length === 0 && (
             <p className="menu-empty">
               Menyn kan inte visas just nu. Kontakta oss gärna för dagens
               utbud.
@@ -67,7 +70,7 @@ export default function Menu() {
           {sections &&
             sections.map((s, i) => (
               <div className="dyn-section" key={i}>
-                <h3>{s.title}</h3>
+                <h2>{s.title}</h2>
                 <div className="dyn-section__items">
                   {s.items.map((it, j) => (
                     <div className="dyn-item" key={j}>

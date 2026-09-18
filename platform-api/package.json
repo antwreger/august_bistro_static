@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "check:deployment": "node scripts/check-deployment.js"
   },
   "dependencies": {
     "compression": "^1.8.1",

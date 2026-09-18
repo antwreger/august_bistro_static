@@ -8,7 +8,7 @@ Use this path for both routine updates and full deployments. Keep real secrets o
 2. Check and build from the repo root:
 
    ```bash
-   npm install
+   npm ci
    npm run lint
    npm run build
    ```
@@ -30,10 +30,13 @@ Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-a
 Example:
 
 ```bash
-rsync -avz --delete \
+rsync -avz \
   --exclude node_modules \
   --exclude .git \
-  ./platform-api/ user@server:/path/to/platform-api/
+  --exclude '.env*' \
+  --exclude uploads \
+  --exclude storage \
+  ./platform-api/ user@server:/path/to/new-release/platform-api/
 ```
 
 3. SSH into the server.
@@ -43,10 +46,10 @@ rsync -avz --delete \
    cd /path/to/platform-api
    ```
 
-5. Run `npm install` after `platform-api/package.json` changes. This is required when backend dependencies change, for example compression.
+5. Run `npm ci` after `platform-api/package.json` changes. This is required when backend dependencies change, for example compression.
 
    ```bash
-   npm install
+   npm ci
    ```
 
 6. Check whether the production env needs updating. The backend env on DigitalOcean should match the required keys in `platform-api/.env.production.example`, but with the real rotated credentials kept only on the server. Compare:
@@ -70,7 +73,7 @@ rsync -avz --delete \
    pm2 logs august-bistro-api --lines 100
    ```
 
-Common failure: if the browser shows CORS errors but the network request is actually `502 Bad Gateway`, the API is probably down or crashing. Check PM2 logs first. A missing `npm install` after a new dependency can cause this.
+Common failure: if the browser shows CORS errors but the network request is actually `502 Bad Gateway`, the API is probably down or crashing. Check PM2 logs first. A missing `npm ci` after a new dependency can cause this.
 
 ## Missing Production Tenant Recovery
 
@@ -160,12 +163,13 @@ Current public API cache behavior:
 
 ## Deployment Order Summary
 
-1. Build/check locally.
-2. Upload frontend/static `docs/` with `lftp`.
-3. `rsync platform-api/` to server.
-4. Run `npm install` on server if `platform-api/package.json` changed.
-5. Update production env only if required.
-6. Run unapplied migrations if required.
-7. `pm2 restart --update-env`.
-8. Check logs.
-9. Curl frontend, robots, sitemap, API, and CORS.
+Only execute deployment steps after explicit user authorization. See [RELEASE_READINESS.md](RELEASE_READINESS.md) for the repository replacement checks.
+
+1. Build/check locally using the production API URL and tenant slug.
+2. Confirm a restorable database backup and retain the previous frontend/API release.
+3. Sync the API to a separate release directory, preserving server env and upload/storage directories.
+4. Run `npm ci` using the committed backend lockfile.
+5. Verify production environment loading and required schema; apply only reviewed missing migrations.
+6. Switch/restart the backend with the existing environment, then verify health and authenticated inventory access.
+7. Upload the frontend only after the new backend passes those checks.
+8. Check public pages, admin functionality, API and CORS. Retain rollback releases.

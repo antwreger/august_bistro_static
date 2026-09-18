@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // GitHub Pages has no server-side rewrite, so a hard refresh on a
@@ -12,12 +12,16 @@ import react from '@vitejs/plugin-react'
 // docs/ is served by Apache via .htaccess, which already rewrites
 // unknown paths to index.html.
 function githubPagesSpaFallback() {
+  let outputDirectory = ''
   return {
+    configResolved(config: { root: string; build: { outDir: string } }) {
+      outputDirectory = resolve(config.root, config.build.outDir)
+    },
     name: 'github-pages-spa-fallback',
     apply: 'build' as const,
     closeBundle() {
       writeFileSync(
-        resolve(__dirname, 'dist-pages/404.html'),
+        resolve(outputDirectory, '404.html'),
         `<!doctype html>
 <html>
   <head>
@@ -60,11 +64,25 @@ function githubPagesSpaFallback() {
 // Pages (served from /August-2.0/, not the domain root) into its own
 // output dir, so it never touches docs/ — the real, git-tracked
 // production build that Inleed FTP deploys from.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ command, mode }) => {
+  if (command === 'build' && mode !== 'pages') {
+    const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env }
+    let apiUrl: URL
+    try { apiUrl = new URL(env.VITE_API_URL || '') } catch {
+      throw new Error('Production build requires VITE_API_URL. Configure .env.production first.')
+    }
+    if (apiUrl.protocol !== 'https:') throw new Error('Production VITE_API_URL must use HTTPS.')
+    if (!env.VITE_TENANT_SLUG || /your[_-]|replace-with/.test(env.VITE_TENANT_SLUG)) {
+      throw new Error('Production build requires the actual VITE_TENANT_SLUG.')
+    }
+    if (env.VITE_USE_MOCK_DATA === 'true') throw new Error('Production builds must not use mock data.')
+  }
+  return ({
   plugins: [react(), mode === 'pages' && githubPagesSpaFallback()],
   base: mode === 'pages' ? '/August-2.0/' : '/',
   build: {
     outDir: mode === 'pages' ? 'dist-pages' : 'docs',
     emptyOutDir: true,
   },
-}))
+})
+})

@@ -113,6 +113,16 @@ function normalizeEmail(email) {
 
 export function normalizeBookingRequest(payload) {
   const bookingType = trimString(payload?.booking_type) || 'middag'
+  const invalid = message => { const error = new Error(message); error.code = 'INVALID_BOOKING_REQUEST'; throw error }
+  if (!Object.hasOwn(BOOKING_TYPE_LABELS, bookingType)) invalid('Välj en giltig bokningstyp.')
+  const date = requireField(payload, 'date', 'datum')
+  const time = requireField(payload, 'time', 'tid')
+  const guests = requireField(payload, 'guests', 'antal personer')
+  const parsed = new Date(`${date}T12:00:00Z`)
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date())
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date || date < today) invalid('Välj ett giltigt datum från och med idag.')
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) invalid('Ange en giltig tid (HH:MM).')
+  if (!/^\d+$/.test(guests) || Number(guests) < 1 || Number(guests) > 100) invalid('Ange mellan 1 och 100 personer. Kontakta oss för större sällskap.')
   const specialNeeds = trimString(payload?.special_needs)
   const tastingTitle = trimString(payload?.tastingTitle)
 
@@ -121,9 +131,9 @@ export function normalizeBookingRequest(payload) {
     bookingTypeLabel: BOOKING_TYPE_LABELS[bookingType] || bookingType,
     name: requireField(payload, 'name', 'namn'),
     email: normalizeEmail(payload?.email),
-    date: requireField(payload, 'date', 'datum'),
-    time: requireField(payload, 'time', 'tid'),
-    guests: requireField(payload, 'guests', 'antal personer'),
+    date,
+    time,
+    guests,
     specialNeeds,
     tastingTitle,
   }

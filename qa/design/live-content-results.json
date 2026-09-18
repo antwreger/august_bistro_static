@@ -1,0 +1,202 @@
+[
+  {
+    "engine": "chromium",
+    "width": 390,
+    "path": "/",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 390,
+    "path": "/meny",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 390,
+    "path": "/dryck",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 390,
+    "path": "/aktuellt",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 390,
+    "path": "/dryckesprovningar",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/meny",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/dryck",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/aktuellt",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "path": "/dryckesprovningar",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 390,
+    "path": "/",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 390,
+    "path": "/meny",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 390,
+    "path": "/dryck",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 390,
+    "path": "/aktuellt",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 390,
+    "path": "/dryckesprovningar",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/meny",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/dryck",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/aktuellt",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "path": "/dryckesprovningar",
+    "overflow": false,
+    "alerts": [],
+    "brokenImages": [],
+    "errors": [],
+    "passed": true
+  }
+]

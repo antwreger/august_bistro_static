@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useState, useCallback, useRef } from 'react'
 import BookingModal from '../components/BookingModal'
 
 const BookingContext = createContext()
@@ -46,23 +46,25 @@ export function useBooking() {
 }
 
 export function BookingProvider({ children }) {
+  const returnFocusRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const [prefill, setPrefill] = useState({})
 
-  const openModal = (initialData = {}) => {
+  const openModal = (initialData = {}, trigger) => {
+    returnFocusRef.current = trigger || initialData?.currentTarget || document.activeElement
     setPrefill(normalizeBookingPrefill(initialData))
     setIsOpen(true)
   }
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setIsOpen(false)
     setPrefill({})
-  }
+  }, [])
 
   return (
     <BookingContext.Provider value={{ openModal, closeModal }}>
       {children}
-      <BookingModal open={isOpen} onClose={closeModal} prefill={prefill} />
+      <BookingModal returnFocusRef={returnFocusRef} open={isOpen} onClose={closeModal} prefill={prefill} />
     </BookingContext.Provider>
   )
 }
