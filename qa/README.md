@@ -80,3 +80,29 @@ VITE_API_URL=https://api.augustbistro.se VITE_TENANT_SLUG=a3d_dev npm run build 
 ```
 
 See [release readiness](../RELEASE_READINESS.md) for live read evidence and remaining server verification. `live-content-check.mjs` expects that build served locally on port 5174 and renders public GET snapshots in Chromium/WebKit. It does not test production writes or new backend compatibility.
+
+## Customer catalogue fixes
+
+Run `node --test qa/bottle-save-regression.mjs` for the individual-save contract,
+including stable IDs, stale edits, retries, validation and rollback. These tests
+use a simulated database. Run `node qa/bottle-ui-regression.mjs` for simulated
+DOM interaction tests (the existing esbuild and jsdom dependencies are used).
+They cover grouped filters, URL restoration, blocked editing after load failure,
+and editor retention after save failure. They do not measure browser layout.
+
+The catalogue editor now writes one bottle through `PUT /api/public/:tenant/items/:itemId`.
+Admin reads include an opaque `revision` string. Updates must send that exact
+revision; new bottles send null and a client-generated UUID. Successful retries
+with the same saved content return the current revision. A 409 keeps the form
+open so the editor can preserve their changes before reloading current data.
+
+Deploy the API before the new frontend. The old whole-catalogue replacement
+endpoint returns 409 with a refresh instruction, preventing older browser tabs
+from overwriting newer edits. No database schema migration is required. Public
+responses continue to omit private metadata and inactive items. The editor's
+visibility checkbox hides/restores a bottle without deleting its record.
+
+Before customer rollout, verify saves against a disposable PostgreSQL database,
+including two simultaneous editor sessions. Check the native dialog, focus
+restoration, 320px/390px layouts, enlarged text and long catalogues in real
+browsers. The simulated tests do not establish those results.

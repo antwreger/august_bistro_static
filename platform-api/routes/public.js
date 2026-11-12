@@ -17,6 +17,7 @@ import {
   getTenantContents,
   requireTenant,
   replaceItemsByTenant,
+  saveItemByTenant,
   upsertTenantContent,
 } from '../helpers/bottles.js'
 import {
@@ -314,6 +315,8 @@ function assertBookingRateLimit(req, tenant, booking) {
 }
 
 function handleRouteError(res, err, defaultMessage) {
+  if (err?.code === 'INVALID_ITEM') return res.status(400).json({ error: err.message })
+  if (err?.code === 'ITEM_CONFLICT') return res.status(409).json({ error: err.message })
   if (err && err.code === 'INVALID_BOOKING_REQUEST') {
     return res.status(400).json({ error: err.message })
   }
@@ -547,27 +550,20 @@ router.post(
   }
 )
 
-router.put(
-  '/:tenant/items/replace',
-  requireAdminAuth,
-  requireAdminTenantAccess,
-  async (req, res) => {
-    const { tenant } = req.params
-    const { items } = req.body || {}
+// Old browser bundles must refresh instead of replacing a whole catalogue.
+router.put('/:tenant/items/replace', requireAdminAuth, requireAdminTenantAccess, (_req, res) => {
+  res.status(409).json({ error: 'Uppdatera sidan för att använda den nya flaskredigeraren.' })
+})
 
-    if (!Array.isArray(items)) {
-      return res.status(400).json({ error: 'Request body must contain items[]' })
-    }
-
-    try {
-      const result = await replaceItemsByTenant(pool, tenant, items)
-      invalidateTenantPublicCache(tenant, ['items', 'categories'])
-      return res.json({ ok: true, ...result })
-    } catch (err) {
-      return handleRouteError(res, err, 'Failed to save items')
-    }
+router.put('/:tenant/items/:itemId', requireAdminAuth, requireAdminTenantAccess, async (req, res) => {
+  try {
+    const result = await saveItemByTenant(pool, req.params.tenant, req.params.itemId, req.body)
+    invalidateTenantPublicCache(req.params.tenant, ['items', 'categories'])
+    res.json(result)
+  } catch (error) {
+    handleRouteError(res, error, 'Kunde inte spara flaskan.')
   }
-)
+})
 
 router.put(
   '/:tenant/content/:key',

@@ -764,9 +764,7 @@
   .cat-btn {
     padding: 10px 14px;
   }
-  /* 'Alla' isn't rendered on mobile, so the remaining Whiskey/Rom
-     pair splits the row evenly instead of hugging its own text
-     width like the 3-button desktop row does. */
+  /* Keep all category choices equally reachable on mobile. */
   .category-toggles .cat-btn {
     flex: 1;
     text-align: center;

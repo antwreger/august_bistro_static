@@ -1,10 +1,13 @@
+import DrinkCard from '../DrinkCard'
+import '../../dryck.css'
 import LoadError from '../LoadError'
-import React, { useState, useEffect } from 'react'
-import { deleteTenantItem, getBottles, saveBottles } from '../../utils/dataProvider'
+import React, { useState, useEffect, useRef } from 'react'
+import { deleteTenantItem, getBottles, saveBottle } from '../../utils/dataProvider'
 import { Plus, Search, Edit2, Trash2, X, Eye } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
+  isActive: true,
   pris: '',
   ålder: '',
   procent: '',
@@ -59,6 +62,7 @@ function buildFormData(item = {}) {
 
   return {
     ...INITIAL_FORM_STATE,
+    isActive: item.isActive !== false,
     pris: item.pris ?? '',
     ålder: item.ålder || '',
     procent: item.procent || '',
@@ -93,6 +97,12 @@ export default function BottleManager() {
 
   // Form State
   const [formData, setFormData] = useState(INITIAL_FORM_STATE)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const pendingSave = useRef(false)
+  const newItemId = useRef(null)
+  const initialForm = useRef('')
+  const dialogRef = useRef(null)
   const hasEditingId = editingId !== null && editingId !== undefined
 
   useEffect(() => {
@@ -109,17 +119,32 @@ export default function BottleManager() {
     }
   }
 
-  const handleSaveData = async (newData) => {
-    try {
-      await saveBottles(newData)
-      await loadData()
-      return true
-    } catch (err) {
-      console.error('Failed to save bottles', err)
-      window.alert('Kunde inte spara ändringen i databasen.')
-      return false
-    }
+  const closeEditor = () => {
+    if (pendingSave.current) return
+    if (JSON.stringify(formData) !== initialForm.current &&
+        !window.confirm('Vill du stänga utan att spara ändringarna?')) return
+    setIsModalOpen(false)
   }
+
+  useEffect(() => {
+    if (!isModalOpen) return
+    const previousFocus = document.activeElement
+    const dialog = dialogRef.current
+    dialog.showModal()
+    return () => { dialog.close(); previousFocus?.focus() }
+  }, [isModalOpen])
+
+  useEffect(() => {
+    if (!isModalOpen) return
+    const warn = (event) => {
+      if (JSON.stringify(formData) !== initialForm.current) {
+        event.preventDefault()
+        event.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [isModalOpen, formData])
 
   // Filter items based on search
   const currentItems = data[activeTab] || []
@@ -156,14 +181,21 @@ export default function BottleManager() {
 
   const openAddModal = () => {
     setEditingId(null)
-    setFormData(buildFormData())
+    const next = buildFormData()
+    initialForm.current = JSON.stringify(next)
+    newItemId.current = crypto.randomUUID()
+    setSaveError('')
+    setFormData(next)
     setIsModalOpen(true)
   }
 
   const openEditModal = (e, item) => {
     e.stopPropagation()
     setEditingId(item.id)
-    setFormData(buildFormData(item))
+    const next = buildFormData(item)
+    initialForm.current = JSON.stringify(next)
+    setSaveError('')
+    setFormData(next)
     setIsModalOpen(true)
   }
 
@@ -173,6 +205,8 @@ export default function BottleManager() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (pendingSave.current) return
+    setSaveError('')
     const existingItem = hasEditingId
       ? currentItems.find((item) => item.id === editingId)
       : null
@@ -189,6 +223,7 @@ export default function BottleManager() {
         ? existingItem.namn
         : composedName
 
+    if (!bottleName.trim()) { setSaveError('Ange ett namn för flaskan.'); return }
     const itemToSave = {
       namn: bottleName,
       pris: Number(formData.pris),
@@ -211,25 +246,24 @@ export default function BottleManager() {
       buteljerad: formData.buteljerad,
       buteljerare: formData.buteljerare,
       stil: formData.stil,
-      isActive: existingItem?.isActive ?? true,
-      id: hasEditingId ? editingId : Date.now(),
+      isActive: formData.isActive,
+      id: hasEditingId ? editingId : newItemId.current,
+      revision: existingItem?.revision,
     }
 
-    let updatedList
-    if (hasEditingId) {
-      updatedList = currentItems.map((item) =>
-        item.id === editingId ? itemToSave : item
-      )
-    } else {
-      updatedList = [itemToSave, ...currentItems]
-    }
-
-    const didSave = await handleSaveData({
-      ...data,
-      [activeTab]: updatedList,
-    })
-    if (didSave) {
+    pendingSave.current = true
+    setSaving(true)
+    try {
+      const saved = await saveBottle(itemToSave, activeTab === 'whiskey' ? 'whiskey' : 'rum')
+      setData(previous => ({ ...previous, [activeTab]: hasEditingId
+        ? previous[activeTab].map(item => item.id === saved.id ? saved : item)
+        : [saved, ...previous[activeTab]] }))
       setIsModalOpen(false)
+    } catch (error) {
+      setSaveError(error.message || 'Kunde inte spara. Dina ändringar finns kvar i formuläret.')
+    } finally {
+      pendingSave.current = false
+      setSaving(false)
     }
   }
 
@@ -260,6 +294,7 @@ export default function BottleManager() {
         <input
           type="text"
           className="search-input-field"
+          aria-label="Sök flaskor"
           placeholder="Sök på destilleri, serie, flaska, extra info..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -306,73 +341,9 @@ export default function BottleManager() {
               </div>
 
               {isExpanded && (
-                <div className="detail-grid-2">
-                  {item.destilleri && (
-                    <div>
-                      <strong className="text-color-brand">Destilleri:</strong>{' '}
-                      {item.destilleri}
-                    </div>
-                  )}
-                  {item.serie && (
-                    <div>
-                      <strong className="text-color-brand">Serie:</strong>{' '}
-                      {item.serie}
-                    </div>
-                  )}
-                  {item.fat && (
-                    <div>
-                      <strong className="text-color-brand">Fat:</strong>{' '}
-                      {item.fat}
-                    </div>
-                  )}
-                  {item.rökighet && (
-                    <div>
-                      <strong className="text-color-brand">Rökighet:</strong>{' '}
-                      {item.rökighet}
-                    </div>
-                  )}
-                  {item.region && (
-                    <div>
-                      <strong className="text-color-brand">Region:</strong>{' '}
-                      {item.region}
-                    </div>
-                  )}
-                  {item.land && (
-                    <div>
-                      <strong className="text-color-brand">Land:</strong>{' '}
-                      {item.land}
-                    </div>
-                  )}
-                  {item.stil && (
-                    <div>
-                      <strong className="text-color-brand">Stil:</strong>{' '}
-                      {item.stil}
-                    </div>
-                  )}
-                  {item.importör && (
-                    <div>
-                      <strong className="text-color-brand">Importör:</strong>{' '}
-                      {item.importör}
-                    </div>
-                  )}
-                  {item.buteljerad && (
-                    <div>
-                      <strong className="text-color-brand">Buteljerad:</strong>{' '}
-                      {item.buteljerad}
-                    </div>
-                  )}
-                  {item.buteljerare && (
-                    <div>
-                      <strong className="text-color-brand">Buteljerare:</strong>{' '}
-                      {item.buteljerare}
-                    </div>
-                  )}
-                  {item.fritext && (
-                    <div>
-                      <strong className="text-color-brand">Mer info:</strong>{' '}
-                      {item.fritext}
-                    </div>
-                  )}
+                <div className="bottle-public-preview" onClick={event => event.stopPropagation()}>
+                  <p>Förhandsvisning av den publika dryckeslistan</p>
+                  <ul className="dryck-list"><DrinkCard item={item} defaultExpanded /></ul>
                 </div>
               )}
 
@@ -417,26 +388,30 @@ export default function BottleManager() {
       </div>
 
       {isModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
+        <dialog ref={dialogRef} className="bottle-editor-dialog" aria-labelledby="bottle-editor-title" onCancel={(event) => { event.preventDefault(); closeEditor() }}>
           <div
             className="manager-card modal-content large"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="layout-row-between margin-bottom-xl">
-              <h2 className="margin-none">
+              <h2 id="bottle-editor-title" className="margin-none">
                 {hasEditingId ? 'Redigera Flaska' : 'Lägg till Flaska'} (
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})
               </h2>
               <button aria-label="Stäng"
                 type="button"
                 className="btn-icon text-alert"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeEditor}
               >
                 <X size={24} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="grid-form-2">
+            <form onSubmit={handleSubmit}>
+              {saveError && <p role="alert">{saveError}</p>}
+              <fieldset disabled={saving} className="grid-form-2 bottle-editor-fields">
+              <label className="span-2"><input type="checkbox" checked={formData.isActive}
+                onChange={event => setFormData({ ...formData, isActive: event.target.checked })} /> Visa i den publika dryckeslistan</label>
               <div className="form-group">
                 <label className="form-label" htmlFor="bottlemanager-field-1">Destilleri</label>
                 <input id="bottlemanager-field-1"
@@ -474,6 +449,8 @@ export default function BottleManager() {
                 <label className="form-label" htmlFor="bottlemanager-field-4">Pris (kr/cl) *</label>
                 <input id="bottlemanager-field-4"
                   type="number"
+                  min="0"
+                  step="0.01"
                   required
                   className="form-control"
                   value={formData.pris}
@@ -617,17 +594,18 @@ export default function BottleManager() {
                 <button
                   type="button"
                   className="btn-secondary danger"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={closeEditor}
                 >
                   Avbryt
                 </button>
                 <button type="submit" className="btn-primary">
-                  Spara Flaska
+                  {saving ? 'Sparar…' : 'Spara Flaska'}
                 </button>
               </div>
+              </fieldset>
             </form>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   )

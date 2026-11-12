@@ -1,3 +1,4 @@
+import DrinkCard from '../components/DrinkCard'
 import LoadError from '../components/LoadError'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import useFadeOnScroll from '../hooks/useFadeOnScroll'
@@ -11,112 +12,6 @@ import { previewBottles } from '../mockData/previewBottles'
 import { Link, useSearchParams } from 'react-router-dom'
 import '../dryck.css'
 import '../aktuellt.css'
-
-function DrinkCard({ item }) {
-  const [expanded, setExpanded] = useState(false)
-
-  // Determine if we have extra info to show
-  // (We show a few fields in summary, rest in details)
-  const hasDetails = true
-
-  return (
-    <li className={`dryck-item ${expanded ? 'expanded' : ''}`}>
-      <div
-        className="dryck-item-header"
-        onClick={() => setExpanded(!expanded)}
-        role="button"
-        tabIndex={0}
-        aria-expanded={expanded}
-        aria-label={`${expanded ? 'Stäng detaljer för' : 'Visa mer info om'} ${item.namn}`}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') setExpanded(!expanded)
-        }}
-      >
-        <div className="dryck-info-left">
-          <div className="dryck-name">{item.namn}</div>
-          <div className="dryck-meta">
-            {item.ålder}{' '}
-            {item.ålder !== 'NAS' &&
-            item.ålder !== 'blend' &&
-            !item.ålder.includes('år')
-              ? 'år'
-              : ''}{' '}
-            • {item.procent} • {item.pris} kr/cl
-          </div>
-        </div>
-        <div className="dryck-info-right">
-          <span
-            className={`dryck-more-chevron ${expanded ? 'open' : ''}`}
-            aria-hidden="true"
-          />
-        </div>
-      </div>
-
-      {expanded && (
-        <div className="dryck-details-panel">
-          <div className="dryck-details-grid">
-            {item.fat && (
-              <div className="detail-row">
-                <span className="detail-label">Fat:</span>
-                <span className="detail-value">{item.fat}</span>
-              </div>
-            )}
-            {item.rökighet && (
-              <div className="detail-row">
-                <span className="detail-label">Rökighet:</span>
-                <span className="detail-value">{item.rökighet}</span>
-              </div>
-            )}
-            {item.destilleri && (
-              <div className="detail-row">
-                <span className="detail-label">Destilleri:</span>
-                <span className="detail-value">{item.destilleri}</span>
-              </div>
-            )}
-            {item.stil && (
-              <div className="detail-row">
-                <span className="detail-label">Stil:</span>
-                <span className="detail-value">{item.stil}</span>
-              </div>
-            )}
-            {item.importör && (
-              <div className="detail-row">
-                <span className="detail-label">Importör:</span>
-                <span className="detail-value">{item.importör}</span>
-              </div>
-            )}
-            {item.region && (
-              <div className="detail-row detail-region-land">
-                <span className="detail-label">Region/Land:</span>
-                <span className="detail-value">
-                  {item.region}, {item.land}
-                </span>
-              </div>
-            )}
-            {item.buteljerad && (
-              <div className="detail-row detail-bottled-year">
-                <span className="detail-label">Buteljerad:</span>
-                <span className="detail-value">{item.buteljerad}</span>
-              </div>
-            )}
-            {item.buteljerare && (
-              <div className="detail-row detail-bottler">
-                <span className="detail-label">Buteljerare:</span>
-                <span className="detail-value">{item.buteljerare}</span>
-              </div>
-            )}
-            {item.fritext && (
-              <div className="detail-row detail-more-info">
-                <span className="detail-label">Mer info:</span>
-                <span className="detail-value">{item.fritext}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </li>
-  )
-}
 
 function getItemSearchString(item) {
   return [
@@ -228,8 +123,9 @@ export default function App() {
   useFadeOnScroll()
   useFadeNearHeader()
   useScrollToMiddle()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [loadError, setLoadError] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [data, setData] = useState({ whiskey: [], rums: [] })
 
   useEffect(() => {
@@ -239,49 +135,41 @@ export default function App() {
         if (import.meta.env.VITE_USE_MOCK_DATA === 'true') setData(previewBottles)
         else setLoadError(true)
       })
+      .finally(() => setLoading(false))
   }, [])
 
   const { whiskey = [], rums = [] } = data || {}
-  const [search, setSearch] = useState('')
-  const [showFilter, setShowFilter] = useState(false)
+  const search = searchParams.get('q') || ''
   const requestedCategory = searchParams.get('category')
-
-  // 'Alla' doesn't exist as a mobile toggle, so an explicit
-  // ?category=all deep link on mobile falls through to the same
-  // default as no category at all.
-  const [categoryFilter, setCategoryFilter] = useState(() => {
-    if (requestedCategory === 'whiskey' || requestedCategory === 'rom') {
-      return requestedCategory
-    }
-    return window.innerWidth <= 800 ? 'whiskey' : 'all'
-  }) // 'all' | 'whiskey' | 'rom'
-  const [selectedTags, setSelectedTags] = useState([])
-
-  // Collapsible state for <800px view
+  const categoryFilter = ['whiskey', 'rom'].includes(requestedCategory) ? requestedCategory : 'all'
+  const selectedTags = searchParams.getAll('filter').filter(value => {
+    try {
+      const parsed = JSON.parse(value)
+      return Array.isArray(parsed) && parsed.length === 2 && FILTER_CATEGORY_ORDER.includes(parsed[0]) && typeof parsed[1] === 'string'
+    } catch { return false }
+  })
+  const updateQuery = (key, values) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous)
+    next.delete(key)
+    for (const value of values) if (value) next.append(key, value)
+    return next
+  }, { replace: true })
+  const setSearch = value => updateQuery('q', [value])
+  const setSelectedTags = value => updateQuery('filter', typeof value === 'function' ? value(selectedTags) : value)
+  const setCategoryFilter = value => setSearchParams(previous => {
+    const next = new URLSearchParams(previous)
+    next.set('category', value)
+    next.delete('filter')
+    return next
+  }, { replace: true })
+  const [showFilter, setShowFilter] = useState(false)
   const [whiskeyOpen, setWhiskeyOpen] = useState(true)
   const [rumOpen, setRumOpen] = useState(true)
 
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 800)
-
-  useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth <= 800)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  // Only an explicit ?category= in the URL should override the
-  // user's current selection after mount — a resize shouldn't yank
-  // someone back to a default mid-session.
-  useEffect(() => {
-    if (requestedCategory === 'whiskey' || requestedCategory === 'rom') {
-      setCategoryFilter(requestedCategory)
-    }
-  }, [requestedCategory])
-
   const allTags = useMemo(() => {
-    const allItems = [...(whiskey || []), ...(rums || [])]
+    const allItems = categoryFilter === 'whiskey' ? whiskey : categoryFilter === 'rom' ? rums : [...whiskey, ...rums]
     return getUniqueTags(allItems)
-  }, [whiskey, rums])
+  }, [whiskey, rums, categoryFilter])
 
   const toggleTag = (tag) => {
     setSelectedTags((prev) =>
@@ -290,40 +178,14 @@ export default function App() {
   }
 
   const matchTags = useCallback((item) => {
-    if (selectedTags.length === 0) return true
-
-    return selectedTags.every((tag) => {
-      // Age Range Logic
-      if (tag.includes('år') && (tag.includes('-') || tag.includes('+'))) {
-        const age = parseAge(item.ålder)
-        if (age === null) return false
-        if (tag === '0-10 år') return age <= 10
-        if (tag === '11-15 år') return age > 10 && age <= 15
-        if (tag === '16-20 år') return age > 15 && age <= 20
-        if (tag === '21+ år') return age > 20
-        // Fallback if tag format matches but logic missed
-        return false
-      }
-
-      // Check standard properties (Exact Match)
-      const exactProps = [
-        item.region,
-        item.land,
-        item.stil,
-        item.destilleri,
-        item.rökighet,
-        item.ålder, // matches 'NAS'
-      ]
-      if (exactProps.includes(tag)) return true
-
-      // Check Fat (Split Match)
-      if (item.fat) {
-        const fats = item.fat.split('&').map((f) => f.trim())
-        if (fats.includes(tag)) return true
-      }
-
-      return false
-    })
+    const itemTags = getUniqueTags([item])
+    const groups = new Map()
+    for (const selection of selectedTags) {
+      const [group, tag] = JSON.parse(selection)
+      if (!groups.has(group)) groups.set(group, [])
+      groups.get(group).push(tag)
+    }
+    return [...groups].every(([group, tags]) => tags.some(tag => itemTags[group]?.includes(tag)))
   }, [selectedTags])
 
   const filteredWhiskey = useMemo(() => {
@@ -416,14 +278,14 @@ export default function App() {
             <div className="dryck-top-bar">
               <div className="dryck-top-row dryck-browse-row">
                 <div className="category-toggles">
-                  {!isMobile && (
+                  {(
                     <button
                       type="button"
                       className={`cat-btn ${
                         categoryFilter === 'all' ? 'active' : ''
                       }`}
                       aria-pressed={categoryFilter === 'all'}
-                      onClick={() => setCategoryFilter('all')}
+                      onClick={() => { setCategoryFilter('all') }}
                     >
                       Alla
                     </button>
@@ -434,7 +296,7 @@ export default function App() {
                       categoryFilter === 'whiskey' ? 'active' : ''
                     }`}
                     aria-pressed={categoryFilter === 'whiskey'}
-                    onClick={() => setCategoryFilter('whiskey')}
+                    onClick={() => { setCategoryFilter('whiskey') }}
                   >
                     Whiskey
                   </button>
@@ -444,7 +306,7 @@ export default function App() {
                       categoryFilter === 'rom' ? 'active' : ''
                     }`}
                     aria-pressed={categoryFilter === 'rom'}
-                    onClick={() => setCategoryFilter('rom')}
+                    onClick={() => { setCategoryFilter('rom') }}
                   >
                     Rom
                   </button>
@@ -453,6 +315,7 @@ export default function App() {
                 <div className="search-wrap">
                   <input
                     type="text"
+                    aria-label="Sök dryck"
                     placeholder="Sök dryck..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -513,15 +376,18 @@ export default function App() {
                       className="active-filter-chip"
                       onClick={() => toggleTag(tag)}
                     >
-                      {tag} <span aria-hidden="true">✕</span>
+                      {JSON.parse(tag)[1]} <span aria-hidden="true">✕</span>
                     </button>
                   ))}
                   <button
                     type="button"
                     className="clear-filter-btn"
                     onClick={() => {
-                      setSelectedTags([])
-                      setSearch('')
+                      setSearchParams(previous => {
+                        const next = new URLSearchParams(previous)
+                        next.delete('q'); next.delete('filter')
+                        return next
+                      }, { replace: true })
                     }}
                   >
                     Rensa alla filter
@@ -553,10 +419,10 @@ export default function App() {
                           type="button"
                           key={tag}
                           className={`filter-tag ${
-                            selectedTags.includes(tag) ? 'active' : ''
+                            selectedTags.includes(JSON.stringify([category, tag])) ? 'active' : ''
                           }`}
-                          onClick={() => toggleTag(tag)}
-                          aria-pressed={selectedTags.includes(tag)}
+                          onClick={() => toggleTag(JSON.stringify([category, tag]))}
+                          aria-pressed={selectedTags.includes(JSON.stringify([category, tag]))}
                         >
                           {tag}
                         </button>
@@ -588,6 +454,11 @@ export default function App() {
               </h2>
             )}
 
+            <p role="status" aria-live="polite">
+              {loading ? 'Laddar drycker…' : !loadError &&
+                (categoryFilter === 'whiskey' ? filteredWhiskey.length : categoryFilter === 'rom' ? filteredRums.length : filteredWhiskey.length + filteredRums.length) === 0
+                  ? 'Inga drycker hittades. Prova att ändra sökningen eller rensa filtren.' : ''}
+            </p>
             <div
               className={`dryck-container-flex view-mode-list ${
                 categoryFilter !== 'all' ? 'single-category' : ''

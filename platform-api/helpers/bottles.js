@@ -55,7 +55,8 @@ const ITEMS_BASE_QUERY = `
     i.sort_order,
     i.metadata,
     i.created_at,
-    i.updated_at
+    i.updated_at,
+    i.updated_at::text AS revision
   FROM public.items i
   JOIN public.categories c
     ON c.tenant_id = i.tenant_id
@@ -496,6 +497,80 @@ export async function deleteItemByTenant(pool, tenantSlug, itemId) {
   } catch (err) {
     await client.query('ROLLBACK')
     throw err
+  } finally {
+    client.release()
+  }
+}
+
+// A caller-generated UUID makes retrying a create safe after a lost response.
+export async function saveItemByTenant(pool, tenantSlug, itemId, payload) {
+  if (!isUuid(itemId)) throw createError('INVALID_ITEM_ID', 'Invalid item id', { itemId })
+  const { item, revision } = payload || {}
+  const price = Number(item?.price_text)
+  if (!item || typeof item.name !== 'string' || !item.name.trim() ||
+      !['whiskey', 'rum'].includes(item.category) ||
+      item.price_text === '' || item.price_text == null || !Number.isFinite(price) || price < 0 ||
+      typeof item.is_active !== 'boolean' ||
+      !item.metadata || typeof item.metadata !== 'object' || Array.isArray(item.metadata) ||
+      (revision !== null && typeof revision !== 'string')) {
+    throw createError('INVALID_ITEM', 'Kontrollera namn, kategori och pris.')
+  }
+  const stock = item.metadata.lagerantal
+  if (stock !== '' && stock != null && (!Number.isInteger(Number(stock)) || Number(stock) < 0)) {
+    throw createError('INVALID_ITEM', 'Antal på lager måste vara ett heltal som är minst noll.')
+  }
+  const tenant = await requireTenant(pool, tenantSlug)
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    // Serialize creates and edits for this venue, including requests for a new UUID.
+    await client.query('SELECT id FROM public.tenants WHERE id = $1 FOR UPDATE', [tenant.id])
+    const existing = await client.query(
+      'SELECT *, updated_at::text AS revision FROM public.items WHERE tenant_id = $1 AND id = $2 FOR UPDATE',
+      [tenant.id, itemId]
+    )
+    const current = existing.rows[0]
+    if (current && current.revision !== revision) {
+      const same = current.name === item.name.trim() &&
+        current.price_text === String(item.price_text) && current.is_active === item.is_active &&
+        (current.description || '') === (item.description || '') &&
+        Object.keys(item.metadata).every(key => JSON.stringify(current.metadata?.[key]) === JSON.stringify(item.metadata[key]))
+      if (same) {
+        await client.query('COMMIT')
+        return { id: itemId, revision: current.revision }
+      }
+    }
+    if ((current && current.revision !== revision) || (!current && revision !== null)) {
+      throw createError('ITEM_CONFLICT', 'Flaskan har ändrats eller tagits bort. Ladda om listan innan du försöker igen.')
+    }
+    let categoryId = current?.category_id
+    if (!current) {
+      const category = await client.query(
+        'SELECT id FROM public.categories WHERE tenant_id = $1 AND (lower(name) = ANY($2::text[]) OR lower(slug) = ANY($2::text[])) ORDER BY sort_order, name LIMIT 1',
+        [tenant.id, item.category === 'whiskey' ? ['whiskey', 'whisky'] : ['rum', 'rom', 'rums']]
+      )
+      categoryId = category.rows[0]?.id
+      if (!categoryId) {
+        const created = await client.query(
+          'INSERT INTO public.categories (tenant_id, name, slug, sort_order) VALUES ($1, $2, $2, $3) RETURNING id',
+          [tenant.id, item.category, item.category === 'whiskey' ? 10 : 20]
+        )
+        categoryId = created.rows[0].id
+      }
+    }
+    const values = [tenant.id, itemId, categoryId, item.name.trim(), item.description || null,
+      String(item.price_text), item.is_active, JSON.stringify(item.metadata)]
+    const result = current
+      ? await client.query(`UPDATE public.items SET name = $4, description = $5, price_text = $6,
+          is_active = $7, metadata = (metadata - 'ålder' - 'rökighet' - 'importör') || $8::jsonb, updated_at = clock_timestamp()
+          WHERE tenant_id = $1 AND id = $2 AND category_id = $3 RETURNING id, updated_at::text AS revision`, values)
+      : await client.query(`INSERT INTO public.items (tenant_id, id, category_id, name, description, price_text, is_active, metadata)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb) RETURNING id, updated_at::text AS revision`, values)
+    await client.query('COMMIT')
+    return result.rows[0]
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
   } finally {
     client.release()
   }

@@ -613,23 +613,24 @@ function apiItemToBottleUi(row) {
 
   return {
     id: row.id,
+    revision: row.revision,
     isActive: row.is_active !== false,
     namn: row.name ?? meta.namn ?? '',
     ålder: String(alder),
-    procent: meta.procent ?? '',
-    fat: meta.fat ?? '',
-    rökighet: rokighet,
-    destilleri: meta.destilleri ?? '',
-    serie: meta.serie ?? '',
-    flaska: meta.flaska ?? '',
+    procent: String(meta.procent ?? ''),
+    fat: String(meta.fat ?? ''),
+    rökighet: String(rokighet),
+    destilleri: String(meta.destilleri ?? ''),
+    serie: String(meta.serie ?? ''),
+    flaska: String(meta.flaska ?? ''),
     lagerantal: meta.lagerantal ?? '',
-    region: meta.region ?? '',
-    land: meta.land ?? '',
-    stil: meta.stil ?? '',
-    importör: importor,
-    buteljerad: meta.buteljerad ?? '',
-    buteljerare: meta.buteljerare ?? '',
-    fritext: meta.fritext ?? '',
+    region: String(meta.region ?? ''),
+    land: String(meta.land ?? ''),
+    stil: String(meta.stil ?? ''),
+    importör: String(importor),
+    buteljerad: String(meta.buteljerad ?? ''),
+    buteljerare: String(meta.buteljerare ?? ''),
+    fritext: String(meta.fritext ?? ''),
     pris: Number.isFinite(parsedPrice) ? parsedPrice : 0,
   }
 }
@@ -840,6 +841,14 @@ export async function getBottles(options = {}) {
     whiskey: whiskey.sort(compareBottleNames),
     rums: rums.sort(compareBottleNames),
   }
+}
+
+export async function saveBottle(item, category) {
+  const result = await putJson(buildAdminTenantApiUrl(`items/${encodeURIComponent(item.id)}`), {
+    item: bottleUiToApiItem(item, category),
+    revision: item.revision ?? null,
+  }, { adminAuth: true })
+  return { ...item, revision: result.revision }
 }
 
 export async function saveBottles(data) {
