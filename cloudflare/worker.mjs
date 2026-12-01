@@ -1,0 +1,92 @@
+import { authenticate, createSession, verifySession, sessionCookie } from './access.mjs'
+import { GithubContent } from './github-content.mjs'
+import { HostedStore } from './content-store.mjs'
+import { HostedPublisher } from './publication.mjs'
+import { fail } from './validation.mjs'
+
+const commonHeaders = { 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" }
+const json = (value, status = 200, extra = {}) => Response.json(value, { status, headers: { ...commonHeaders, 'Cache-Control': 'private, no-store', ...extra } })
+async function body(request, max = 65536) {
+  if (!request.headers.get('Content-Type')?.startsWith('application/json')) throw fail(415, 'JSON krävs.')
+  const bytes = await readBytes(request, max)
+  try { return JSON.parse(new TextDecoder().decode(bytes)) } catch { throw fail(400, 'Ogiltig JSON.') }
+}
+async function readBytes(request, max) {
+  if (Number(request.headers.get('Content-Length')) > max) throw fail(413, 'För stor förfrågan.')
+  if (!request.body) return new Uint8Array()
+  const reader = request.body.getReader(), chunks = []; let size = 0
+  while (true) {
+    const { value, done } = await reader.read(); if (done) break
+    size += value.length
+    if (size > max) { await reader.cancel(); throw fail(413, 'För stor förfrågan.') }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(size); let offset = 0
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length }
+  return bytes
+}
+
+// Dependency injection supports signed-token and HTTP tests; production uses
+// the real Access verifier and GitHub client, with no development bypass.
+export function createWorker({ auth = authenticate, gitFactory = env => new GithubContent({ owner: env.CONTENT_OWNER, repository: env.CONTENT_REPOSITORY, token: env.GITHUB_CONTENT_TOKEN }), storeFactory = git => new HostedStore(git) } = {}) {
+  return { async fetch(request, env) {
+    try {
+      const identity = await auth(request, env), url = new URL(request.url)
+      if (!url.pathname.startsWith('/_cms/')) {
+        if (!['GET','HEAD'].includes(request.method)) return json({ error: 'Metoden stöds inte.' }, 405)
+        const response = await env.ASSETS.fetch(request)
+        const result = new Response(response.body, response)
+        for (const [key, value] of Object.entries(commonHeaders)) result.headers.set(key, value)
+        return result
+      }
+      const unsafe = !['GET','HEAD'].includes(request.method)
+      if (url.origin !== env.BETA_ORIGIN || (unsafe && request.headers.get('Origin') !== env.BETA_ORIGIN)) throw fail(403, 'Otillåtet ursprung.')
+      const path = url.pathname.slice('/_cms'.length)
+      if (path === '/session' && request.method === 'POST') {
+        await body(request)
+        const session = await createSession(identity, env)
+        return json({ csrfToken: session.csrfToken, localOnly: false }, 200, { 'Set-Cookie': session.cookie })
+      }
+      const session = await verifySession(request, identity, env, unsafe)
+      if (path === '/session' && request.method === 'GET') return json(session)
+      if (path === '/session' && request.method === 'DELETE') return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0) })
+      const git = gitFactory(env), store = storeFactory(git), publisher = new HostedPublisher(git, env)
+      if (path === '/publish' && request.method === 'POST') { await body(request); return json(await publisher.publish(), 202) }
+      const snapshot = await git.snapshot()
+      if (path === '/publication' && request.method === 'GET') return json(await publisher.status(snapshot))
+      if (path === '/items' && request.method === 'GET') return json(await store.list(snapshot))
+      if (path === '/items/deleted' && request.method === 'GET') return json((await git.readJson(snapshot, 'deleted.json'))?.value.items || [])
+      if (path === '/media' && request.method === 'POST') return json(await store.saveMedia(await readBytes(request, 1024 * 1024), request.headers.get('Content-Type')))
+      const media = path.match(/^\/media\/([a-f0-9]{64}\.(?:png|webp|jpg))$/)
+      if (media && request.method === 'GET') {
+        const entry = await git.read(snapshot, 'media/' + media[1])
+        if (!entry) throw fail(404, 'Bilden finns inte.')
+        return new Response(entry.bytes, { headers: { ...commonHeaders, 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'", 'Content-Type': media[1].endsWith('.jpg') ? 'image/jpeg' : media[1].endsWith('.png') ? 'image/png' : 'image/webp' } })
+      }
+      const document = path.match(/^\/content\/(menu|hours|contact|news|tastings)(?:\/(history|restore))?$/)
+      if (document) {
+        const [, key, action] = document, file = `content/${key}.json`
+        if (!action && request.method === 'GET') {
+          const entry = await git.readJson(snapshot, file)
+          if (!entry) throw fail(404, 'Innehållet finns inte.')
+          return json(entry)
+        }
+        if (!action && request.method === 'PUT') return json(await store.saveDocument(key, await body(request)))
+        if (action === 'history' && request.method === 'GET') return json(await store.history(file))
+        if (action === 'restore' && request.method === 'POST') { const data = await body(request); return json(await store.restoreDocument(key, data.commit, data.revision)) }
+        throw fail(405, 'Metoden stöds inte.')
+      }
+      const item = path.match(/^\/items\/([^/]+)(?:\/(history|restore))?$/)
+      if (item) {
+        const [, id, action] = item, file = store.path(id)
+        if (!action && request.method === 'PUT') return json(await store.save(id, await body(request)))
+        if (!action && request.method === 'DELETE') return json(await store.remove(id, request.headers.get('If-Match')))
+        if (action === 'history' && request.method === 'GET') return json(await store.history(file))
+        if (action === 'restore' && request.method === 'POST') { const data = await body(request); return json(await store.restore(id, data.commit, data.revision)) }
+        throw fail(405, 'Metoden stöds inte.')
+      }
+      throw fail(404, 'Funktionen finns inte.')
+    } catch (error) { return json({ error: error.status ? error.message : 'CMS:et kunde inte utföra åtgärden.' }, error.status || 500) }
+  } }
+}
+export default createWorker()

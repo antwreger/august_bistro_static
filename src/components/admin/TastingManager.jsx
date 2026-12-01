@@ -1,5 +1,5 @@
 import LoadError from '../LoadError'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 import {
@@ -72,7 +72,11 @@ const TASTING_EDITOR_FORMATS = [
   'link',
 ]
 
-export default function TastingManager() {
+export default function TastingManager({ onSaved }) {
+  const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
+  const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
+  const uploads = useRef(0)
+  const [uploading, setUploading] = useState(false)
   const [items, setItems] = useState([])
   const [loadState, setLoadState] = useState('loading')
 
@@ -93,7 +97,7 @@ export default function TastingManager() {
 
     loadTastings({ admin: true })
       .then((rows) => {
-        if (active) { setItems(rows); setLoadState('ready') }
+        if (active) { revision.current = rows.revision; setItems(rows); setLoadState('ready') }
       })
       .catch(() => {
         if (active) setLoadState('error')
@@ -106,16 +110,12 @@ export default function TastingManager() {
 
   const handleSave = async (newData) => {
     try {
-      const savedItems = await saveTastings(newData)
-      setItems(savedItems)
+      const savedItems = await saveTastings(newData, { revision: revision.current })
+      revision.current = savedItems.revision; setItems(savedItems); onSaved?.()
       return true
     } catch (err) {
       console.error('Failed to save tastings', err)
-      window.alert(
-        err?.status === 413
-          ? 'Bilden är fortfarande för stor för den tillfälliga lagringen. Testa en mindre bild.'
-          : 'Kunde inte spara ändringen i databasen.'
-      )
+      setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
       return false
     }
   }
@@ -123,11 +123,14 @@ export default function TastingManager() {
   const handleDelete = async (e, id) => {
     e.stopPropagation()
     if (!window.confirm('Ta bort denna provning?')) return
-    await handleSave(items.filter((i) => i.id !== id))
+    if (pending.current || uploads.current) return
+    pending.current = true; setSaving(true); setSaveError('')
+    try { await handleSave(items.filter((i) => i.id !== id)) } finally { pending.current = false; setSaving(false) }
   }
 
   // --- Add Handling ---
   const openAdd = () => {
+    newItemId.current = crypto.randomUUID(); setSaveError('')
     setEditingId(null)
     setFormData(INITIAL_FORM)
     setIsAddModalOpen(true)
@@ -159,7 +162,7 @@ export default function TastingManager() {
   }
 
   // Shared Submit
-  const handleSubmit = async (e) => {
+  const submitForm = async (e) => {
     e.preventDefault()
 
     let thumbnail = formData.thumbnail
@@ -191,7 +194,7 @@ export default function TastingManager() {
       ...formData,
       details,
       thumbnail,
-      id: hasEditingId ? editingId : Date.now(),
+      id: hasEditingId ? editingId : newItemId.current,
       spots: Number(formData.spots),
       price: Number(formData.price),
     }
@@ -211,6 +214,12 @@ export default function TastingManager() {
     }
   }
 
+  const handleSubmit = async event => {
+    event.preventDefault(); if (pending.current || uploads.current) return
+    pending.current = true; setSaving(true); setSaveError('')
+    try { await submitForm(event) } finally { pending.current = false; setSaving(false) }
+  }
+
   // Form rendering (left side of edit view or inside modal)
   const renderTastingForm = (onCancel) => {
     const handleImageUpload = async (e) => {
@@ -221,6 +230,7 @@ export default function TastingManager() {
         return
       }
 
+      uploads.current += 1; setUploading(true)
       try {
         const optimized = await optimizeImageSource(
           file,
@@ -234,15 +244,16 @@ export default function TastingManager() {
         }))
       } catch (err) {
         console.error('Failed to prepare tasting thumbnail', err)
-        window.alert('Kunde inte förbereda bilden för uppladdning.')
-      }
+        setSaveError(err.message || 'Kunde inte förbereda bilden för uppladdning.')
+      } finally { uploads.current -= 1; setUploading(uploads.current > 0) }
     }
 
     return (
       <form onSubmit={handleSubmit} className="grid-form-2">
+        {saveError && <p role="alert" className="span-2">{saveError}</p>}
         <div className="form-group span-2">
           <label className="form-label" htmlFor="tastingmanager-field-1">Titel</label>
-          <input id="tastingmanager-field-1"
+          <input disabled={saving} id="tastingmanager-field-1"
             required
             className="form-control"
             value={formData.title}
@@ -254,7 +265,7 @@ export default function TastingManager() {
 
         <div className="form-group">
           <label className="form-label" htmlFor="tastingmanager-field-2">Datum</label>
-          <input id="tastingmanager-field-2"
+          <input disabled={saving} id="tastingmanager-field-2"
             type="date"
             required
             className="form-control"
@@ -265,7 +276,7 @@ export default function TastingManager() {
 
         <div className="form-group">
           <label className="form-label" htmlFor="tastingmanager-field-3">Tid</label>
-          <select id="tastingmanager-field-3"
+          <select disabled={saving} id="tastingmanager-field-3"
             required
             className="form-control"
             value={formData.time}
@@ -284,7 +295,7 @@ export default function TastingManager() {
 
         <div className="form-group">
           <label className="form-label" htmlFor="tastingmanager-field-4">Pris (kr)</label>
-          <input id="tastingmanager-field-4"
+          <input disabled={saving} id="tastingmanager-field-4"
             type="number"
             required
             className="form-control"
@@ -297,7 +308,7 @@ export default function TastingManager() {
 
         <div className="form-group">
           <label className="form-label" htmlFor="tastingmanager-field-5">Platser</label>
-          <input id="tastingmanager-field-5"
+          <input disabled={saving} id="tastingmanager-field-5"
             type="number"
             required
             className="form-control"
@@ -314,7 +325,7 @@ export default function TastingManager() {
             <label className="upload-box-label">
               <Upload size={14} className="mr-8" />
               {formData.thumbnail ? 'Ändra bild' : 'Ladda upp bild'}
-              <input
+              <input disabled={saving}
                 type="file"
                 hidden
                 onChange={handleImageUpload}
@@ -322,7 +333,7 @@ export default function TastingManager() {
               />
             </label>
             {formData.thumbnail && (
-              <button
+              <button disabled={saving || uploading}
                 type="button"
                 className="btn-secondary danger"
                 onClick={() =>
@@ -341,7 +352,7 @@ export default function TastingManager() {
 
         <div className="form-group span-2">
           <label className="form-label" htmlFor="tastingmanager-field-6">Kort utdrag</label>
-          <textarea id="tastingmanager-field-6"
+          <textarea disabled={saving} id="tastingmanager-field-6"
             required
             className="form-control"
             rows={3}
@@ -357,6 +368,7 @@ export default function TastingManager() {
           <label className="form-label">Beskrivning</label>
           <div className="quill-wrapper">
             <ReactQuill
+                readOnly={saving}
               theme="snow"
               modules={TASTING_EDITOR_MODULES}
               formats={TASTING_EDITOR_FORMATS}
@@ -370,14 +382,14 @@ export default function TastingManager() {
         </div>
 
         <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
-          <button
+          <button disabled={saving || uploading}
             type="button"
             className="btn-secondary danger"
             onClick={onCancel}
           >
             Avbryt
           </button>
-          <button type="submit" className="btn-primary">
+          <button disabled={saving || uploading} type="submit" className="btn-primary">
             Spara
           </button>
         </div>
@@ -426,7 +438,7 @@ export default function TastingManager() {
     <div className="admin-content-area max-width-container">
       <div className="admin-page-header layout-row-between">
         <h1>Dryckesprovningar</h1>
-        <button
+        <button disabled={saving || uploading}
           className="btn-primary layout-row-center gap-small"
           onClick={openAdd}
         >
@@ -434,6 +446,7 @@ export default function TastingManager() {
         </button>
       </div>
 
+      {saveError && !hasEditingId && !isAddModalOpen && <p role="alert">{saveError}</p>}
       <div className="manager-grid tasting-manager-grid">
         {items.map((item, index) => {
           const itemKey = `${item.id ?? 'missing-id'}-${index}`
@@ -490,7 +503,7 @@ export default function TastingManager() {
                     {item.time ? ` ${item.time}` : ''}
                   </span>
                   {isExpanded && (
-                    <button aria-label="Stäng"
+                    <button disabled={saving || uploading} aria-label="Stäng"
                       className="btn-icon"
                       onClick={(e) => {
                         e.stopPropagation()
@@ -550,7 +563,7 @@ export default function TastingManager() {
 
                 <div className="layout-flex gap-small">
                   {!isExpanded && (
-                    <button aria-label="Förhandsgranska"
+                    <button disabled={saving || uploading} aria-label="Förhandsgranska"
                       className="btn-icon"
                       onClick={(e) => {
                         e.stopPropagation()
@@ -561,13 +574,13 @@ export default function TastingManager() {
                       <Eye size={18} />
                     </button>
                   )}
-                  <button aria-label="Redigera"
+                  <button disabled={saving || uploading} aria-label="Redigera"
                     className="btn-icon"
                     onClick={(e) => startInlineEdit(e, item)}
                   >
                     <Edit2 size={18} />
                   </button>
-                  <button aria-label="Ta bort"
+                  <button disabled={saving || uploading} aria-label="Ta bort"
                     className="btn-icon text-alert"
                     onClick={(e) => handleDelete(e, item.id)}
                   >
@@ -588,16 +601,16 @@ export default function TastingManager() {
 
       {/* Add Modal */}
       {isAddModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsAddModalOpen(false)}>
+        <div className="modal-overlay" onClick={() => { if (!saving && !uploading) setIsAddModalOpen(false) }}>
           <div
             className="manager-card modal-content large"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="layout-row-between margin-bottom-xl">
               <h2 className="margin-none">Ny Provning</h2>
-              <button aria-label="Stäng"
+              <button disabled={saving || uploading} aria-label="Stäng"
                 className="btn-icon text-alert"
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => { if (!saving && !uploading) setIsAddModalOpen(false) }}
               >
                 <X size={24} />
               </button>

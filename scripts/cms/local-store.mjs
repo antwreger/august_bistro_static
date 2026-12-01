@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile, rename, mkdir, readdir, unlink, access } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
-import { validateSiteDocument } from '../../src/utils/siteContent.js'
+import { validateCmsDocument as validateSiteDocument, documentKeys } from './editor-content.mjs'
 import { spawnSync } from 'node:child_process'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -30,7 +30,7 @@ export class LocalCatalogueStore {
       this.git(['commit', '-m', 'Initialize isolated local catalogue'])
     }
     if (this.git(['remote']).trim()) throw new Error('Local CMS storage must not have a Git remote.')
-    if (this.git(['status', '--porcelain', '--', 'bottles', 'content']).trim()) throw new Error('Local CMS content has uncommitted changes. Review or restore the local Git files before starting.')
+    if (this.git(['status', '--porcelain', '--', 'bottles', 'content', 'media']).trim()) throw new Error('Local CMS content has uncommitted changes. Review or restore the local Git files before starting.')
   }
   path(id) {
     if (!uuid.test(id)) throw cmsError(400, 'Ogiltigt flask-ID.')
@@ -146,7 +146,7 @@ export class LocalCatalogueStore {
     })
   }
   documentPath(key) {
-    if (!['menu', 'hours', 'contact'].includes(key)) throw cmsError(400, 'Ogiltig innehållstyp.')
+    if (!documentKeys.includes(key)) throw cmsError(400, 'Ogiltig innehållstyp.')
     return join(this.directory, 'content', key + '.json')
   }
   async readDocument(key) {
@@ -157,7 +157,8 @@ export class LocalCatalogueStore {
   async initDocuments(seed) {
     await mkdir(join(this.directory, 'content'), { recursive: true })
     const pending = []
-    for (const key of ['menu', 'hours', 'contact']) {
+    for (const key of documentKeys) {
+      if (seed[key] == null) continue
       if (await this.readDocument(key)) continue
       const value = key === 'menu' ? { sections: seed.menu.sections.map(section => ({ ...section, id: section.id || randomUUID(), items: section.items.map(item => ({ ...item, id: item.id || randomUUID() })) })) } : seed[key]
       pending.push({ key, text: this.encode(validateSiteDocument(key, value)) })

@@ -82,6 +82,7 @@ export default defineConfig(({ command, mode }) => {
     if (config.command === 'build') assertSafeBuildOutput(resolve(config.root, config.build.outDir))
   } }, mode === 'pages' && githubPagesSpaFallback()],
   base: mode === 'pages' ? '/August-2.0/' : '/',
+  server: { fs: { deny: ['**/.env', '**/.env.*', '**/*.{crt,pem}', '**/.git/**', '**/.local-cms/**', '**/.dev.vars', '**/.dev.vars.*'] } },
   build: {
     outDir: mode === 'pages' ? 'dist-pages' : 'dist-vite',
     emptyOutDir: true,

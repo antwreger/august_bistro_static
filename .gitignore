@@ -39,3 +39,8 @@ dist-vite/
 
 # Private local-only CMS content/history; never publish or push this directory.
 .local-cms/
+
+# Cloudflare local build/runtime state
+.wrangler/
+.dev.vars
+.dev.vars.*

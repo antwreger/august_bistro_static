@@ -1,0 +1,149 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
+import { fixture } from './helpers/github-fixture.mjs'
+import { HostedStore } from '../cloudflare/content-store.mjs'
+import { HostedPublisher } from '../cloudflare/publication.mjs'
+import { authenticate } from '../cloudflare/access.mjs'
+import { createWorker } from '../cloudflare/worker.mjs'
+import { blobSha, encode, fingerprint, documentValue } from '../cloudflare/validation.mjs'
+import { sanitizeRichTextHtml } from '../src/utils/sanitizeHtml.js'
+import { DEFAULT_CONTACT } from '../src/utils/siteContent.js'
+import { syncBetaIndex } from '../scripts/sync-beta-index.mjs'
+
+const id='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-8222-222222222222'
+const row=(id,name='Test whisky')=>({id,name,category:'whiskey',category_slug:'whiskey',price_text:'25',is_active:true,metadata:{lagerantal:7}})
+async function setup() {
+  const f=fixture(), rows=[row(id),row(other,'Annan whisky')]
+  for (const item of rows) f.state.setFile(`bottles/${item.id}.json`,item)
+  const snapshot=await f.client.snapshot()
+  f.state.setFile('catalogue.json',{schemaVersion:2,items:rows.map(item=>({...item,revision:snapshot.files.get(`bottles/${item.id}.json`)}))})
+  f.state.setFile('deleted.json',{items:[]})
+  f.state.setFile('content/contact.json',DEFAULT_CONTACT)
+  f.state.setFile('content/news.json',{items:[]})
+  const store=new HostedStore(f.client,{cleanHtml:sanitizeRichTextHtml})
+  return {...f,store}
+}
+test('hosted bottle edits keep unrelated files, revisions, private stock and IDs',async()=>{
+  const f=await setup(), snapshot=await f.client.snapshot(), rows=await f.store.list(snapshot), before=f.files().get(`bottles/${other}.json`)
+  const item={...rows[0],name:'Ändrad whisky'}
+  const result=await f.store.save(id,{item,revision:rows[0].revision})
+  assert.equal(f.value(`bottles/${id}.json`).name,item.name)
+  assert.equal(f.value(`bottles/${id}.json`).metadata.lagerantal,7)
+  assert.equal(f.files().get(`bottles/${other}.json`),before)
+  assert.equal(result.revision,await blobSha(encode(f.value(`bottles/${id}.json`))))
+  const head=f.state.head
+  await f.store.save(id,{item,revision:rows[0].revision}) // lost-response retry
+  assert.equal(f.state.head,head)
+  await assert.rejects(f.store.save(id,{item:{...item,name:'Stale'},revision:rows[0].revision}),error=>error.status===409)
+})
+test('hosted delete/restore and individual history preserve latest private fields',async()=>{
+  const f=await setup(), rows=await f.store.list(await f.client.snapshot())
+  await f.store.remove(id,rows[0].revision)
+  assert.equal(f.files().has(`bottles/${id}.json`),false)
+  const deleted=f.value('deleted.json').items[0]
+  const history=await f.store.history(`bottles/${id}.json`)
+  assert.equal(history[0].restorable,false)
+  await f.store.restore(id,deleted.restoreCommit,null)
+  assert.equal(f.value(`bottles/${id}.json`).metadata.lagerantal,7)
+  assert.equal(f.value('deleted.json').items.length,0)
+  const restored=(await f.store.list(await f.client.snapshot())).find(row=>row.id===id)
+  await f.store.save(id,{item:{...restored,name:'Concurrent edit after restore'},revision:restored.revision})
+  await assert.rejects(f.store.restore(id,history.find(entry=>entry.restorable).commit,null),error=>error.status===409)
+})
+test('simultaneous edits to different bottles preserve both index entries and last-bottle guard',async()=>{
+  const f=await setup(), rows=await f.store.list(await f.client.snapshot())
+  f.state.race=()=>{
+    const changed={...row(other),name:'Concurrent other bottle'}
+    f.state.setFile(`bottles/${other}.json`,changed)
+    const items=f.value('catalogue.json').items.map(item=>item.id===other?{...changed,revision:f.files().get(`bottles/${other}.json`)}:item)
+    f.state.setFile('catalogue.json',{schemaVersion:2,items})
+  }
+  await f.store.save(id,{item:{...rows[0],name:'My bottle edit'},revision:rows[0].revision})
+  const after=await f.store.list(await f.client.snapshot())
+  assert.equal(after.find(item=>item.id===other).name,'Concurrent other bottle')
+  assert.equal(after.find(item=>item.id===id).name,'My bottle edit')
+  await f.store.remove(id,after.find(item=>item.id===id).revision)
+  await assert.rejects(f.store.remove(other,after.find(item=>item.id===other).revision),error=>error.status===409)
+})
+test('private index drift stops saves; content documents reject stale writes and restore safely',async()=>{
+  const f=await setup(), snapshot=await f.client.snapshot()
+  const saved=await f.store.saveDocument('contact',{value:{...DEFAULT_CONTACT,city:'Teststad'},revision:snapshot.files.get('content/contact.json')})
+  await assert.rejects(f.store.saveDocument('contact',{value:DEFAULT_CONTACT,revision:snapshot.files.get('content/contact.json')}),error=>error.status===409)
+  const history=await f.store.history('content/contact.json')
+  await f.store.restoreDocument('contact',history.at(-1).commit,saved.revision)
+  assert.equal(f.value('content/contact.json').city,DEFAULT_CONTACT.city)
+  f.state.setFile(`bottles/${id}.json`,{...row(id),name:'Direct Git edit'})
+  await assert.rejects(f.store.list(await f.client.snapshot()),error=>error.status===409)
+})
+test('one-time revision index migration leaves every bottle blob untouched and refuses stale checkouts',async()=>{
+  const f=await setup(), snapshot=await f.client.snapshot(), rows=await f.store.list(snapshot)
+  f.state.setFile('catalogue.json',{schemaVersion:1,items:rows.map(({revision,...row})=>row)})
+  const head=f.state.head, before=new Map(f.files())
+  const local={head:()=>head,list:async()=>rows,validate:()=>{},git:()=>''}
+  await syncBetaIndex(f.client,local)
+  assert.equal((await f.store.list(await f.client.snapshot())).length,2)
+  for(const [path,revision] of before) if(path!=='catalogue.json') assert.equal(f.files().get(path),revision)
+  await assert.rejects(syncBetaIndex(f.client,local),/match remote main/)
+})
+test('editorial validation and immutable media reject unsafe content and wrong signatures',async()=>{
+  const f=await setup(), item={id:'article',title:'Åäö',date:'2026-12-01',content:'<p>Text</p><script>bad()</script>',thumbnail:''}
+  const clean=await documentValue('news',{items:[item]},sanitizeRichTextHtml)
+  assert.equal(clean.items[0].content,'<p>Text</p>')
+  await assert.rejects(documentValue('news',{items:[{...item,date:'2026-02-31'}]},sanitizeRichTextHtml),error=>error.status===400)
+  await assert.rejects(f.store.saveMedia(new Uint8Array([1,2,3]),'image/png'),error=>error.status===415)
+  const bytes=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z5fsAAAAASUVORK5CYII=','base64'))
+  const media=await f.store.saveMedia(bytes,'image/png'), before=f.state.head
+  assert.match(media.url,/^\/_cms\/media\/[a-f0-9]{64}\.png$/)
+  await f.store.saveMedia(bytes,'image/png'); assert.equal(f.state.head,before)
+})
+
+const pair=await generateKeyPair('RS256'), jwk=await exportJWK(pair.publicKey)
+jwk.kid='test-key'; jwk.alg='RS256'
+const resolver=createLocalJWKSet({keys:[jwk]})
+const env={TEAM_DOMAIN:'https://august-bistro.cloudflareaccess.com',ACCESS_AUD:'beta-app',BETA_ADMIN_EMAIL:'owner@example.test',BETA_ORIGIN:'https://beta.example.test',CMS_SESSION_SECRET:'test-only-session-secret-32-characters-minimum'}
+async function token(overrides={}) {
+  return new SignJWT({email:env.BETA_ADMIN_EMAIL,...overrides}).setProtectedHeader({alg:'RS256',kid:jwk.kid}).setSubject('owner-id').setIssuer(overrides.iss||env.TEAM_DOMAIN).setAudience(overrides.aud||env.ACCESS_AUD).setIssuedAt().setExpirationTime(overrides.exp||'1h').sign(pair.privateKey)
+}
+test('real signed Access tokens enforce issuer/audience/expiry/email and never trust identity headers',async()=>{
+  const req=value=>new Request(env.BETA_ORIGIN,{headers:{'Cf-Access-Jwt-Assertion':value,'Cf-Access-Authenticated-User-Email':env.BETA_ADMIN_EMAIL}})
+  assert.equal((await authenticate(req(await token()),env,resolver)).email,env.BETA_ADMIN_EMAIL)
+  for(const value of ['forged',await token({aud:'other-app'}),await token({iss:'https://other.cloudflareaccess.com'}),await token({email:'other@example.test'}),await token({exp:1})]) await assert.rejects(authenticate(req(value),env,resolver),error=>error.status===403)
+})
+test('HTTP session/CSRF/origin enforcement protects every CMS write; assets require Access but no GitHub',async()=>{
+  const f=await setup(), jwt=await token()
+  const app=createWorker({auth:(request,config)=>authenticate(request,config,resolver),gitFactory:()=>f.client,storeFactory:()=>f.store})
+  const config={...env,ASSETS:{fetch:async()=>new Response('<h1>Static page</h1>')}}
+  const call=(path,options={})=>app.fetch(new Request(env.BETA_ORIGIN+path,{...options,headers:{'Cf-Access-Jwt-Assertion':jwt,...options.headers}}),config)
+  assert.equal((await app.fetch(new Request(env.BETA_ORIGIN),config)).status,403)
+  const staticResponse=await call('/'); assert.equal(staticResponse.status,200); assert.match(staticResponse.headers.get('X-Robots-Tag'),/noindex/)
+  const offline=createWorker({auth:(request,config)=>authenticate(request,config,resolver),gitFactory:()=>{throw Error('GitHub unavailable')}})
+  assert.equal((await offline.fetch(new Request(env.BETA_ORIGIN,{headers:{'Cf-Access-Jwt-Assertion':jwt}}),config)).status,200)
+  assert.equal((await call('/_cms/items')).status,401)
+  assert.equal((await call('/_cms/session',{method:'POST',headers:{Origin:'https://evil.test','Content-Type':'application/json'},body:'{}'})).status,403)
+  const session=await call('/_cms/session',{method:'POST',headers:{Origin:env.BETA_ORIGIN,'Content-Type':'application/json'},body:'{}'})
+  assert.equal(session.status,200)
+  const cookie=session.headers.get('Set-Cookie').split(';')[0],{csrfToken}=await session.json()
+  assert.match(session.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/)
+  const headers={Cookie:cookie,Origin:env.BETA_ORIGIN,'Content-Type':'application/json','X-CMS-CSRF':csrfToken}
+  assert.equal((await call('/_cms/items',{headers})).status,200)
+  assert.equal((await call('/_cms/content/contact',{method:'PUT',headers:{...headers,'X-CMS-CSRF':'bad'},body:'{}'})).status,403)
+  const current=await f.client.readJson(await f.client.snapshot(),'content/contact.json')
+  assert.equal((await call('/_cms/content/contact',{method:'PUT',headers,body:JSON.stringify({value:{...DEFAULT_CONTACT,city:'Beta'},revision:current.revision})})).status,200)
+  assert.equal((await call('/_cms/session',{method:'DELETE',headers})).status,200)
+})
+test('publication records a pinned request, dispatches separately and ignores metadata-only commits',async()=>{
+  const f=await setup(), snapshot=await f.client.snapshot(), original=await fingerprint(snapshot)
+  const publisher=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:original,PUBLISHED_CONTENT_COMMIT:snapshot.commit})
+  assert.equal((await publisher.status()).pending,false)
+  f.state.setFile('content/hours.json',{line1:'Ny text'})
+  const pending=await publisher.publish(), request=f.value('publication/request.json')
+  assert.equal(pending.running,true)
+  assert.notEqual(request.fingerprint,original)
+  assert.notEqual(request.contentCommit,snapshot.commit)
+  assert.equal(f.calls.find(call=>call.path.endsWith('/dispatches')).body.inputs.content_commit,request.contentCommit)
+  f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'failure'}]
+  assert.match((await publisher.status()).lastError,/tidigare/)
+  const after=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:request.fingerprint,PUBLISHED_CONTENT_COMMIT:request.contentCommit})
+  assert.equal((await after.status()).pending,false)
+})

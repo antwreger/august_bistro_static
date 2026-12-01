@@ -21,6 +21,7 @@
   "dependencies": {
     "gh-pages": "^6.3.0",
     "isomorphic-dompurify": "^2.26.0",
+    "jose": "6.2.19",
     "lucide-react": "^0.562.0",
     "prop-types": "^15.8.1",
     "react": "^19.2.0",

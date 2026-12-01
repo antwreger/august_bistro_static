@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { LocalMedia } from './local-media.mjs'
 import { randomBytes } from 'node:crypto'
 import { cmsError } from './local-store.mjs'
 
@@ -6,6 +7,7 @@ const loopback = host => ['127.0.0.1', 'localhost', '[::1]'].includes(host)
 export function createLocalCmsServer({ store, publisher, origins = ['http://127.0.0.1:4321', 'http://localhost:4321'] }) {
   if (origins.some(origin => { const url = new URL(origin); return !loopback(url.hostname) || url.protocol !== 'http:' })) throw new Error('Only local HTTP origins are permitted.')
   const sessions = new Map()
+  const media = new LocalMedia(store)
   const send = (res, status, value, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers })
     res.end(JSON.stringify(value))
@@ -41,6 +43,16 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
         sessions.delete(token)
         return send(res, 200, { ok: true }, { 'Set-Cookie': 'cms_local_session=; HttpOnly; SameSite=Strict; Path=/_cms; Max-Age=0' })
       }
+      if (path === '/media' && req.method === 'POST') {
+        const chunks = []; let size = 0
+        for await (const chunk of req) { size += chunk.length; if (size > 1024 * 1024) throw cmsError(413, 'Bilden får vara högst 1 MB.'); chunks.push(chunk) }
+        return send(res, 200, await media.save(Buffer.concat(chunks), req.headers['content-type']))
+      }
+      if (path.startsWith('/media/') && req.method === 'GET') {
+        const name = path.slice('/media/'.length), bytes = await store.serial(() => media.read(name))
+        res.writeHead(200, { 'Content-Type': name.endsWith('.jpg') ? 'image/jpeg' : name.endsWith('.png') ? 'image/png' : 'image/webp', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" })
+        return res.end(bytes)
+      }
       if (path === '/items' && req.method === 'GET') return send(res, 200, await store.serial(() => store.list()))
       if (path === '/items/deleted' && req.method === 'GET') return send(res, 200, await store.serial(() => store.deleted()))
       if (path === '/publication' && req.method === 'GET') return send(res, 200, await store.serial(() => publisher.status()))
@@ -48,7 +60,7 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
         await readBody(req)
         try { return send(res, 200, await publisher.publish()) } catch { throw cmsError(503, 'Byggningen misslyckades. Senast publicerad lokal version behålls.') }
       }
-      const document = path.match(/^\/content\/(menu|hours|contact)(?:\/(history|restore))?$/)
+      const document = path.match(/^\/content\/(menu|hours|contact|news|tastings)(?:\/(history|restore))?$/)
       if (document) {
         const [, key, action] = document
         if (!action && req.method === 'GET') return send(res, 200, await store.serial(async () => {

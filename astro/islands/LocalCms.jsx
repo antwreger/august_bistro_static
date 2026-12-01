@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Wine, LogOut } from 'lucide-react'
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
@@ -6,8 +6,10 @@ import ContactManager from './ContactManager'
 import BottleManager from '../../src/components/admin/BottleManager'
 import { localCmsRequest } from '../../src/utils/localCmsData'
 
-const labels = { bottles: 'Dryckeslista', menu: 'Matmeny', hours: 'Öppettider', contact: 'Kontaktuppgifter' }
-export default function LocalCms({ page = 'bottles' }) {
+const NewsManager = lazy(() => import('../../src/components/admin/NewsManager'))
+const TastingManager = lazy(() => import('../../src/components/admin/TastingManager'))
+const labels = { bottles: 'Dryckeslista', menu: 'Matmeny', hours: 'Öppettider', contact: 'Kontaktuppgifter', news: 'Aktuellt', tastings: 'Provningar' }
+export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [session, setSession] = useState(false)
   const [status, setStatus] = useState(null)
   const [error, setError] = useState('')
@@ -22,6 +24,11 @@ export default function LocalCms({ page = 'bottles' }) {
   useEffect(() => {
     localCmsRequest('/session').then(() => { setSession(true); refresh() }).catch(() => {})
   }, [])
+  useEffect(() => {
+    if (!hosted || !session || !status?.running) return
+    const timer = setInterval(refresh, 10000)
+    return () => clearInterval(timer)
+  }, [hosted, session, status?.running])
   useEffect(() => { if (history) dialog.current?.showModal() }, [history])
   useEffect(() => { if (deleted) deletedDialog.current?.showModal() }, [deleted])
   async function open() {
@@ -72,10 +79,10 @@ export default function LocalCms({ page = 'bottles' }) {
   }
   if (!session) return <main className="admin-login-wrapper">
     <div className="login-box">
-      <h1>Lokal innehållsredigering</h1>
-      <p>Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.</p>
-      <p>Detta är ett lokalt testläge, inte en inloggning för extern åtkomst.</p>
-      <button className="btn-gold" onClick={open} disabled={busy}>Öppna lokal redigering</button>
+      <h1>{hosted ? 'Innehållsredigering – beta' : 'Lokal innehållsredigering'}</h1>
+      <p>{hosted ? 'Redigera och publicera i den skyddade testmiljön.' : 'Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.'}</p>
+      <p>{hosted ? 'Sparade ändringar publiceras först när du väljer Publicera.' : 'Detta är ett lokalt testläge, inte en inloggning för extern åtkomst.'}</p>
+      <button className="btn-gold" onClick={open} disabled={busy}>{hosted ? 'Öppna redigering' : 'Öppna lokal redigering'}</button>
       {error && <p role="alert">{error}</p>}
     </div>
   </main>
@@ -86,15 +93,16 @@ export default function LocalCms({ page = 'bottles' }) {
       <div className="sidebar-footer"><button className="logout-btn-full" onClick={async () => {
         try { await localCmsRequest('/session', { method: 'DELETE' }); setSession(false) }
         catch (err) { if (err.status === 401) setSession(false); else setError(err.message) }
-      }}><LogOut size={16} /> Stäng lokal session</button></div>
+      }}><LogOut size={16} /> {hosted ? 'Stäng redigering' : 'Stäng lokal session'}</button></div>
     </aside>
     <main className="admin-content-area">
       <div className="admin-page-header layout-row-between">
-        <div><p role="status">{busy ? 'Arbetar…' : status?.pending ? 'Sparade ändringar väntar på lokal publicering.' : 'Alla sparade ändringar är publicerade lokalt.'}</p>
-          <a style={{ color: 'var(--CTA_Color)' }} href={page === 'menu' ? '/meny' : page === 'bottles' ? '/dryck' : '/#findus'} target="_blank" rel="noreferrer">{page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'}</a></div>
+        <div><p role="status">{busy ? 'Arbetar…' : status?.running ? 'Byggning och publicering pågår…' : status?.pending ? (hosted ? 'Sparade ändringar väntar på publicering.' : 'Sparade ändringar väntar på lokal publicering.') : (hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.')}</p>
+          {status?.lastError && <p role="alert">{status.lastError}</p>}
+          <a style={{ color: 'var(--CTA_Color)' }} href={page === 'menu' ? '/meny' : page === 'bottles' ? '/dryck' : page === 'news' ? '/aktuellt' : page === 'tastings' ? '/dryckesprovningar' : '/#findus'} target="_blank" rel="noreferrer">{page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'}</a></div>
         <div className="layout-flex gap-small">
           {page === 'bottles' ? <button className="btn-secondary" onClick={showDeleted} disabled={busy}>Borttagna flaskor</button> : <button className="btn-secondary" onClick={showDocumentHistory} disabled={busy}>Historik</button>}
-          <button className="btn-primary" onClick={publish} disabled={busy || !status?.pending}>{publishing ? 'Bygger…' : 'Publicera lokalt'}</button>
+          <button className="btn-primary" onClick={publish} disabled={busy || status?.running || !status?.pending}>{publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}</button>
         </div>
       </div>
       {error && !history && !deleted && <p role="alert">{error}</p>}
@@ -102,11 +110,15 @@ export default function LocalCms({ page = 'bottles' }) {
       {page === 'menu' && <FoodMenuManager key={version} onSaved={refresh} />}
       {page === 'hours' && <HoursManager key={version} onSaved={refresh} />}
       {page === 'contact' && <ContactManager key={version} onSaved={refresh} />}
+      <Suspense fallback={<p role="status">Laddar redigeraren…</p>}>
+        {page === 'news' && <NewsManager key={version} onSaved={refresh} />}
+        {page === 'tastings' && <TastingManager key={version} onSaved={refresh} />}
+      </Suspense>
       {history && <dialog ref={dialog} className="bottle-editor-dialog" onCancel={event => { if (busy) event.preventDefault(); else setHistory(null) }} aria-labelledby="history-title">
         <div className="manager-card modal-content">
           <h2 id="history-title">Historik – {history.item.namn}</h2>
           {error && <p role="alert">{error}</p>}
-          <p>Återställning sparas som en ny lokal version och publiceras separat.</p>
+          <p>{hosted ? 'De senaste 20 versionerna visas. Återställning sparas som en ny version och publiceras separat.' : 'Återställning sparas som en ny lokal version och publiceras separat.'}</p>
           <ul>{history.entries.map(entry => <li key={entry.commit}>
             <time dateTime={entry.date}>{new Date(entry.date).toLocaleString('sv-SE')}</time>{' '}
             {entry.restorable ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => restore(entry.commit)}>Återställ denna version</button> : <span>Flaskan togs bort</span>}

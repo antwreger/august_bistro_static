@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { GithubContent } from '../../cloudflare/github-content.mjs'
+const encode=value=>new TextEncoder().encode(JSON.stringify(value)+'\n')
+const menuPath='content/menu.json', hoursPath='content/hours.json'
+const sha=value=>createHash('sha1').update(value).digest('hex')
+export function fixture() {
+  const blobs = new Map(), trees = new Map(), commits = new Map(), calls = []
+  const state = { private: true, race: null, truncated: false, rejectRef: false, runs: [] }
+  const blob = bytes => {
+    const id = sha(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), Buffer.from(bytes)]))
+    blobs.set(id, Buffer.from(bytes)); return id
+  }
+  const tree = files => { const id = sha(JSON.stringify([...files])); trees.set(id, new Map(files)); return id }
+  const commit = (treeId, parent = state.head) => {
+    const id = sha(JSON.stringify({ treeId, parent, salt: commits.size }))
+    commits.set(id, { tree: { sha: treeId }, parents: parent ? [{ sha: parent }] : [], date: new Date().toISOString() }); return id
+  }
+  state.head = commit(tree(new Map([[menuPath, blob(encode({ title: 'Mat' }))], [hoursPath, blob(encode({ line1: 'Kontakta oss' }))], ['README.md', blob(encode({ untouched: true }))]])), null)
+  const currentFiles = () => trees.get(commits.get(state.head).tree.sha)
+  state.setFile = (path, value) => {
+    const files = new Map(currentFiles()); files.set(path, blob(encode(value)))
+    state.head = commit(tree(files))
+  }
+  const json = (value, status = 200) => Response.json(value, { status })
+  const fetcher = async (url, options) => {
+    assert.ok(url.startsWith('https://api.github.com/repos/example/august-content-beta'))
+    assert.equal(options.headers.Authorization, 'Bearer fixture-secret')
+    assert.equal(options.redirect, 'manual')
+    const path = url.slice('https://api.github.com/repos/example/august-content-beta'.length)
+    const body = options.body ? JSON.parse(options.body) : null
+    calls.push({ path, method: options.method, body })
+    if (path.startsWith('/contents/')) {
+      const url = new URL(path, 'https://fixture.test'), filePath = url.pathname.slice('/contents/'.length), ref = url.searchParams.get('ref')
+      const entry = commits.get(ref), files = entry && trees.get(entry.tree.sha), id = files?.get(filePath)
+      return id ? json({ type: 'file', encoding: 'base64', content: blobs.get(id).toString('base64') }) : json({},404)
+    }
+    if (path.startsWith('/commits?')) {
+      const filePath = new URL('https://fixture.test'+path).searchParams.get('path'), entries=[]
+      let head=state.head
+      while(head && entries.length<20) {
+        const entry=commits.get(head), parent=entry.parents[0]?.sha, before=(parent ? trees.get(commits.get(parent).tree.sha).get(filePath) : null) || null, after=trees.get(entry.tree.sha).get(filePath) || null
+        if (before!==after) entries.push({sha:head,commit:{committer:{date:entry.date}}})
+        head=parent
+      }
+      return json(entries)
+    }
+    if (path.includes('/actions/workflows/')) {
+      if (path.endsWith('/dispatches')) return new Response(null,{status:204})
+      return json({workflow_runs:state.runs})
+    }
+    if (!path) return json({ private: state.private, full_name: 'example/august-content-beta' })
+    if (path === '/git/ref/heads/main') return json({ object: { sha: state.head } })
+    if (options.method === 'GET' && path.startsWith('/git/commits/')) return json(commits.get(path.split('/').at(-1)))
+    if (options.method === 'GET' && path.startsWith('/git/trees/')) {
+      const id = path.split('/').at(-1).split('?')[0]
+      return json({ truncated: state.truncated, tree: [...trees.get(id)].map(([path, sha]) => ({ path, sha, mode: '100644', type: 'blob' })) })
+    }
+    if (options.method === 'GET' && path.startsWith('/git/blobs/')) return json({ encoding: 'base64', content: blobs.get(path.split('/').at(-1)).toString('base64') })
+    if (path === '/git/blobs') return json({ sha: blob(Buffer.from(body.content, 'base64')) }, 201)
+    if (path === '/git/trees') {
+      assert.ok(body.base_tree, 'a patch must preserve the previous tree')
+      const files = new Map(trees.get(body.base_tree))
+      for (const entry of body.tree) { if (entry.sha === null) files.delete(entry.path); else files.set(entry.path, entry.sha) }
+      return json({ sha: tree(files) }, 201)
+    }
+    if (path === '/git/commits') return json({ sha: commit(body.tree, body.parents[0]) }, 201)
+    if (path === '/git/refs/heads/main') {
+      assert.equal(body.force, false, 'history must never be force-pushed')
+      if (state.race) { const race = state.race; state.race = null; race() }
+      if (state.rejectRef || commits.get(body.sha).parents[0]?.sha !== state.head) return json({ message: 'not fast forward' }, 422)
+      state.head = body.sha; return json({ object: { sha: body.sha } })
+    }
+    throw Error('Unexpected fixture API request: ' + path)
+  }
+  const client = new GithubContent({ owner: 'example', repository: 'august-content-beta', token: 'fixture-secret', fetch: fetcher })
+  return { client, state, calls, files: currentFiles, value: path => JSON.parse(blobs.get(currentFiles().get(path))) }
+}

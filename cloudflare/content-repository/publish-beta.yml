@@ -1,0 +1,74 @@
+name: Publish August Bistro beta
+run-name: Publish beta ${{ inputs.request_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        required: true
+        type: string
+      content_commit:
+        required: true
+        type: string
+      content_fingerprint:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: august-bistro-beta-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONTENT_COMMIT: ${{ inputs.content_commit }}
+      CONTENT_FINGERPRINT: ${{ inputs.content_fingerprint }}
+      REQUEST_ID: ${{ inputs.request_id }}
+      GITHUB_TOKEN: ${{ github.token }}
+      WRANGLER_SEND_METRICS: 'false'
+      BETA_BASELINE_FILE: ${{ runner.temp }}/beta-baseline.json
+    steps:
+      - name: Validate immutable source reference
+        env:
+          CODE_REF: ${{ vars.BETA_CODE_COMMIT }}
+        run: |
+          [[ "$CODE_REF" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          [[ "$CONTENT_COMMIT" =~ ^[a-f0-9]{40}$ ]] || exit 1
+      - uses: actions/checkout@v4
+        with:
+          repository: antwreger/august_bistro_static
+          ref: ${{ vars.BETA_CODE_COMMIT }}
+          path: app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.content_commit }}
+          path: private-content
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install build dependencies
+        working-directory: app
+        run: npm ci
+      - name: Verify request and deployed baseline
+        working-directory: app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
+        run: node scripts/beta-publication-check.mjs
+      - name: Validate and build complete static site
+        working-directory: app
+        run: node scripts/build-beta.mjs "$GITHUB_WORKSPACE/private-content" "$RUNNER_TEMP/august-beta-build"
+      - name: Reject superseded request before deploy
+        working-directory: app
+        env:
+          BETA_BASELINE_FILE: ''
+        run: node scripts/beta-publication-check.mjs
+      - name: Atomically deploy tested Worker and static assets
+        working-directory: app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
+        run: npx --yes wrangler@4.169.1 deploy --config "$RUNNER_TEMP/august-beta-build/wrangler.json"

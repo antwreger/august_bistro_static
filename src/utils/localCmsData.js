@@ -1,4 +1,18 @@
 let csrfToken = ''
+export function editorItems(result) {
+  return Object.assign(result.value.items.map(item => {
+    const row = { ...item }
+    for (const field of ['content', 'details']) if (typeof row[field] === 'string') row[field] = row[field].replace(/(<img\b[^>]*\bsrc=")\/images\/cms\//gi, '$1/_cms/media/')
+    if (row.thumbnail?.startsWith('/images/cms/')) row.thumbnail = row.thumbnail.replace('/images/cms/', '/_cms/media/')
+    return row
+  }), { revision: result.revision })
+}
+export async function uploadLocalCmsImage(blob) {
+  const response = await fetch('/_cms/media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': blob.type, 'X-CMS-CSRF': csrfToken }, body: blob })
+  const result = await response.json()
+  if (!response.ok) throw Object.assign(new Error(result.error || 'Kunde inte spara bilden lokalt.'), { status: response.status })
+  return result.url
+}
 export async function localCmsRequest(path, { method = 'GET', body, revision } = {}) {
   const response = await fetch('/_cms' + path, {
     method, credentials: 'same-origin', cache: 'no-store',
@@ -8,7 +22,7 @@ export async function localCmsRequest(path, { method = 'GET', body, revision } =
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   })
   const value = await response.json().catch(() => ({}))
-  if (!response.ok) throw Object.assign(new Error(value.error || 'Det lokala CMS:et kunde inte nås.'), { status: response.status })
+  if (!response.ok) throw Object.assign(new Error(value.error || 'CMS:et kunde inte nås. Ladda om sidan och kontrollera inloggningen.'), { status: response.status })
   if (value.csrfToken) csrfToken = value.csrfToken
   return value
 }

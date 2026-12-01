@@ -34,7 +34,7 @@ const RICH_TEXT_ALLOWED_ATTR = [
 ]
 
 const RICH_TEXT_URI_PATTERN =
-  /^(?:(?:https?|mailto|tel|sms):|data:image\/(?:avif|gif|jpeg|jpg|png|webp);base64,)/i
+  /^(?:\/(?:images\/|_cms\/media\/)|(?:https?|mailto|tel|sms):|data:image\/(?:avif|gif|jpeg|jpg|png|webp);base64,)/i
 
 const NON_BREAKING_SPACE_PATTERN = /(?:&nbsp;|&#160;|&#xA0;|\u00a0)/gi
 const RICH_TEXT_ELEMENT_PATTERN =
@@ -49,7 +49,7 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;')
 }
 
-export function sanitizeRichTextHtml(html) {
+export function sanitizeRichTextHtml(html, { imageAlt } = {}) {
   if (typeof html !== 'string' || !html.trim()) {
     return ''
   }
@@ -63,6 +63,9 @@ export function sanitizeRichTextHtml(html) {
     ALLOWED_URI_REGEXP: RICH_TEXT_URI_PATTERN,
     FORBID_TAGS: ['script', 'style'],
   })
+  if (imageAlt) for (const image of fragment.querySelectorAll('img')) {
+    if (!image.getAttribute('alt')?.trim()) image.setAttribute('alt', imageAlt)
+  }
   for (const list of [...fragment.querySelectorAll('ol')]) {
     if (!list.querySelector('li[data-list]')) continue
     const replacement = list.ownerDocument.createDocumentFragment()

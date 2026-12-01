@@ -29,9 +29,21 @@ Välj **Matmeny**, **Öppettider** eller **Kontaktuppgifter** i sidomenyn. Befin
 
 **Historik** återställer ett dokument som en ny lokal version. **Publicera lokalt** bygger hela sidan från samma Git-version: katalog, meny, öppettider och kontakt. Kontaktuppgifter uppdaterar även startsidans Restaurant-schema. Ett bygg-/valideringsfel eller ett hanterat fel vid filbytet återställer tidigare publika filer och HTML. Oväntad minskning med mer än 20 procent av antalet maträtter eller flaskor stoppar publicering. Rensa inte hela menyn; större planerade borttagningar kräver separat genomgång av skyddet.
 
-Första starten av den uppdaterade servern lägger till `content/menu.json`, `content/hours.json` och `content/contact.json` i det befintliga privata innehållsrepot, utan att ersätta flaskorna. Kopiorna utgår från redan lokala publika uppgifter. Kontaktvärdena är samma som tidigare visades på sidan; detta är ingen ny kontroll mot livesidan. Aktuellt/provningar och bilduppladdning redigeras ännu inte i nya CMS:et.
+Första starten av den uppdaterade servern lägger till `content/menu.json`, `content/hours.json` och `content/contact.json` i det befintliga privata innehållsrepot, utan att ersätta flaskorna. Kopiorna utgår från redan lokala publika uppgifter. Kontaktvärdena är samma som tidigare visades på sidan; detta är ingen ny kontroll mot livesidan. Aktuellt och provningar redigeras enligt avsnittet nedan.
 
 En lokal publicering uppdaterar `astro/data/catalogue.json`, `menu.json`, `home.json`, `contact.json` och `dist-astro/`. Den committar/pushar aldrig kodrepot och gör ingen deployment. Vanlig `build:astro` bygger endast senast publicerade JSON-filer; opublicerade privata utkast läses inte.
+
+## Aktuellt, provningar och lokala bilder
+
+Välj **Aktuellt** eller **Provningar** i sidomenyn. Befintliga riktextredigerare, förhandsvisningar och formulär återanvänds. **Spara** och **Ta bort** skapar en ny lokal version av respektive innehållslista i `content/news.json` eller `content/tastings.json`. Befintliga URL-ID:n bevaras; nya poster får ett stabilt UUID som behålls vid försök efter ett sparfel. Samtidiga ändringar skyddas med dokumentets revision: en gammal flik måste laddas om efter att osparad text har tagits om hand. Formuläret behålls vid ett misslyckande.
+
+**Historik** återställer hela listan, inklusive borttagna poster, till vald version som en ny commit. Detta kan återställa flera poster samtidigt; det är inte individuell sammanslagning av redigeringar. Publicera separat. Större oväntade listminskningar stoppas; en enstaka radering tillåts även i små listor. Tomma listor har ett förrenderat tomläge.
+
+Aktuellt laddar upp infogade bilder via verktygsfältet, inklistring eller drag/släpp. Provningar har befintligt fält för omslagsbild. Webbläsarens befintliga bildoptimering återanvänds. API:et accepterar PNG/JPEG/WebP med matchande filsignatur och högst 1 MB, inte SVG/HTML. Ingen serveromkodning eller extern bildtjänst används. Bilder lagras med SHA-256-namn i privat `media/` och versionshanteras. Utkastbilder kräver lokal session och visas via `/_cms/media/`; externa/data-URL-bilder måste först laddas upp lokalt. Radering av en post raderar inte den privata bildhistoriken.
+
+Vid **Publicera lokalt** valideras referenser och den nya webbversionen byggs med aktuella inlägg, provningar och endast deras refererade bilder. Publika adresser är `/images/cms/<hash>.<format>`. HTML, metadata och bilder fungerar sedan utan CMS/API/JavaScript. Föregående JSON, bildkatalog och HTML återställs vid hanterade publiceringsfel. Vanlig `build:astro` använder bara senast publicerade JSON/bilder. Säkerhetskopiera hela privata katalogen inklusive `media/` och `.git`. Utkastbilder som aldrig används kan ligga kvar privat; automatisk gallring har inte införts.
+
+Bokningar är fortsatt testläge. Fullbokad-markeringar och passerade datum ändras inte automatiskt. De fem märkta lorem ipsum-artiklarna finns kvar tills de uttryckligen ersätts/raderas. Inga exempelposter från testsviten skrivs till riktiga innehållsfiler.
 
 ## Privata filer
 
@@ -74,6 +86,6 @@ Fortsätt endast om Git-kontrollen lyckas och innehållsfilerna är rena. Bortta
 
 ## Avgränsning
 
-Sessionen avser datorns lokala redigerare och har HttpOnly-cookie, CSRF-/origin-kontroll samt server-side-validering. Detta är inte extern personalautentisering. Servern ska inte exponeras eller portvidarebefordras. Ett privat Git-utrymme, extern autentisering, serverless-drift och extern publicering väljs senare enligt användarens instruktion.
+Sessionen avser datorns lokala redigerare och har HttpOnly-cookie, CSRF-/origin-kontroll samt server-side-validering. Detta är inte extern personalautentisering. Servern ska inte exponeras eller portvidarebefordras. En separat Cloudflare-anpassning med privat Git-lagring är nu implementerad och testad lokalt på användarens begäran; aktivering och kvarvarande credentials beskrivs i [CLOUDFLARE_BETA.md](CLOUDFLARE_BETA.md). Den lokala tjänsten och dess Git förblir separata och fungerar som tidigare.
 
-Den gamla backendkoden finns kvar som referens för Vite-appen men används inte av detta Astro-CMS. CMS för Aktuellt/provningar och bokningsbackend har inte migrerats. Inga databaser används i det nya lokala flödet.
+Den gamla backendkoden finns kvar som referens för Vite-appen men används inte av detta Astro-CMS. Bokningsbackend har inte migrerats; extern autentisering/publicering återstår. Inga databaser används i det nya lokala flödet.

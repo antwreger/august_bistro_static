@@ -1,6 +1,6 @@
 # Projektstatus – August Bistro Static
 
-Uppdaterad 2026-12-01. Publika Astro-sidor och lokalt CMS för katalog, matmeny, öppettider och kontakt är färdiga för lokal granskning. Katalogcheckpointen `7d8a850` följs av denna samlade kodleverans till `main`. Ingen extern deployment har gjorts; kontrollera aktuell commit med `git log -1`.
+Uppdaterad 2026-12-01. Publika Astro-sidor och lokalt CMS för katalog, matmeny, öppettider och kontakt är färdiga för lokal granskning. Senaste pushade checkpoint är `3f4beed` på `main`. Den efterföljande etappen för Aktuellt/provningar/bilder ligger lokalt och är inte committad/pushad. Ingen extern deployment har gjorts; kontrollera aktuell commit med `git log -1`.
 
 ## Prioritet och beslut
 
@@ -21,6 +21,8 @@ Uppdaterad 2026-12-01. Publika Astro-sidor och lokalt CMS för katalog, matmeny,
 8. Dryckesprovningar migrerade: `/dryckesprovningar` och båda `/tasting/<id>` med verifierad lokal publik snapshot och lokala bilder. Befintliga ID:n, ordning, innehåll och design bevaras. Bokningsdialogen får valt datum/tid/titel; vanlig bordsbokning förblir separat. Inga riktiga utskick. En passerad provning och en fullbokad-markering finns i originalet och bevaras; platsantal är inte verifierad aktuell tillgänglighet. Se `docs/STATIC_TASTINGS.md`.
 
 9. Matmeny, öppettider och kontakt kopplade till lokal JSON/Git. Befintliga meny-/öppettidsredigerare återanvänds. Menyn har stabila sektions-/rätt-ID:n och sparas som ett dokument med versionskontroll; timmar och kontakt är separata dokument. Historik/återställning och gemensam publicering bygger alla publika uppgifter från samma version. Footer och Restaurant-schema använder samma kontaktkälla. Storlekskontroll stoppar oväntad menykrympning; fel vid bygge/hanterat filbyte behåller tidigare publicering. Inga nya beroenden.
+
+10. Aktuellt och provningar anslutna till lokalt CMS med återanvända riktextredigerare. Listorna lagras separat med stabila ID:n, revisionskontroll och historik som även återställer borttagna poster. Lokal bildoptimering/uppladdning ger autentiserad utkastvisning; privata hashnamngivna bildfiler bevaras i Git. Publiceringen bygger inlägg och kopierar bara refererade bilder till statisk output. JSON, HTML och publik bildkatalog rullas tillbaka vid hanterat publiceringsfel. Extern Git-lagring och tjänster är fortsatt uppskjutna; inga nya beroenden.
 
 ## Struktur och gränser
 
@@ -57,10 +59,20 @@ Vites vanliga testbuild använder `VITE_API_URL=https://qa-api.august.invalid VI
 
 - Utökat CMS: 6 nya tester verifierar separata dokument, stabila meny-ID:n, konflikter, historik, validering, storleksvakt samt rollback efter ett sent publiceringsfel. Totalt 29 kontrakts-/lagringstester. Isolerat Chrome-test verifierar verklig menyredigering, öppettider, mobil kontaktredigering, Git-sparning, gemensam Astro-publicering, uppdaterad footer/Restaurant-schema och opublicerad återställning. Riktiga användardata ändrades inte av testerna.
 
+- Aktuellt/bilder/provningar: 6 nya tester (35 totalt) täcker bevarat befintligt privat innehåll, bildsignatur/storlek, deduplicering, ID:n, konflikter, radering/återställning och gemensam rollback av bilder/JSON/HTML. Isolerat Chrome-test verifierar skapa → ladda upp bild → sparfel och retry → publicera → radera → återställa för Aktuellt samt mobil skapa/redigera/radera/återställ för provningar. Statiska artiklar, bilder, metadata och fallback-alt fungerar utan JavaScript/CMS. Externa och privata bildreferenser förekommer inte i publicerad HTML. Alla tester arbetar på kopior, inte användarens data.
+
 ## Kvarvarande arbete
 
-CMS-sessionen är endast lokal datoråtkomst, inte extern personalautentisering. Extern Git-lagring/serverless-publicering väljs senare. CMS för Aktuellt, provningar och bilduppladdning återstår. Aktuellt använder tills vidare lokal test-JSON. Verklig separat säkerhetskopia av användarens innehåll behöver ordnas enligt instruktionen; återställning är verifierad med isolerade testdata.
+Serverless-CMS är implementerat och verifierat lokalt men **inte driftsatt**. `cloudflare/worker.mjs` kopplar samma redigerare till privat GitHub-lagring med individuell revisionskontroll, historik/återställning och privat bildlagring. Access-JWT valideras även framför statiska filer; signerad session, origin/CSRF och native riktextsanering skyddar CMS. Enda nya projektberoendet är **jose 6.2.19**. Workflow-mallen bygger en låst innehållscommit, stoppar inaktuella publiceringsbegäranden och deployar först efter validerad Astro-build. Senast publicerat innehåll identifieras med fingerprint; nya sparningar förblir opublicerade.
+
+Privata `antwreger/august_bistro_beta_content` är skapat efter uttryckligt godkännande. 183 flaskor/fem dokument verifierades mot första `main`-commiten `ec6f1dc`. Indexmigration `ab8876154d699ac3c73fedc7e0ac79d81b45182a` lägger till filrevisioner; samtliga flask- och dokumentblobs är oförändrade. Riktig GitHub-API-transaktion/listning passerar. Det ursprungliga lokala CMS:ets Git/remote är oförändrat. Inget har pushats till kodrepot i denna etapp.
+
+Verifiering: **57 enhetstester passerar**. Cloudflares workerd/Miniflare verifierar signerad Access, CSRF, native HTMLRewriter, media och separat publicering med isolerat GitHub-testlager. Chrome på desktop/mobil verifierar flaskformulär/reload, riktext/bilduppladdning, kontakt och publiceringsstatus; inga oväntade externa anrop, JavaScript- eller hydrationsfel. 183 statiska katalogposter och metadata fungerar utan JavaScript. Astro och Vite byggs utan fel, `docs/` är oförändrad byte-för-byte, och Wrangler dry-run passerar. Resultat i `../hosted-cms-checks/`.
+
+Testadressen `https://august-bistro-beta.antwreger.workers.dev` kör fortfarande enbart den låsta kontrollsidan. Access All traffic/kontomedlemmar och Safari-inloggning är verifierade. Preview-adresser är avstängda. `ACCESS_AUD`, `BETA_ADMIN_EMAIL` och slumpmässig `CMS_SESSION_SECRET` finns server-side. Aktivering kräver kodcommit/push, installation av förberett workflow, begränsad GitHub-token som Worker-secret och separat Cloudflare-token som Actions-secret. Ingen bred lokal gh/OAuth-token har kopierats till externa tjänster. Verklig full CMS/Actions-publicering och Workers fria gränser vid större uppladdningar återstår att verifiera. Se `docs/CLOUDFLARE_BETA.md` för konkreta steg och kommandon.
+
+Automatisk gallring av utkastbilder, oberoende backup och driftsåterställning återstår. Lokalt återställningsflöde är testat med isolerade data. Aktuellt använder fortsatt tydligt märkt testinnehåll. Bokningsbackend har inte migrerats; inga riktiga utskick görs.
 
 Full tillgänglighetsgranskning, Safari/Firefox, verkliga mobiler och Core Web Vitals återstår. Befintligt beroendeträd har 15 rapporterade säkerhetsadvisories som inte detaljgranskats. Skillnaden mellan livesidans och kodbasens e-postadress behöver avgöras före lansering.
 
-Nästa rekommenderade utvecklingsetapp är lokalt CMS för Aktuellt och provningar, inklusive lokal bildhantering. Behåll lokal JSON/Git och samma separata spar-/publiceringsflöde. Starta inte nästa utvecklingsfas eller en större UX-genomgång utan separat instruktion. Originalrepo, produktion, DNS och databas är orörda.
+Nästa uppgift är att aktivera och live-verifiera det beställda hela CMS-flödet enligt `docs/CLOUDFLARE_BETA.md`. Fortsätt inte till bokningsbackend eller UX-overhaul utan separat instruktion. Originalrepo, produktion, DNS och databas är orörda.

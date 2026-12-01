@@ -1,0 +1,79 @@
+# Cloudflare beta – etablering
+
+## Verifierat 2026-12-01
+
+- Team: `https://august-bistro.cloudflareaccess.com`. Publika signeringsnycklar svarar HTTP 200.
+- Worker: `august-bistro-beta`, version `81b7dde8-56c1-4f9b-b4c0-9991ec6a703e`.
+- Endast `cloudflare/bootstrap.mjs` är uppladdad. Ingen Astro-output eller CMS-data är driftsatt. `ACCESS_AUD` och `BETA_ADMIN_EMAIL` är konfigurerade som server-side-secrets.
+- Testadress: `https://august-bistro-beta.antwreger.workers.dev`. Preview-adresser förblir avstängda. Produktionens domän/DNS är orörda.
+- Bootstrap nekar åtkomst utan både rätt Access-audience och tillåten administratör. Förfalskade identitetsheaders räcker inte. Tre enhetstester passerar.
+- Befintlig Wrangler-inloggning får hantera Workers men får inte läsa/skriva Access-inställningar (HTTP 403). Inga extra behörigheter har begärts.
+
+## Access-status och nästa steg
+
+- Användarens skärmbild visar **All traffic** och **Cloudflare account members → Allow**.
+- Användaren har lämnat applikationens AUD; det matchar `kid` i den observerade Access-inloggningsadressen.
+- Webbläsartest utan inloggning omdirigeras till rätt teamdomän och visar **Log in to august-bistro-beta - Cloudflare Workers**, med Cloudflare som inloggningsmetod.
+- Automatiska Python-anrop fick Cloudflare 1010/403 före applikationen; dessa verifierar inte bootstrap-svaret. Webbläsarkontrollen verifierar inloggningsgränsen.
+- Användaren har därefter verifierat inloggningen i Safari och återgett kontrolltexten ”Access fungerar”. Inloggad åtkomst är därmed användarverifierad. Avvisad annan verklig användare är inte distanstestad; bootstrapens identitets-/audience-kontroller är enhetstestade.
+- Hela hemsidan/CMS:et är ännu inte driftsatt.
+
+## Implementerat CMS (verifierat lokalt, ännu inte driftsatt)
+
+`cloudflare/worker.mjs` samlar statiska filer och CMS under samma skyddade adress. `run_worker_first` och validering av Access-JWT via **jose 6.2.19** krävs för samtliga anrop, även till statiska filer. Publika sidor gör inga GitHub-anrop. CMS:et använder dessutom signerad HttpOnly/Secure/SameSite-session, exakt origin-kontroll, CSRF-token och storleksgränser. Sessionsnyckeln är slumpmässigt skapad direkt i Cloudflare; inga nyckelvärden har skrivits till kodrepot.
+
+`cloudflare/github-content.mjs` använder GitHubs REST API utan Node-filsystem. Varje transaktion kontrollerar att målrepot är privat. Endast innehållssökvägar tillåts; originalrepo och kodrepo nekas som mål. Ändringar skapar en patch mot befintligt Git-träd och flyttar `main` utan force. Föråldrad filrevision stoppas med 409. Vid konkurrerande orelaterade ändringar läses senaste trädet om. Redirects följs inte. `content-store.mjs` hanterar flaskor, separata innehållsdokument, historik, återställning och hashnamngivna rasterbilder. Riktext saneras med native HTMLRewriter vid sparning och befintlig DOMPurify vid build. Bildformat/signatur och högst 1 MB kontrolleras. Historikvyn visar de senaste 20 filversionerna; äldre versioner finns kvar i Git.
+
+Det privata katalogindexet är uppgraderat till schema 2 med filrevisioner, via commit **ab8876154d699ac3c73fedc7e0ac79d81b45182a**. Verklig API-transaktion och efterföljande listning av 183 flaskor passerar. Flask- och dokumentblobs är identiska före/efter. Manuella Git-ändringar som gör indexet osynkroniserat stoppas; indexreparation är en uttrycklig administrativ operation, inte en tyst överskrivning.
+
+Verifiering: **57 enhetstester passerar**, inklusive riktiga signerade JWT, konflikter, samtidiga flaskändringar, indexmigration, återställning, media och separerad publicering. Cloudflares workerd/Miniflare verifierar själva produktionskoden med simulerat GitHub: Access-signatur, origin/CSRF, native HTMLRewriter, bildlagring och workflow-dispatch. Chrome på desktop/mobil verifierar befintligt formulär, sparning/reload, riktext/bilduppladdning, kontakt och publiceringsstatus. Katalogens 183 poster och metadata fungerar utan JavaScript. Inga oväntade externa anrop, konsol-/hydrationsfel eller JavaScript-fel upptäcktes. Tester ändrar inte användarens innehåll. Artefakter finns i `../hosted-cms-checks/`.
+
+Astro-build mot privat innehåll passerar (183 flaskor, 16 rätter, fem nyheter, två provningar). Vite-build passerar och `docs/` är oförändrad byte-för-byte efter båda. Wrangler dry-run paketerar Worker/87 statiska filer. Hela distansflödet, verklig Actions-körning och fria Workers-gränser vid större uppladdningar återstår att verifiera efter credentials/driftsättning. Befintliga beroendeadvisories och andra tidigare risker i projektstatus är inte bortgranskade av denna etapp.
+
+## Separat publiceringsjobb
+
+Mallen `cloudflare/content-repository/publish-beta.yml` ska installeras som `.github/workflows/publish-beta.yml` i det privata innehållsrepot. Den körs endast via `workflow_dispatch`, inte vid varje sparning. Kodversionen låses till en fullständig SHA i repo-variabeln `BETA_CODE_COMMIT`. CMS:et sparar en publiceringsbegäran med exakt innehållscommit/fingerprint och startar jobbet. En kö serialiserar jobben. Före build och deployment kontrolleras att begäran fortfarande är den senaste.
+
+`scripts/build-beta.mjs` validerar innehåll, stoppar oväntad krympning mot senast driftsatta antal, filtrerar privata fält, kopierar bara refererade bilder och bygger i en ny separat katalog. Fingerprint, HTML-antal, artikelfiler och kontaktmetadata verifieras. Worker och statiska assets deployas tillsammans först efter lyckat bygge. Ett byggfel startar ingen deployment. Sparade ändringar efter byggningens innehållscommit visas fortsatt som opublicerade. CMS pollar endast medan en publicering pågår.
+
+Normal deployment ska alltid använda den genererade `wrangler.json`, eftersom den innehåller rätt publicerad commit/fingerprint/antal. Använd inte bootstrap-konfigurationen efter full driftsättning annat än som en avsiktlig låst reservsida.
+
+## Kvarvarande aktivering
+
+1. Uttryckligt godkännande av kodcommit/push krävs enligt AGENTS.md. Pusha färdig kod till `august_bistro_static/main`, installera workflow i privata repot och sätt `BETA_CODE_COMMIT` till verifierad kod-SHA.
+2. Skapa en **fine-grained GitHub-token**, endast för `antwreger/august_bistro_beta_content`, med **Contents: read/write** och **Actions: read/write**. Inga konto-/organisationsbehörigheter eller Workflows-skrivbehörigheter behövs. Lägg den direkt som Worker-secret **GITHUB_CONTENT_TOKEN**. Den befintliga bredare lokala gh-inloggningen får inte kopieras till Worker.
+3. Skapa separat Cloudflare-token med **Account → Workers Scripts → Edit**, begränsad till aktuellt konto, utan DNS-/Access-/billing-behörigheter. Cloudflares behörighet gäller kontots Workers; workflowets konfiguration riktar deployment till `august-bistro-beta`. Lägg token som Actions-secret **CLOUDFLARE_BETA_DEPLOY_TOKEN** i privata repot. Behörighetskrav ska verifieras med första riktiga jobbet; inga extra scopes ska ges i förväg.
+4. Befintliga Worker-secrets **ACCESS_AUD**, **BETA_ADMIN_EMAIL** och **CMS_SESSION_SECRET** är redan konfigurerade. Lägg aldrig credentials i chatten, i workflows, statiska filer eller Git. Lokala `.dev.vars*` ignoreras och blockeras av utvecklingsservrarna.
+5. Driftsätt första verifierade beta-builden, kontrollera Access även på assets och CMS, och genomför en avgränsad verklig spara → Actions-build → publicera → återställ-kontroll med testinnehåll. Produktions-API och riktiga bokningsutskick förblir blockerade.
+
+## Etablerat separat innehållsrepo
+
+- Repo: [antwreger/august_bistro_beta_content](https://github.com/antwreger/august_bistro_beta_content), **private**, separat från det publika kodrepot. Skapat och verifierat efter användarens ”ja skapa”.
+- Förberedd lokal kopia: `../../work/cloudflare-beta-content-seed` räknat från kodrepot. `SEED_MANIFEST.json` anger innehållscommit `1de40f8a3090ffb471d37fac19e7b906e9ed77bd` och 183 flaskor, fem innehållsdokument samt noll privata mediafiler.
+- Kopian kommer från nuvarande lokala CMS, inklusive lokalt sparade ändringar. Lagerfält finns i en post och stannar i det privata repot. Inga dolda poster finns i just denna kopia. Publika data ska fortsätta filtreras av befintligt publiceringskontrakt.
+- Filer: `bottles/<id>.json`, `content/{menu,hours,contact,news,tastings}.json`, privat `catalogue.json`, tom `deleted.json`, README och seed-manifest. Inga credentials, `.env`, lokal `.git`, databas eller bokningar kopieras. Separat betahistorik startas; originalets lokala Git-historik bevaras på datorn.
+- Initial `main`-commit: `ec6f1dc7ad013457be61d21e8beb58142c954ee0`. 192 filer pushade. Remote-commit och Git-träd matchar den lokala kopian exakt; privat synlighet/default branch verifierade via GitHub API. Lokal beta-kopia är ren och följer `origin/main`.
+- Ursprunglig lokal CMS-commit är fortfarande `1de40f8a3090ffb471d37fac19e7b906e9ed77bd` och dess Git har fortfarande ingen remote. Ingen befintlig innehållshistorik har skrivits om. Kodrepot har inte committats eller pushats.
+- Den lokala GitHub-inloggningen användes bara lokalt mot GitHub för skapande/push/verifiering. Ingen GitHub-token har överförts till Cloudflare. Driftsatt CMS behöver en separat begränsad credential för just innehållsrepot.
+- Privata repon ingår i [GitHub Free](https://docs.github.com/en/get-started/learning-about-github/githubs-plans). Ett betalt abonnemang behöver inte aktiveras för att skapa repot. Bygganvändning i Actions har separata kvoter som behöver kontrolleras innan publiceringsflödet aktiveras.
+
+Implementeringen och byggmallen är klara för aktivering, men punkterna ovan återstår. Tills dess förblir endast kontrollsidan driftad.
+
+## Driftsättningens gräns
+
+Bootstrap är endast en låst kontrollpunkt för Access, inte en fungerande hemsida eller ett driftat CMS. Den använder `ctx.access` utan Static Assets. När statiska filer ansluts måste Access-JWT valideras separat: Static Assets interna router vidarebefordrar inte `ctx.access` till applikations-Workern. Se [Cloudflares dokumentation](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+Hela CMS-flödet kräver fortfarande anpassning från lokal disk/Git/processkörning till privat beständig Git-lagring och separat Astro-byggprocess. Ingen databas ska införas. Val av privat repo och begränsade credentials återstår; lokala privata filer ska inte hamna i det publika kodrepot. Sparning och publicering förblir separata, och ett misslyckat bygge får inte ersätta fungerande publicering.
+
+Inga kodcommits/pushar har gjorts i denna etapp. Produktion och originalrepo är orörda.
+
+## Kommandon
+
+```sh
+node --test qa/cloudflare-bootstrap.test.mjs
+node --test qa/*.test.mjs
+node scripts/build-beta.mjs /absolut/privat-checkout /absolut/ny-buildkatalog
+pnpm dlx wrangler@4.169.1 deploy --config /absolut/ny-buildkatalog/wrangler.json
+```
+
+Lokalt runtime-/browsertest: `node qa/hosted-worker-runtime.mjs`, med `WRANGLER_PACKAGE` till en installerad Wranglers `package.json`. Valfria `QA_SITE_DIR`, `PLAYWRIGHT_MODULE`, `CHROME_PATH` och `QA_OUT` aktiverar browserkontroller mot byggd beta. Miniflare/esbuild används från Wrangler; bara jose tillkommer i projektets beroenden.

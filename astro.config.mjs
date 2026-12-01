@@ -1,5 +1,6 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { resolve, sep } from 'node:path'
 import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
 import { assertSafeBuildOutput } from './build/safe-output.mjs'
@@ -7,7 +8,7 @@ import { assertSafeBuildOutput } from './build/safe-output.mjs'
 export default defineConfig({
   cacheDir: process.env.CMS_BUILD_CACHE_DIR || './.astro/cache',
   srcDir: './astro',
-  publicDir: './astro/public',
+  publicDir: process.env.CMS_PUBLIC_DIR || './astro/public',
   outDir: './dist-astro',
   site: 'https://augustbistro.se',
   output: 'static',
@@ -28,12 +29,13 @@ export default defineConfig({
       proxy: { '/_cms': process.env.CMS_PROXY_TARGET || 'http://127.0.0.1:8787' },
       fs: {
         allow: [fileURLToPath(new URL('.', import.meta.url)), realpathSync(new URL('./node_modules', import.meta.url))],
-        deny: ['**/.local-cms/**', '**/.git/**', '**/.env', '**/.env.*', '**/*.{crt,pem}'],
+        deny: ['**/.local-cms/**', '**/.git/**', '**/.env', '**/.env.*', '**/.dev.vars', '**/.dev.vars.*', '**/*.{crt,pem}'],
       },
     },
     plugins: [{
       name: 'block-private-local-files',
       configureServer(server) {
+        const allowed = [resolve(fileURLToPath(new URL('.', import.meta.url))), realpathSync(new URL('./node_modules', import.meta.url))]
         server.middlewares.use((request, response, next) => {
           let pathname = (request.url || '').split('?')[0]
           try {
@@ -46,7 +48,15 @@ export default defineConfig({
             response.writeHead(400).end()
             return
           }
-          if (/(?:^|[\\/])(?:\.local-cms|\.git|\.env(?:\.[^\\/]*)?)(?:[\\/]|$)/i.test(pathname)) {
+          pathname = pathname.split(/[?#]/)[0]
+          if (pathname.startsWith('/@fs/')) {
+            const target = resolve('/', pathname.slice('/@fs/'.length))
+            if (!allowed.some(root => target === root || target.startsWith(root + sep))) {
+              response.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+              return
+            }
+          }
+          if (/(?:^|[\\/])(?:\.local-cms|\.git|\.env(?:\.[^\\/]*)?|\.dev\.vars(?:\.[^\\/]*)?)(?:[\\/]|$)/i.test(pathname)) {
             response.writeHead(404, { 'Cache-Control': 'no-store' }).end()
             return
           }

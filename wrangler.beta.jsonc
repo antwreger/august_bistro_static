@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.169.1/config-schema.json",
+  "name": "august-bistro-beta",
+  "account_id": "ff2059543dc99f502013308f85bf1e21",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": { "directory": "./dist-astro", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
+  "vars": {
+    "TEAM_DOMAIN": "https://august-bistro.cloudflareaccess.com",
+    "BETA_ORIGIN": "https://august-bistro-beta.antwreger.workers.dev",
+    "CONTENT_OWNER": "antwreger",
+    "CONTENT_REPOSITORY": "august_bistro_beta_content"
+  }
+}

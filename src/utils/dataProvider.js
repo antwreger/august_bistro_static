@@ -1,4 +1,4 @@
-import { localCmsRequest } from './localCmsData'
+import { localCmsRequest, editorItems, uploadLocalCmsImage } from './localCmsData'
 const LOCAL_CMS = import.meta.env.PUBLIC_CMS_STORAGE === 'local-git'
 import { bottleUiToApiItem, groupBottles } from './bottleData'
 const API_URL = import.meta.env.VITE_API_URL
@@ -421,6 +421,7 @@ export function getNews() {
   return []
 }
 export async function loadNews(options = {}) {
+  if (LOCAL_CMS && options.admin) return editorItems(await localCmsRequest('/content/news'))
   const items = await loadArrayContent('news', options)
   const publicItems =
     PAGINATION_PREVIEW_ENABLED && options.admin !== true
@@ -429,7 +430,8 @@ export async function loadNews(options = {}) {
 
   return sanitizeNewsItems(publicItems)
 }
-export async function saveNews(data) {
+export async function saveNews(data, options = {}) {
+  if (LOCAL_CMS) return editorItems(await localCmsRequest('/content/news', { method: 'PUT', body: { value: { items: data }, revision: options.revision } }))
   const sanitizedData = sanitizeNewsItems(data)
   await persistContentToApi('news', sanitizedData)
   return sanitizedData
@@ -440,6 +442,7 @@ export async function submitBookingRequest(data) {
 }
 
 export async function uploadCmsImage(blob, scope) {
+  if (LOCAL_CMS) return uploadLocalCmsImage(blob)
   if (!(blob instanceof Blob)) {
     throw new Error('CMS image upload requires an optimized image blob')
   }
@@ -764,6 +767,7 @@ export function getTastings() {
   return []
 }
 export async function loadTastings(options = {}) {
+  if (LOCAL_CMS && options.admin) return editorItems(await localCmsRequest('/content/tastings'))
   const items = await loadArrayContent('tastings', options)
   const publicItems =
     PAGINATION_PREVIEW_ENABLED && options.admin !== true
@@ -772,7 +776,8 @@ export async function loadTastings(options = {}) {
 
   return sanitizeTastingItems(publicItems)
 }
-export async function saveTastings(data) {
+export async function saveTastings(data, options = {}) {
+  if (LOCAL_CMS) return editorItems(await localCmsRequest('/content/tastings', { method: 'PUT', body: { value: { items: data }, revision: options.revision } }))
   const sanitizedData = sanitizeTastingItems(data)
   await persistContentToApi('tastings', sanitizedData)
   return sanitizedData

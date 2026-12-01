@@ -1,5 +1,5 @@
 import LoadError from '../LoadError'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useMemo } from 'react'
 import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 import { loadNews, saveNews, uploadCmsImage } from '../../utils/dataProvider'
@@ -24,7 +24,11 @@ const toolbarOptions = [
   ['clean'],
 ]
 
-export default function NewsManager() {
+export default function NewsManager({ onSaved }) {
+  const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
+  const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
+  const uploads = useRef(0)
+  const [uploading, setUploading] = useState(false)
   const [news, setNews] = useState([])
   const [loadState, setLoadState] = useState('loading')
   const [isEditing, setIsEditing] = useState(false)
@@ -37,7 +41,7 @@ export default function NewsManager() {
 
     loadNews({ admin: true })
       .then((rows) => {
-        if (active) { setNews(rows); setLoadState('ready') }
+        if (active) { revision.current = rows.revision; setNews(rows); setLoadState('ready') }
       })
       .catch(() => {
         if (active) setLoadState('error')
@@ -59,12 +63,13 @@ export default function NewsManager() {
   }
 
   function handleAddNew() {
+    newItemId.current = crypto.randomUUID(); setSaveError('')
     setFormData(initialFormState())
     setIsEditing(true)
   }
 
   function handleEdit(item) {
-    setFormData({ ...item })
+    setSaveError(''); setFormData({ ...item })
     setIsEditing(true)
   }
 
@@ -73,6 +78,7 @@ export default function NewsManager() {
   }
 
   async function insertOptimizedEditorImage(file) {
+    uploads.current += 1; setUploading(true)
     try {
       const quill = quillRef.current?.getEditor()
 
@@ -94,8 +100,8 @@ export default function NewsManager() {
       quill.setSelection(insertIndex + 1, 0, 'silent')
     } catch (err) {
       console.error('Failed to prepare inline news image', err)
-      window.alert('Kunde inte förbereda bilden för uppladdning.')
-    }
+      setSaveError(err.message || 'Kunde inte förbereda bilden för uppladdning.')
+    } finally { uploads.current -= 1; setUploading(uploads.current > 0) }
   }
 
   async function handleEditorImageSelection() {
@@ -120,7 +126,7 @@ export default function NewsManager() {
     input.click()
   }
 
-  const modules = {
+  const modules = useMemo(() => ({
     toolbar: {
       container: toolbarOptions,
       handlers: {
@@ -129,7 +135,7 @@ export default function NewsManager() {
         },
       },
     },
-  }
+  }), [])
 
   useEffect(() => {
     if (!isEditing) {
@@ -190,18 +196,22 @@ export default function NewsManager() {
 
   async function handleDelete(id) {
     if (!confirm('Är du säker på att du vill ta bort denna nyhet?')) return
+    if (pending.current || uploads.current) return
+    pending.current = true; setSaving(true); setSaveError('')
     const updated = news.filter((n) => n.id !== id)
     try {
-      const savedNews = await saveNews(updated)
-      setNews(savedNews)
+      const savedNews = await saveNews(updated, { revision: revision.current })
+      revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
     } catch (err) {
       console.error('Failed to delete news item', err)
-      window.alert('Kunde inte spara ändringen i databasen.')
-    }
+      setSaveError(err.message || 'Kunde inte spara ändringen.')
+    } finally { pending.current = false; setSaving(false) }
   }
 
   async function handleSave(e) {
     e.preventDefault()
+    if (pending.current || uploads.current) return
+    pending.current = true; setSaving(true); setSaveError('')
     try {
       const normalizedContent = await normalizeEmbeddedImages(
         formData.content,
@@ -227,21 +237,17 @@ export default function NewsManager() {
           n.id === nextFormData.id ? nextFormData : n
         )
       } else {
-        const newArticle = { ...nextFormData, id: Date.now() }
+        const newArticle = { ...nextFormData, id: newItemId.current }
         updatedNews = [newArticle, ...news]
       }
 
-      const savedNews = await saveNews(updatedNews)
-      setNews(savedNews)
+      const savedNews = await saveNews(updatedNews, { revision: revision.current })
+      revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
       setIsEditing(false)
     } catch (err) {
       console.error('Failed to save news', err)
-      window.alert(
-        err?.status === 413
-          ? 'Bilden är fortfarande för stor för den tillfälliga lagringen. Testa en mindre bild eller färre bilder i artikeln.'
-          : 'Kunde inte spara ändringen i databasen.'
-      )
-    }
+      setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
+    } finally { pending.current = false; setSaving(false) }
   }
 
   // --- PREVIEW MODAL ---
@@ -250,7 +256,7 @@ export default function NewsManager() {
       <div className="manager-card position-relative">
         <div className="admin-page-header layout-row-between">
           <h2>Förhandsgrandska</h2>
-          <button aria-label="Stäng" className="btn-icon" onClick={() => setPreviewItem(null)}>
+          <button disabled={saving || uploading} aria-label="Stäng" className="btn-icon" onClick={() => setPreviewItem(null)}>
             <X size={24} />
           </button>
         </div>
@@ -277,7 +283,7 @@ export default function NewsManager() {
       <div className="manager-card">
         <div className="admin-page-header layout-row-between">
           <h2>{hasItemId(formData.id) ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
-          <button aria-label="Stäng"
+          <button disabled={saving || uploading} aria-label="Stäng"
             className="btn-icon text-alert"
             onClick={() => setIsEditing(false)}
           >
@@ -286,9 +292,10 @@ export default function NewsManager() {
         </div>
 
         <form onSubmit={handleSave}>
+          {saveError && <p role="alert">{saveError}</p>}
           <div className="form-group">
             <label className="form-label" htmlFor="newsmanager-field-1">Rubrik</label>
-            <input id="newsmanager-field-1"
+            <input disabled={saving} id="newsmanager-field-1"
               required
               value={formData.title}
               onChange={(e) =>
@@ -300,7 +307,7 @@ export default function NewsManager() {
 
           <div className="form-group">
             <label className="form-label" htmlFor="newsmanager-field-2">Datum</label>
-            <input id="newsmanager-field-2"
+            <input disabled={saving} id="newsmanager-field-2"
               type="date"
               required
               value={formData.date}
@@ -313,7 +320,7 @@ export default function NewsManager() {
 
           <div className="form-group">
             <label className="form-label" htmlFor="newsmanager-field-3">Kort utdrag (visas i listan)</label>
-            <textarea id="newsmanager-field-3"
+            <textarea disabled={saving} id="newsmanager-field-3"
               required
               rows={3}
               value={formData.excerpt}
@@ -328,6 +335,7 @@ export default function NewsManager() {
             <label className="form-label">Innehåll</label>
             <div className="quill-wrapper">
               <ReactQuill
+                readOnly={saving}
                 ref={quillRef}
                 theme="snow"
                 modules={modules}
@@ -339,10 +347,10 @@ export default function NewsManager() {
           </div>
 
           <div className="form-actions layout-flex gap-regular">
-            <button type="submit" className="btn-primary btn-flex">
+            <button disabled={saving || uploading} type="submit" className="btn-primary btn-flex">
               <Save size={18} /> Spara
             </button>
-            <button
+            <button disabled={saving || uploading}
               type="button"
               onClick={() => setIsEditing(false)}
               className="btn-secondary danger"
@@ -359,11 +367,12 @@ export default function NewsManager() {
     <div>
       <div className="admin-page-header layout-row-between">
         <h1>Aktuellt</h1>
-        <button className="btn-primary btn-flex" onClick={handleAddNew}>
+        <button disabled={saving || uploading} className="btn-primary btn-flex" onClick={handleAddNew}>
           <Plus size={18} /> Skapa händelse
         </button>
       </div>
 
+      {saveError && <p role="alert">{saveError}</p>}
       <div className="manager-grid">
         {news.map((item) => (
           <div
@@ -381,7 +390,7 @@ export default function NewsManager() {
               {item.excerpt}
             </p>
             <div className="card-actions-bottom">
-              <button aria-label="Förhandsgranska"
+              <button disabled={saving || uploading} aria-label="Förhandsgranska"
                 onClick={(e) => {
                   e.stopPropagation()
                   setPreviewItem(item)
@@ -391,7 +400,7 @@ export default function NewsManager() {
               >
                 <Eye size={18} />
               </button>
-              <button aria-label="Redigera"
+              <button disabled={saving || uploading} aria-label="Redigera"
                 onClick={(e) => {
                   e.stopPropagation()
                   handleEdit(item)
@@ -401,7 +410,7 @@ export default function NewsManager() {
               >
                 <Edit2 size={18} />
               </button>
-              <button aria-label="Ta bort"
+              <button disabled={saving || uploading} aria-label="Ta bort"
                 onClick={(e) => {
                   e.stopPropagation()
                   handleDelete(item.id)

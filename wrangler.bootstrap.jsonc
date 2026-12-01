@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.169.1/config-schema.json",
+  "name": "august-bistro-beta",
+  "account_id": "ff2059543dc99f502013308f85bf1e21",
+  "main": "cloudflare/bootstrap.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "TEAM_DOMAIN": "https://august-bistro.cloudflareaccess.com" }
+}

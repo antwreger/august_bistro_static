@@ -9,6 +9,6 @@ export function validatePublicNews(snapshot) {
     ids.add(String(item.id))
     for (const field of ['date', 'excerpt', 'content', 'thumbnail']) if (item[field] != null && typeof item[field] !== 'string') throw new Error(`Ogiltigt nyhetsfält: ${field}`)
     if (item.thumbnail && !/^\/(?!\/)[^?#\\]+$/.test(item.thumbnail)) throw new Error('Nyhetsbilder måste finnas lokalt i projektets public-katalog.')
-    return { id: String(item.id), title: item.title, date: item.date || '', excerpt: item.excerpt || '', content: sanitizeRichTextHtml(item.content || ''), thumbnail: item.thumbnail || '' }
+    return { id: String(item.id), title: item.title, date: item.date || '', excerpt: item.excerpt || '', content: sanitizeRichTextHtml(item.content || '', { imageAlt: item.title }), thumbnail: item.thumbnail || '' }
   })
 }
