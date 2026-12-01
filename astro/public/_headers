@@ -1,0 +1,4 @@
+/*
+  X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'self'
+  X-Content-Type-Options: nosniff

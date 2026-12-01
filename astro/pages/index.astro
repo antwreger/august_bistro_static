@@ -1,0 +1,42 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro'
+import { StaticHeader, StaticHero, StaticAbout } from '../components/StaticHome'
+import HeroCarousel from '../../src/components/HeroCarousel'
+import Footer from '../../src/components/Footer'
+import HomeInteractions from '../islands/HomeInteractions'
+import snapshot from '../data/home.json'
+import logo from '../../src/images/logo-vit.png'
+
+const title = 'Whiskeyprovning och Bistro i Kungälv'
+const description = 'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky.'
+// Preserve the existing Restaurant identity and locally/live-checked contact data.
+// Omit unverified coordinates, cuisine, price range and access claims.
+const restaurant = {
+  '@context': 'https://schema.org',
+  '@type': 'Restaurant',
+  name: 'August Bistro',
+  description,
+  url: 'https://augustbistro.se/',
+  telephone: '+46706730442',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Västra Gatan 62',
+    addressLocality: 'Kungälv',
+    postalCode: '44231',
+    addressCountry: 'SE',
+  },
+  image: new URL(logo.src, Astro.site).href,
+  menu: 'https://augustbistro.se/meny',
+}
+---
+<PublicLayout {title} {description} jsonLd={restaurant}>
+  <div class="app-root">
+    <StaticHeader />
+    <main>
+      <StaticHero><HeroCarousel client:load /></StaticHero>
+      <StaticAbout />
+    </main>
+    <Footer hours={snapshot.hours} liveHours={false} />
+  </div>
+  <HomeInteractions hours={snapshot.hours} client:load />
+</PublicLayout>

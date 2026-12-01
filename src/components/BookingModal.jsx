@@ -38,12 +38,12 @@ const VALIDATION_MESSAGES = {
   },
 }
 
-export default function BookingModal({ open, onClose, prefill = {}, returnFocusRef }) {
+export default function BookingModal({ open, onClose, prefill = {}, returnFocusRef, initialHours, previewOnly = false }) {
   const dialogRef = useRef(null)
   const closeTimer = useRef(null)
   const requestGeneration = useRef(0)
   const [form, setForm] = useState(() => createInitialForm())
-  const [hours, setHours] = useState(() => getHours())
+  const [hours, setHours] = useState(() => initialHours || getHours())
 
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(null)
@@ -109,6 +109,7 @@ export default function BookingModal({ open, onClose, prefill = {}, returnFocusR
   }, [open, onClose, returnFocusRef])
 
   useEffect(() => {
+    if (previewOnly) return
     let active = true
 
     getPublicHours()
@@ -126,7 +127,7 @@ export default function BookingModal({ open, onClose, prefill = {}, returnFocusR
     return () => {
       active = false
     }
-  }, [])
+  }, [previewOnly])
 
   if (!open) return null
 
@@ -317,6 +318,10 @@ export default function BookingModal({ open, onClose, prefill = {}, returnFocusR
 
   async function handleBookSitting(e) {
     if (e && e.preventDefault) e.preventDefault()
+    if (previewOnly) {
+      setError('Testläge: ingen bokningsförfrågan har skickats.')
+      return
+    }
     const generation = requestGeneration.current
     setLoading(true)
     setError(null)

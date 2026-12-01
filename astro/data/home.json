@@ -1,0 +1,27 @@
+{
+  "verifiedAt": "2026-12-01",
+  "sourcePage": "https://augustbistro.se/",
+  "sourceAsset": "https://augustbistro.se/assets/index-DU6H9PwU.js",
+  "hoursSource": "https://api.augustbistro.se/api/public/a3d_dev/hours",
+  "sourceUpdatedAt": "2026-11-26T11:25:42.609Z",
+  "hours": {
+    "line1": "Torsdag: 16:00 - 22:00",
+    "line2": "Fredag - Lördag: 16:00 - 23:00",
+    "line3": "Söndag - Onsdag: Stängt",
+    "lines": [
+      "Torsdag: 16:00 - 22:00",
+      "Fredag - Lördag: 16:00 - 23:00",
+      "Söndag - Onsdag: Stängt",
+      "24-26/12: Stängt",
+      "27/12: Whiskyprovning (Fullbokad)",
+      "31/12-2/1: Stängt",
+      "30/1: Abonnerat"
+    ],
+    "extraLines": [
+      "24-26/12: Stängt",
+      "27/12: Whiskyprovning (Fullbokad)",
+      "31/12-2/1: Stängt",
+      "30/1: Abonnerat"
+    ]
+  }
+}

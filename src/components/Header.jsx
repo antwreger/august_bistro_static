@@ -1,15 +1,15 @@
-import { Link } from 'react-router-dom'
+import { Link as RouterLink } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import MobileNav from './MobileNav'
 import { useBooking } from '../context/BookingContext'
 
-function Header() {
-  const { openModal } = useBooking()
+function Header({ LinkComponent: Link = RouterLink }) {
+  const { openModal } = useBooking() || {}
 
   return (
     <header>
       <MobileNav />
-      <Logo />
+      <Logo LinkComponent={Link} />
       <nav id="primary-nav">
         <ul>
           <li>
@@ -27,7 +27,7 @@ function Header() {
             <Link to="/dryckesprovningar">Provningar</Link>
           </li>
           <li>
-            <button className="nav-link-btn" onClick={(event) => openModal({}, event.currentTarget)}>
+            <button className="nav-link-btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
               Boka
             </button>
           </li>

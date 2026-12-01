@@ -1,0 +1,51 @@
+---
+import '../styles/home.css'
+import logo from '../../src/images/logo-vit.png'
+
+interface Props {
+  title: string
+  description: string
+  canonicalPath?: string
+  jsonLd?: Record<string, unknown>
+}
+const { title, description, canonicalPath = Astro.url.pathname, jsonLd } = Astro.props
+const canonical = new URL(canonicalPath, Astro.site)
+canonical.search = ''
+canonical.hash = ''
+const image = new URL(logo.src, Astro.site).href
+---
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'self'" />
+    <title>{title} | August Bistro</title>
+    <meta name="description" content={description} />
+    <!-- All proof-of-concept builds are non-indexable, including build/preview. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="author" content="August Bistro" />
+    <meta name="theme-color" content="#1f1713" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={`${title} | August Bistro`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="August Bistro" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="sv_SE" />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`${title} | August Bistro`} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll('<', '\\u003c')} />}
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet" />
+  </head>
+  <body><slot /></body>
+</html>

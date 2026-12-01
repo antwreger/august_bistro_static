@@ -31,3 +31,8 @@ yarn.lock
 *.njsproj
 *.sln
 *.sw?
+
+# Isolated Astro and legacy Vite builds
+dist-astro/
+dist-vite/
+.astro/

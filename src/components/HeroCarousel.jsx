@@ -1,26 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-const images = [
-  new URL('../images/bust_2.webp', import.meta.url).href,
-  new URL('../images/bottles.webp', import.meta.url).href,
-  new URL('../images/beer.webp', import.meta.url).href,
-  new URL('../images/tasting.webp', import.meta.url).href,
-  new URL('../images/books.webp', import.meta.url).href,
-  new URL('../images/table.webp', import.meta.url).href,
-  new URL('../images/perfection.webp', import.meta.url).href,
-  new URL('../images/joker.webp', import.meta.url).href,
-  new URL('../images/interior.webp', import.meta.url).href,
-]
+import image0 from '../images/bust_2.webp'
+import image1 from '../images/bottles.webp'
+import image2 from '../images/beer.webp'
+import image3 from '../images/tasting.webp'
+import image4 from '../images/books.webp'
+import image5 from '../images/table.webp'
+import image6 from '../images/perfection.webp'
+import image7 from '../images/joker.webp'
+import image8 from '../images/interior.webp'
+
+const images = [image0, image1, image2, image3, image4, image5, image6, image7, image8].map(image => image.src || image)
 
 export default function HeroCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [prevIndex, setPrevIndex] = useState(-1)
   const [isLoaded, setIsLoaded] = useState(false)
   const intervalRef = useRef(null)
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [reducedMotion, setReducedMotion] = useState(true)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => setReducedMotion(query.matches)
+    update()
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
@@ -68,7 +69,10 @@ export default function HeroCarousel() {
       {images.map((src, index) => {
         const isActive = index === currentIndex
         const isPrev = index === prevIndex
-        if (!isActive && !isPrev) return null
+        // Mount the upcoming image at opacity 0 before it becomes active.
+        // Inserting an already-visible image skips the CSS fade-in.
+        const isNext = isLoaded && !reducedMotion && index === (currentIndex + 1) % images.length
+        if (!isActive && !isPrev && !isNext) return null
         // Keep zooming if active OR if it was the previous image (fading out)
         const shouldZoom = isActive || isPrev
 

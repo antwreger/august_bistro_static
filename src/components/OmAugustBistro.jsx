@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
+import { Link as RouterLink } from 'react-router-dom'
 
-export function OmAugustBistro() {
+export function OmAugustBistro({ LinkComponent: Link = RouterLink }) {
 
   return(
 

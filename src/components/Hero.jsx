@@ -1,16 +1,17 @@
-import { Link } from 'react-router-dom'
+import { Link as RouterLink } from 'react-router-dom'
 import HeroCarousel from './HeroCarousel'
+import logo from '../images/logo-vit.png'
 
 import './hero.css'
 
-export function Hero() {
+export function Hero({ LinkComponent: Link = RouterLink, children }) {
   return (
     <section className="hero-section" id="top">
-      <HeroCarousel />
+      {children || <HeroCarousel />}
       <div className="hero-content fade-on-scroll">
         <h1 className="hero-logo">
           <img
-            src={new URL('../images/logo-vit.png', import.meta.url).href}
+            src={(logo.src || logo)}
             alt="August Bistro – whiskybar och bistro i Kungälv"
           />
         </h1>

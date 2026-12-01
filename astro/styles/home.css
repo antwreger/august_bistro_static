@@ -1,0 +1,12 @@
+/* Same global import order as the original entry's emitted Vite CSS.
+   Keep even the currently unused page styles: they already share the cascade. */
+@import '../../src/components/bookingModal.css';
+@import '../../src/components/menu.css';
+@import '../../src/components/hero.css';
+@import '../../src/components/hittaOss.css';
+@import '../../src/components/BackgroundImage.css';
+@import '../../src/aktuellt.css';
+@import '../../src/dryck.css';
+@import '../../src/index.css';
+@import '../../src/blob.css';
+@import '../../src/error.css';

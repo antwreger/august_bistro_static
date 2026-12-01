@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { assertSafeBuildOutput } from './build/safe-output.mjs'
 
 // GitHub Pages has no server-side rewrite, so a hard refresh on a
 // client-side route (e.g. /dryck) 404s. The standard workaround
@@ -62,8 +63,7 @@ function githubPagesSpaFallback() {
 
 // 'pages' mode builds a standalone device-preview bundle for GitHub
 // Pages (served from /August-2.0/, not the domain root) into its own
-// output dir, so it never touches docs/ — the real, git-tracked
-// production build that Inleed FTP deploys from.
+// output dir. Both modes keep docs/ untouched; standard builds use dist-vite/.
 export default defineConfig(({ command, mode }) => {
   if (command === 'build' && mode !== 'pages') {
     const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env }
@@ -78,10 +78,12 @@ export default defineConfig(({ command, mode }) => {
     if (env.VITE_USE_MOCK_DATA === 'true') throw new Error('Production builds must not use mock data.')
   }
   return ({
-  plugins: [react(), mode === 'pages' && githubPagesSpaFallback()],
+  plugins: [react(), { name: 'protect-project-documentation', configResolved(config) {
+    if (config.command === 'build') assertSafeBuildOutput(resolve(config.root, config.build.outDir))
+  } }, mode === 'pages' && githubPagesSpaFallback()],
   base: mode === 'pages' ? '/August-2.0/' : '/',
   build: {
-    outDir: mode === 'pages' ? 'dist-pages' : 'docs',
+    outDir: mode === 'pages' ? 'dist-pages' : 'dist-vite',
     emptyOutDir: true,
   },
 })

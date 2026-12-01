@@ -1,12 +1,13 @@
 import HittaOss from './HittaOss'
+import footerImage from '../images/bust_2.webp'
 
-export function Footer() {
+export function Footer({ hours, liveHours = true }) {
   return (
     <footer>
-      <HittaOss />
+      <HittaOss initialHours={hours} liveHours={liveHours} />
       <div className="image-overlay">
         <img
-          src={new URL('../images/bust_2.webp', import.meta.url).href}
+          src={(footerImage.src || footerImage)}
           loading="lazy"
           className="findus-img"
           alt="August Bistro interiör"

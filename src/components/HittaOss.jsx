@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { getHours, getPublicHours } from '../utils/dataProvider'
 import './hittaOss.css'
 
-export function HittaOss() {
-  const [hours, setHours] = useState(() => getHours())
+export function HittaOss({ initialHours, liveHours = true }) {
+  const [hours, setHours] = useState(() => initialHours || getHours())
 
   useEffect(() => {
+    if (!liveHours) return
     let active = true
 
     getPublicHours()
@@ -23,7 +24,7 @@ export function HittaOss() {
     return () => {
       active = false
     }
-  }, [])
+  }, [liveHours])
 
   const hoursLines = useMemo(() => {
     if (Array.isArray(hours?.lines) && hours.lines.length > 0) {

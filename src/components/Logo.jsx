@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
+import { Link as RouterLink } from 'react-router-dom'
 
-export function Logo() {
+export function Logo({ LinkComponent: Link = RouterLink }) {
   const handleClick = () => {
     window.scrollTo(0, 0)
   }
