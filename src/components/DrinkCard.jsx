@@ -1,23 +1,27 @@
 import { useState } from 'react'
 
-export default function DrinkCard({ item, defaultExpanded = false }) {
+export default function DrinkCard({ item, defaultExpanded = false, nativeDisclosure = false }) {
   const [expanded, setExpanded] = useState(defaultExpanded)
 
   const age = String(item.ålder ?? '').trim()
   const ageLabel = /^\d+(?:[.,]\d+)?$/.test(age) ? `${age} år` : age
 
-  return (
-    <li className={`dryck-item ${expanded ? 'expanded' : ''}`}>
-      <div
+  const HeaderTag = nativeDisclosure ? 'summary' : 'div'
+  const handleKey = event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setExpanded(!expanded)
+    }
+  }
+  const header = (
+      <HeaderTag
         className="dryck-item-header"
-        onClick={() => setExpanded(!expanded)}
-        role="button"
+        onClick={nativeDisclosure ? undefined : () => setExpanded(!expanded)}
+        role={nativeDisclosure ? undefined : "button"}
         tabIndex={0}
-        aria-expanded={expanded}
+        aria-expanded={nativeDisclosure ? undefined : expanded}
         aria-label={`${expanded ? 'Stäng detaljer för' : 'Visa mer info om'} ${item.namn}`}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(!expanded) }
-        }}
+        onKeyDown={nativeDisclosure ? undefined : handleKey}
       >
         <div className="dryck-info-left">
           <div className="dryck-name">{item.namn}</div>
@@ -31,9 +35,10 @@ export default function DrinkCard({ item, defaultExpanded = false }) {
             aria-hidden="true"
           />
         </div>
-      </div>
+      </HeaderTag>
+  )
+  const details = (
 
-      {expanded && (
         <div className="dryck-details-panel">
           <div className="dryck-details-grid">
             {item.fat && (
@@ -94,8 +99,16 @@ export default function DrinkCard({ item, defaultExpanded = false }) {
             )}
           </div>
         </div>
-      )}
+  )
+  return (
+    <li className={`dryck-item ${expanded ? 'expanded' : ''}`} data-bottle-id={item.id}>
+      {nativeDisclosure ? (
+        <details className="native-disclosure" open={expanded}
+          onToggle={event => setExpanded(event.currentTarget.open)}>
+          {header}
+          {details}
+        </details>
+      ) : <>{header}{expanded && details}</>}
     </li>
   )
 }
-

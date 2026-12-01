@@ -1,0 +1,4 @@
+/* Native disclosure keeps the original card design and works without JavaScript. */
+.native-disclosure > summary { list-style: none; }
+.native-disclosure > summary::-webkit-details-marker { display: none; }
+.native-disclosure[open] .dryck-more-chevron { transform: rotate(225deg); }

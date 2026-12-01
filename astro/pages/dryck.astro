@@ -1,0 +1,30 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro'
+import { StaticHeader } from '../components/StaticHome'
+import Catalogue from '../islands/Catalogue'
+import Footer from '../../src/components/Footer'
+import HomeInteractions from '../islands/HomeInteractions'
+import { groupBottles } from '../../src/utils/bottleData'
+import { validatePublicCatalogue } from '../../src/utils/publicCatalogue'
+import snapshot from '../data/catalogue.json'
+import home from '../data/home.json'
+import '../styles/catalogue.css'
+
+const data = groupBottles(validatePublicCatalogue(snapshot))
+for (const item of [...data.whiskey, ...data.rums]) {
+  delete item.lagerantal
+  delete item.revision
+}
+---
+<PublicLayout
+  title="Dryck – ett stort utbud av whisky i Kungälv"
+  description="Utforska August Bistros dryckesutbud i Kungälv med ett stort utbud av whisky, ett brett urval av rom och exklusiva drycker för whisky- och cocktailälskare i Göteborgsområdet."
+  canonicalPath="/dryck"
+>
+  <div class="app-root">
+    <StaticHeader />
+    <main><Catalogue {data} client:load /></main>
+    <Footer hours={home.hours} liveHours={false} />
+  </div>
+  <HomeInteractions hours={home.hours} client:load />
+</PublicLayout>

@@ -1,6 +1,6 @@
 # Projektstatus – August Bistro Static
 
-Uppdaterad 2026-12-01. Fas 1–2 och fade-korrigeringen är sparade på `main` i commit `4a2a73d720a095a165da011ba462eb8493a0e619`. Fas 3A omfattar efter uttrycklig avstämning endast `/meny` och sparas i denna checkpoint efter användarens uttryckliga godkännande av commit och push. Ingen deployment ingår.
+Uppdaterad 2026-12-01. Fas 1–2 och fade-korrigeringen är sparade på `main` i commit `4a2a73d720a095a165da011ba462eb8493a0e619`. Fas 3A (`/meny`) är sparad i commit `d0340549246bd47da29959570ec0ae5cb0e9ac26`. Fas 3B prioriterar efter användarens instruktion whiskey-/romkatalogen; denna checkpoint sparas efter uttryckligt godkännande av commit och push. Ingen deployment ingår.
 
 ## Genomförda faser
 
@@ -62,10 +62,19 @@ Verifierat 2026-12-01 i Chrome: två efterföljande övertoningar i både Astro-
 - Inga nya beroenden. Utvecklings-/byggkommandon är oförändrade. `node qa/astro-menu.mjs` verifierar statisk Astro på port 4323 mot Vite-referens på 5173, med samma miljövariabler för separat Playwright som startsidans test. Referensens API mockas med lokala snapshots; oväntade anrop och skrivningar blockeras.
 - Verifierat: Astro-build (två routes), Vite-build, oförändrad projektdokumentation efter build, exakt innehåll med och utan JavaScript, metadata, bokningsknappar i meny/header, fokusåtergång, avbryt/Escape, säkert testinskick och ankarnavigation. Layoutjämförelser på 1440×900 och 390×844: inga avvikelser i kontrollerade mått, färger, typsnitt eller avstånd. Fullsidesskärmbilder granskades; inga pixlar skilde mer än 10 färgnivåer per kanal efter att lazy-bilder laddats. Inga API-anrop/skrivningar eller hydreringsfel registrerades. Startsidan klarade sitt regressionstest inklusive 1,6s-karusellfade. Resultat och bilder finns i `../astro-menu-checks/` och `../astro-home-regression/`.
 
+## Fas 3B – prioriterad whiskey- och romkatalog
+
+- `/dryck` är statiskt genererad från lokal JSON med 160 whiskey och 22 rom. Unika original-ID:n och samtliga publika fält bevaras; gin exkluderas som i originalkatalogen. Inga databaser eller API-anrop behövs vid build eller visning. Den ursprungliga källan lästes endast för första importen.
+- Gemensamma `CatalogueView` och `bottleData` återanvänder befintlig presentation, sökning, filtergrupper och CMS-fältmappning. Ingen befintlig CSS eller CMS-komponent ändrades. Astro använder en katalog-island och native produktdetaljer: samtliga detaljer förrenderas och går att öppna utan JavaScript. Extra CSS döljer endast native-markören och bevarar befintlig pilrotation.
+- `npm run import:catalogue -- --input <lokal-export.json>` är en separat databasfri engångsimport. Ingen nätverkskod finns i verktyget. Publik fältlista hindrar lagerantal, revisioner, tenantuppgifter och dolda flaskor från att publiceras. Storleksändring över 20 procent och ogiltiga data stoppar importen före atomisk filersättning.
+- Verifierat: Astro-build (tre routes), Vite-build, sex datakontrakt-/importtester samt befintligt `qa/bottle-ui-regression.mjs` för CMS-redigering, felhantering och stabila ID:n. `qa/astro-catalogue.mjs` verifierar samtliga 182 poster, sökning, kategorier, OR/AND-filter, resultatantal, URL-återställning, tangentbord och no-JavaScript-detaljer. Desktop 1440×900 och mobil 390×844: samma kontrollerade layout; jämförda vybilder hade inga pixlar med skillnad över 10 färgnivåer per kanal. Sökrespons i denna lokala körning: 27 respektive 22 ms (inte ett fältmått eller garanti).
+- Inga oväntade API-anrop/skrivningar eller hydreringsfel registrerades. Resultat/bilder: `../astro-catalogue-checks/`. Inga nya beroenden, externa deployments eller produktionsskrivningar.
+- **CMS-status:** gränssnittets fältformat och befintliga mockade redigeringsflöde är verifierade, men inloggning/Git-sparning/publicering är inte inkopplad i Astro. Befintligt CMS ska återanvändas med Git/JSON-lagring, aldrig med den gamla databasbackenden som mellanlösning. Se [CMS-kontraktet](CATALOGUE_CMS_CONTRACT.md).
+
 ## Kvarvarande risker och nästa steg
 
-Startsidan och `/meny` finns i Astro. Övriga publika routes finns tills vidare endast i Vite-appen. Öppettiderna är en daterad snapshot; ingen synkronisering eller fullständig innehållsmodell är implementerad. Kontaktadresskillnaden behöver avgöras före innehållsmigrering.
+Startsidan, `/meny` och `/dryck` finns i Astro. Övriga publika routes finns tills vidare endast i Vite-appen. Öppettiderna är en daterad snapshot; ingen synkronisering eller fullständig innehållsmodell är implementerad. Kontaktadresskillnaden behöver avgöras före innehållsmigrering.
 
 Safari/Firefox, verkliga mobiler, fullständig tillgänglighetsgranskning och Lighthouse/Core Web Vitals har inte testats. Installationen rapporterade 15 säkerhetsadvisories i beroendeträdet; dessa har inte detaljgranskats eller automatiskt åtgärdats. Säkerhetsgranskning återstår inför beta.
 
-**Nästa rekommenderade uppgift:** en separat avgränsad fas 3B för `/aktuellt` och tillhörande `/news/:id`, med verifierat lokalt publikt innehåll och bevarad design/URL-struktur. Återstående routes migreras i separata etapper; den fullständiga innehållsarkitekturen hör till fas 4. CMS, autentisering, databas och bokningsbackend har inte migrerats. Ingen deployment eller produktionsändring har genomförts.
+**Nästa rekommenderade uppgift:** koppla befintlig flaskredigering till säker Git/JSON-lagring i en isolerad CMS-etapp. Verifiera ett komplett spar-/byggflöde utan databas innan fler mindre prioriterade publika sidor migreras. Privata CMS-data behöver ett privat Git-utrymme eftersom kodrepot är publikt. Autentisering, verklig Git-sparning och publicering är fortfarande kvarvarande arbete; den gamla backendmiljön lämnas orörd.

@@ -14,7 +14,8 @@
     "deploy:pages": "npm run build:pages && gh-pages --nojekyll -d dist-pages -b gh-pages",
     "dev:astro": "astro dev --config astro.config.mjs",
     "build:astro": "astro build --config astro.config.mjs",
-    "preview:astro": "astro preview --config astro.config.mjs"
+    "preview:astro": "astro preview --config astro.config.mjs",
+    "import:catalogue": "node scripts/import-catalogue.mjs"
   },
   "dependencies": {
     "gh-pages": "^6.3.0",
