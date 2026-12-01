@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "sourcePage": "https://augustbistro.se/aktuellt",
+  "source": "https://api.augustbistro.se/api/public/a3d_dev/content/news",
+  "verifiedAt": "2026-12-01",
+  "sourceUpdatedAt": "2026-10-22T10:12:20.390Z",
+  "sourceItemCount": 0,
+  "demoContent": true,
+  "note": "Livesidans källa var tom vid kontroll. Dessa fem tydligt märkta lorem ipsum-artiklar och AI-bilden är lokala testdata på användarens begäran; ersätt före beta/produktion.",
+  "items": [
+    {
+      "id": "demo-lorem-1",
+      "title": "TEST – Lorem ipsum 1",
+      "date": "2026-12-01",
+      "excerpt": "Testinnehåll för den lokala utvecklingsversionen. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "content": "<p><strong>Testartikel – inte en riktig nyhet eller ett bokningsbart evenemang.</strong></p><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p><h2>Lorem ipsum dolor sit amet</h2><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p><ul><li>Lorem ipsum dolor sit amet.</li><li>Consectetur adipiscing elit.</li><li>Sed do eiusmod tempor incididunt.</li></ul><p><em>AI-genererad illustrationsbild för test; visar inte den verkliga restaurangen.</em></p>",
+      "thumbnail": "/images/news-demo-whisky.png"
+    },
+    {
+      "id": "demo-lorem-2",
+      "title": "TEST – Lorem ipsum 2",
+      "date": "2026-12-01",
+      "excerpt": "Testinnehåll för den lokala utvecklingsversionen. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "content": "<p><strong>Testartikel – inte en riktig nyhet eller ett bokningsbart evenemang.</strong></p><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p><h2>Lorem ipsum dolor sit amet</h2><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p><ul><li>Lorem ipsum dolor sit amet.</li><li>Consectetur adipiscing elit.</li><li>Sed do eiusmod tempor incididunt.</li></ul>",
+      "thumbnail": ""
+    },
+    {
+      "id": "demo-lorem-3",
+      "title": "TEST – Lorem ipsum 3",
+      "date": "2026-12-01",
+      "excerpt": "Testinnehåll för den lokala utvecklingsversionen. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "content": "<p><strong>Testartikel – inte en riktig nyhet eller ett bokningsbart evenemang.</strong></p><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p><h2>Lorem ipsum dolor sit amet</h2><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p><ul><li>Lorem ipsum dolor sit amet.</li><li>Consectetur adipiscing elit.</li><li>Sed do eiusmod tempor incididunt.</li></ul>",
+      "thumbnail": ""
+    },
+    {
+      "id": "demo-lorem-4",
+      "title": "TEST – Lorem ipsum 4",
+      "date": "2026-12-01",
+      "excerpt": "Testinnehåll för den lokala utvecklingsversionen. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "content": "<p><strong>Testartikel – inte en riktig nyhet eller ett bokningsbart evenemang.</strong></p><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p><h2>Lorem ipsum dolor sit amet</h2><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p><ul><li>Lorem ipsum dolor sit amet.</li><li>Consectetur adipiscing elit.</li><li>Sed do eiusmod tempor incididunt.</li></ul>",
+      "thumbnail": ""
+    },
+    {
+      "id": "demo-lorem-5",
+      "title": "TEST – Lorem ipsum 5",
+      "date": "2026-12-01",
+      "excerpt": "Testinnehåll för den lokala utvecklingsversionen. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "content": "<p><strong>Testartikel – inte en riktig nyhet eller ett bokningsbart evenemang.</strong></p><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p><h2>Lorem ipsum dolor sit amet</h2><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p><ul><li>Lorem ipsum dolor sit amet.</li><li>Consectetur adipiscing elit.</li><li>Sed do eiusmod tempor incididunt.</li></ul>",
+      "thumbnail": ""
+    }
+  ]
+}

@@ -4,8 +4,8 @@ import { StaticHeader } from '../components/StaticHome'
 import MenuView from '../../src/components/MenuView'
 import Footer from '../../src/components/Footer'
 import HomeInteractions from '../islands/HomeInteractions'
-import home from '../data/home.json'
-import menu from '../data/menu.json'
+import { home, contact } from '../data/siteContent.mjs'
+import { menu } from '../data/siteContent.mjs'
 
 const sections = menu.sections
 if (!Array.isArray(sections) || !sections.every(section =>
@@ -23,6 +23,6 @@ if (!Array.isArray(sections) || !sections.every(section =>
 >
   <StaticHeader />
   <main><MenuView {sections} /></main>
-  <Footer hours={home.hours} liveHours={false} />
+  <Footer hours={home.hours} liveHours={false} contact={contact} />
   <HomeInteractions hours={home.hours} fadeEffects={false} client:load />
 </PublicLayout>

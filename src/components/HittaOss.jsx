@@ -1,8 +1,9 @@
+import { DEFAULT_CONTACT } from '../utils/siteContent'
 import { useEffect, useMemo, useState } from 'react'
 import { getHours, getPublicHours } from '../utils/dataProvider'
 import './hittaOss.css'
 
-export function HittaOss({ initialHours, liveHours = true }) {
+export function HittaOss({ initialHours, liveHours = true, contact = DEFAULT_CONTACT }) {
   const [hours, setHours] = useState(() => initialHours || getHours())
 
   useEffect(() => {
@@ -50,14 +51,14 @@ export function HittaOss({ initialHours, liveHours = true }) {
           <div className="address">
             <h3>Adress</h3>
             <p>
-              Västra Gatan 62
+              {contact.street}
               <br />
-              442 31 Kungälv
+              {contact.postalCode} {contact.city}
             </p>
             <p className="find-us-link">
               <a
                 className="contact-link"
-                href="https://www.google.com/maps/search/?api=1&query=V%C3%A4stra+Gatan+62%2C+442+31+Kung%C3%A4lv"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${contact.street}, ${contact.postalCode} ${contact.city}`)}`}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -68,9 +69,9 @@ export function HittaOss({ initialHours, liveHours = true }) {
           <div className="contact">
             <h3>Kontakt</h3>
             <p>
-              Telefon: 0706-730 442
+              Telefon: {contact.phoneDisplay}
               <br />
-              E-post: <a className="contact-link" href="mailto:info@augustbistro.se">info@augustbistro.se</a>
+              E-post: <a className="contact-link" href={`mailto:${contact.email}`}>{contact.email}</a>
             </p>
           </div>
           <div className="hours">

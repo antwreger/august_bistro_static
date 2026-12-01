@@ -1,0 +1,31 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro'
+import { StaticHeader } from '../../components/StaticHome'
+import NewsListing, { NEWS_PER_PAGE, tastingPageHref } from '../../../src/components/NewsListing'
+import Footer from '../../../src/components/Footer'
+import HomeInteractions from '../../islands/HomeInteractions'
+import { validatePublicTastings } from '../../../src/utils/publicTastings'
+import snapshot from '../../data/tastings.json'
+import { home, contact } from '../../data/siteContent.mjs'
+import '../../styles/news.css'
+
+export function getStaticPaths() {
+  const items = validatePublicTastings(snapshot)
+  return Array.from({ length: Math.max(1, Math.ceil(items.length / NEWS_PER_PAGE)) }, (_, index) => ({
+    params: { page: index === 0 ? undefined : `sida/${index + 1}` }, props: { currentPage: index + 1, items },
+  }))
+}
+const { items, currentPage } = Astro.props
+---
+<PublicLayout
+  title={`Whiskeyprovning nära göteborg${currentPage > 1 ? ` – sida ${currentPage}` : ''}`}
+  description="Boka whiskey- och romprovningar hos August Bistro. Utforska ett stort utbud av whisky och rom i en personlig bistromiljö nära Göteborg."
+  canonicalPath={tastingPageHref(currentPage)}
+>
+  <div class="app-root">
+    <StaticHeader />
+    <main><NewsListing news={items} {currentPage} kind="tastings" /></main>
+    <Footer hours={home.hours} liveHours={false} contact={contact} />
+  </div>
+  <HomeInteractions hours={home.hours} client:load />
+</PublicLayout>

@@ -36,3 +36,6 @@ yarn.lock
 dist-astro/
 dist-vite/
 .astro/
+
+# Private local-only CMS content/history; never publish or push this directory.
+.local-cms/

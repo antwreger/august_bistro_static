@@ -128,7 +128,8 @@ export default function CatalogueView({ data, loading = false, loadError = false
   const setSelectedTags = value => updateQuery('filter', typeof value === 'function' ? value(selectedTags) : value)
   const setCategoryFilter = value => setSearchParams(previous => {
     const next = new URLSearchParams(previous)
-    next.set('category', value)
+    if (categoryFilter === value) next.delete('category')
+    else next.set('category', value)
     next.delete('filter')
     return next
   }, { replace: true })
@@ -238,18 +239,6 @@ export default function CatalogueView({ data, loading = false, loadError = false
             <div className="dryck-top-bar">
               <div className="dryck-top-row dryck-browse-row">
                 <div className="category-toggles">
-                  {(
-                    <button
-                      type="button"
-                      className={`cat-btn ${
-                        categoryFilter === 'all' ? 'active' : ''
-                      }`}
-                      aria-pressed={categoryFilter === 'all'}
-                      onClick={() => { setCategoryFilter('all') }}
-                    >
-                      Alla
-                    </button>
-                  )}
                   <button
                     type="button"
                     className={`cat-btn ${

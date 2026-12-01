@@ -12,11 +12,11 @@ Whiskey- och romkatalogen är produktens högst prioriterade funktion. August Bi
 - `npm run import:catalogue -- --input /sökväg/till/lokal-export.json` är ett separat engångsverktyg för lokalt importerade data. Verktyget har ingen nätverksfunktion och körs inte automatiskt vid build. Använd därefter `npm run build:astro`.
 - Importen behåller ID:n, tar endast med tillåtna publika fält och avvisar tomma listor, dubbletter och ogiltiga priser. Storleksändring över 20 procent kräver manuell granskning och flaggan `--allow-count-change`. Misslyckad import ersätter inte den senaste giltiga lokala JSON-filen.
 
-## Återstår för ett fungerande CMS i nya versionen
+## Lokalt CMS och återstående extern koppling
 
-CMS är ännu inte inloggnings- eller skrivkopplat till Astro. Nuvarande CMS-regressioner och datakontrakt är verifierade lokalt med mockade sparningar; det innebär inte att Git-publicering är färdig.
+Befintlig flaskredigering är nu kopplad till Astro via en lokal JSON-/Git-tjänst: riktiga filskrivningar, lokala commits, historik, återställning och lokal Astro-publicering. Se [lokalt CMS](LOCAL_CMS.md). Extern autentisering, fjärr-Git och extern publicering är inte inkopplade.
 
-Nästa prioriterade etapp är att koppla befintliga `BottleManager` och dess datalager till Git via autentiserade serverless-funktioner:
+Följande kontrakt används lokalt och ska behållas när tjänsten senare flyttas till autentiserade serverless-funktioner:
 
 1. Läs privata JSON-filer till samma UI-format som `getBottles({ activeOnly: false, admin: true })` ger idag.
 2. Spara en flaska per stabilt ID och bevara `saveBottle(item, category)` samt returformatet `{ id, revision }`. Revisionen ska bli en Git-baserad versionsidentifierare. Tillåt inte en gammal version att skriva över en ny.
@@ -24,4 +24,4 @@ Nästa prioriterade etapp är att koppla befintliga `BottleManager` och dess dat
 4. Generera en validerad publik projektion och bygg statisk HTML från filerna. Visa sparstatus separat från publiceringsstatus; misslyckad build ska behålla senaste fungerande version.
 5. Testa redigera → Git-spara → bygga → synlig publik ändring helt isolerat, utan produktion, databas eller riktiga bokningsutskick.
 
-GitHub-hemligheter ska ligga server-side. Kodrepot är publikt: dolda flaskor, lagerantal och administrativa uppgifter får därför inte läggas där. Ett privat innehållsrepo eller ändrad repo-synlighet behöver väljas innan CMS-lagringen kopplas in. Den publika snapshoten kan inte ersätta en fullständig säker import av privat CMS-innehåll.
+GitHub-hemligheter ska ligga server-side. Kodrepot är publikt: dolda flaskor, lagerantal och administrativa uppgifter får därför inte läggas där. Användaren har uttryckligen skjutit upp valet av privat GitHub-utrymme tills produkten är färdig. Under tiden används endast ignorerad lokal Git-lagring utan remote; inga privata GitHub-repon skapas. Den publika snapshoten kan inte ersätta en fullständig säker import av privat CMS-innehåll.

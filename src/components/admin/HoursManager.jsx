@@ -1,9 +1,11 @@
 import LoadError from '../LoadError'
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { getAdminHours, saveHours } from '../../utils/dataProvider'
 import { Save, Trash2, Plus } from 'lucide-react'
 
-export default function HoursManager() {
+export default function HoursManager({ onSaved }) {
+  const pending = useRef(false)
+  const [saving, setSaving] = useState(false)
   const [data, setData] = useState({
     line1: '',
     line2: '',
@@ -56,15 +58,18 @@ export default function HoursManager() {
 
   const handleSave = (e) => {
     e.preventDefault()
+    if (pending.current) return
+    pending.current = true; setSaving(true)
     saveHours(data)
-      .then(() => {
+      .then((saved) => {
+        setData(saved); onSaved?.()
         setMsg('Öppettider sparade!')
         setTimeout(() => setMsg(''), 3000)
       })
       .catch((err) => {
         console.error('Failed to save hours', err)
-        setMsg('Kunde inte spara öppettiderna.')
-      })
+        setMsg(err.message || 'Kunde inte spara öppettiderna.')
+      }).finally(() => { pending.current = false; setSaving(false) })
   }
 
   if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
@@ -86,7 +91,7 @@ export default function HoursManager() {
           <form onSubmit={handleSave} className="grid-form">
             <div className="form-group width-full">
               <label className="form-label" htmlFor="hoursmanager-field-1">Rad 1</label>
-              <input id="hoursmanager-field-1"
+              <input disabled={saving} id="hoursmanager-field-1"
                 value={data.line1}
                 onChange={(e) => handleChange('line1', e.target.value)}
                 placeholder="Ex: Tisdag - Torsdag: 16:00 - 22:00"
@@ -96,7 +101,7 @@ export default function HoursManager() {
 
             <div className="form-group width-full">
               <label className="form-label" htmlFor="hoursmanager-field-2">Rad 2</label>
-              <input id="hoursmanager-field-2"
+              <input disabled={saving} id="hoursmanager-field-2"
                 value={data.line2}
                 onChange={(e) => handleChange('line2', e.target.value)}
                 placeholder="Ex: Fredag - Lördag: 16:00 - 23:00"
@@ -106,7 +111,7 @@ export default function HoursManager() {
 
             <div className="form-group width-full">
               <label className="form-label" htmlFor="hoursmanager-field-3">Rad 3</label>
-              <input id="hoursmanager-field-3"
+              <input disabled={saving} id="hoursmanager-field-3"
                 value={data.line3}
                 onChange={(e) => handleChange('line3', e.target.value)}
                 placeholder="Ex: Söndag - Måndag: Stängt"
@@ -125,7 +130,7 @@ export default function HoursManager() {
                     key={idx}
                     className="layout-flex gap-small margin-bottom-small extras"
                   >
-                    <input
+                    <input disabled={saving}
                       value={line}
                       onChange={(e) =>
                         handleExtraLineChange(idx, e.target.value)
@@ -133,7 +138,7 @@ export default function HoursManager() {
                       placeholder="Extra information..."
                       className="form-control"
                     />
-                    <button aria-label="Ta bort rad"
+                    <button disabled={saving} aria-label="Ta bort rad"
                       type="button"
                       onClick={() => removeExtraLine(idx)}
                       className="btn-icon text-alert"
@@ -144,7 +149,7 @@ export default function HoursManager() {
                   </div>
                 ))}
 
-              <button
+              <button disabled={saving}
                 type="button"
                 onClick={addExtraLine}
                 className="btn-secondary btn-small margin-top-small layout-row-center gap-small"
@@ -154,7 +159,7 @@ export default function HoursManager() {
             </div>
 
             <div className="form-actions width-full margin-top-large">
-              <button
+              <button disabled={saving}
                 type="submit"
                 className="btn-primary width-full btn-flex justify-content-center"
               >
@@ -162,7 +167,7 @@ export default function HoursManager() {
               </button>
             </div>
 
-            {msg && <p className="success-message">{msg}</p>}
+            {msg && <p role="status">{msg}</p>}
           </form>
         </div>
 

@@ -1,0 +1,11 @@
+/* Preserve the button geometry when pagination is served as native HTML links. */
+.pagination a.page-btn, .pagination span.page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.3333px;
+  line-height: normal;
+  vertical-align: middle;
+}
+.pagination a.page-btn:not(.active), .pagination span.page-btn:not(.active) { font-size: .95em; }
+.pagination [aria-disabled="true"] { cursor: default; opacity: .4; }

@@ -1,0 +1,21 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro'
+import { StaticHeader } from '../../components/StaticHome'
+import TastingArticle from '../../../src/components/TastingArticle'
+import HomeInteractions from '../../islands/HomeInteractions'
+import { validatePublicTastings, tastingBookingPrefill } from '../../../src/utils/publicTastings'
+import snapshot from '../../data/tastings.json'
+import { home, contact } from '../../data/siteContent.mjs'
+
+export function getStaticPaths() {
+  return validatePublicTastings(snapshot).map(item => ({ params: { id: item.id }, props: { item } }))
+}
+const { item } = Astro.props
+---
+<PublicLayout title={`${item.title} – Dryckesprovning`}
+  description={`Boka ${item.title} - provning hos August Bistro i Kungälv med whisky, rom och drinkar.`}
+  canonicalPath={`/tasting/${item.id}`}>
+  <StaticHeader />
+  <TastingArticle {item} />
+  <HomeInteractions hours={home.hours} bookingPrefill={tastingBookingPrefill(item)} fadeEffects={false} client:load />
+</PublicLayout>

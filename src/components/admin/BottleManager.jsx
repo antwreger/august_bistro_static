@@ -3,7 +3,7 @@ import '../../dryck.css'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import { deleteTenantItem, getBottles, saveBottle } from '../../utils/dataProvider'
-import { Plus, Search, Edit2, Trash2, X, Eye } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, X, Eye, History } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
@@ -82,7 +82,7 @@ function buildFormData(item = {}) {
   }
 }
 
-export default function BottleManager() {
+export default function BottleManager({ onHistory, onSaved }) {
   const [loadState, setLoadState] = useState('loading')
   const [data, setData] = useState({ whiskey: [], rums: [] })
   const [activeTab, setActiveTab] = useState('whiskey')
@@ -171,11 +171,12 @@ export default function BottleManager() {
       return
 
     try {
-      await deleteTenantItem(id)
+      await deleteTenantItem(id, currentItems.find(item => item.id === id)?.revision)
+      onSaved?.()
       await loadData()
     } catch (err) {
       console.error('Failed to delete bottle', err)
-      window.alert('Kunde inte ta bort flaskan från databasen.')
+      window.alert(err.message || 'Kunde inte ta bort flaskan.')
     }
   }
 
@@ -259,6 +260,7 @@ export default function BottleManager() {
         ? previous[activeTab].map(item => item.id === saved.id ? saved : item)
         : [saved, ...previous[activeTab]] }))
       setIsModalOpen(false)
+      onSaved?.()
     } catch (error) {
       setSaveError(error.message || 'Kunde inte spara. Dina ändringar finns kvar i formuläret.')
     } finally {
@@ -367,6 +369,8 @@ export default function BottleManager() {
                 >
                   <Edit2 size={18} />
                 </button>
+                {onHistory && <button type="button" className="btn-icon" aria-label="Historik"
+                  onClick={event => { event.stopPropagation(); onHistory(item) }} title="Historik"><History size={18} /></button>}
                 <button aria-label="Ta bort"
                   type="button"
                   className="btn-icon text-alert"

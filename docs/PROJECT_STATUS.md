@@ -1,80 +1,66 @@
 # Projektstatus – August Bistro Static
 
-Uppdaterad 2026-12-01. Fas 1–2 och fade-korrigeringen är sparade på `main` i commit `4a2a73d720a095a165da011ba462eb8493a0e619`. Fas 3A (`/meny`) är sparad i commit `d0340549246bd47da29959570ec0ae5cb0e9ac26`. Fas 3B prioriterar efter användarens instruktion whiskey-/romkatalogen; denna checkpoint sparas efter uttryckligt godkännande av commit och push. Ingen deployment ingår.
+Uppdaterad 2026-12-01. Publika Astro-sidor och lokalt CMS för katalog, matmeny, öppettider och kontakt är färdiga för lokal granskning. Katalogcheckpointen `7d8a850` följs av denna samlade kodleverans till `main`. Ingen extern deployment har gjorts; kontrollera aktuell commit med `git log -1`.
 
-## Genomförda faser
+## Prioritet och beslut
 
-**Fas 1:** avgränsad inventering av React 19/Vite 7-appen. Publika routes: `/`, `/meny`, `/dryck`, `/aktuellt`, `/dryckesprovningar`, `/news/:id`, `/tasting/:id` samt felvyer. CMS ligger under `/ab-admin-portal/*`; backend är separat i `platform-api/`. API-hämtning i React-effekter, Router/BookingContext och klientgenererad SEO identifierades som migrationsgränser. Designtillgångar finns i `src/index.css`, komponent-/sid-CSS, `src/images`, `src/fonts` och `public`.
+- Whiskey-/romkatalogen är produktens högsta prioritet.
+- Nya Astro-versionen och dess CMS ska vara helt databasfria. Befintligt CMS betyder återanvänt gränssnitt/arbetsflöde, inte gammal backendlagring.
+- Användaren har skjutit upp privata GitHub-repon och externa CMS-tjänster tills produkten är färdig. Nu används endast lokal JSON/Git utan remote; inga nya betaltjänster eller externa repos har skapats.
+- En större UX-genomgång väntar. Nu har endast kategorinamnens kontrast rättats och den redundanta ”Alla”-knappen tagits bort. Whiskey/Rom avgränsar; nytt klick på vald kategori visar båda.
 
-**Fas 2:** endast `/` har fått statisk Astro-generering. `astro/layouts/PublicLayout.astro` innehåller språk, sidtitel, beskrivning, canonical, Open Graph, Twitter och Restaurant-JSON-LD direkt i HTML. Statisk header, presentation och footer återanvänder befintliga React-komponenter. Två islands hanterar karusell respektive navigation/scroll/bokningsdialog. Hela startsidan hydreras inte.
+## Genomfört
 
-## Tekniska beslut
+1. Avgränsad inventering av React 19/Vite 7-appen, routing, CSS, innehållshämtning och SEO.
+2. Separat Astro 7.4.13 med officiell React-integration 7.1.9. Startsidan förrenderas med återanvänd design, lokala verifierade öppettider och små islands. Karusellens verkliga övertoning på 1,6s har verifierats.
+3. `/meny`: fyra sektioner och 16 rätter från en verifierad lokal publik snapshot. Presentation delas med Vite.
+4. `/dryck`: 160 whiskey och 22 rom med original-ID:n, alla publika detaljer i HTML, lokal sökning, kategorier, OR/AND-filter, resultatantal och URL-återställning. Native produktdetaljer går att öppna utan JavaScript. Gin exkluderas som i originalet; lagerantal, dolda flaskor och administrativa revisioner publiceras inte.
+5. Lokalt CMS på `/ab-admin-portal`: befintlig `BottleManager` skriver en JSON-fil per flaska till en ignorerad lokal Git-katalog. Skapa, redigera, dölj, radera, historik och återställning stöds med versionskontroll. Sparning och lokal publicering är separata. Publicering kör en riktig Astro-build med egen cache/output och behåller den fungerande katalogen om validering/build misslyckas. Tester använder en isolerad projektkopia, inte riktiga användardata.
+6. Katalogens lokala CMS-flöde färdigställt: **Borttagna flaskor** återställer senast sparat innehåll med samma ID, synlighet och lagerantal. Borttagningsposter i historiken kan inte väljas som innehåll. Separat säkerhetskopiering och återställning till ny innehållskatalog dokumenteras i `docs/LOCAL_CMS.md`; ingen automatisk/extern backup har konfigurerats.
+7. Aktuellt migrerat: `/aktuellt`, statisk sidindelning och `/news/<id>` med förrenderade artiklar, metadata, lokal bild och delad bokningsinteraktion. Befintlig design bevaras; kortpresentation delas med Vite. Ny 404-sida återanvänder originalets utseende. Livesidans nyhetskälla innehöll noll inlägg; fem tydligt märkta lorem ipsum-artiklar och en AI-genererad illustrationsbild har lagts till på användarens uttryckliga begäran. Ersätt testinnehållet före beta/produktion. Se `docs/STATIC_NEWS.md`.
+8. Dryckesprovningar migrerade: `/dryckesprovningar` och båda `/tasting/<id>` med verifierad lokal publik snapshot och lokala bilder. Befintliga ID:n, ordning, innehåll och design bevaras. Bokningsdialogen får valt datum/tid/titel; vanlig bordsbokning förblir separat. Inga riktiga utskick. En passerad provning och en fullbokad-markering finns i originalet och bevaras; platsantal är inte verifierad aktuell tillgänglighet. Se `docs/STATIC_TASTINGS.md`.
 
-- Separat `astro/` som Astro-källkatalog; Vite-entry/routing/CMS behålls.
-- Nya direkta utvecklingsberoenden: `astro` 7.4.13 och officiella `@astrojs/react` 7.1.9, låsta i `package-lock.json`. Befintliga direkta beroendens installerade versioner ändrades inte. Kräver Node ≥22.23.4; verifierat med Node 24.22.3.
-- `astro/styles/home.css` importerar oförändrade stilar i den ursprungliga Vite-buildens ordning. Astro-specifik transform tar bort komponenternas dubbla CSS-importer för att bevara kaskaden. Vite påverkas inte av transformen. Bilder/fonter återanvänds.
-- Små bakåtkompatibla props skiljer vanliga länkar och lokalt innehåll från Vites Router/API-flöde. Karusellens `matchMedia` läses efter montering med stabilt första renderingsläge.
-- Ett delegerat klick på `data-booking-trigger` öppnar en enda bokningsdialog; ingen delad island-store behövs. `previewOnly` blockerar inskick före API-koden. Ingen persondata sparas.
-- `astro/data/home.json` är en lokal ögonblicksbild av livesidans publika öppettider, hämtad 2026-12-01 efter användarens instruktion. Källans uppdatering: 2026-11-26. Ordinarie tider och samtliga fyra datumavvikelser har bevarats. Käll-URL:er finns i filen; inga runtime-anrop används.
-- Restaurant-namn, telefon och adress kontrollerades mot livesidans publika JavaScript. Overifierade koordinater, prisnivå, kökstyp och åtkomstpåstående utelämnades. Befintlig titel/beskrivning behölls. E-post utelämnas ur JSON-LD eftersom livesidan visar `augustbistro@outlook.com` medan kodbasen visar `info@augustbistro.se`; den befintliga kontakttexten ändrades inte.
-- Alla Astro-lägen har noindex. Separata robots/headers-filer och CSP blockerar externa API-anslutningar och formulärnavigation. Detta ersätter inte framtida åtkomstskydd för beta. Ingen sitemap eller omdirigeringsstruktur migrerades.
-- Astro skriver till `dist-astro/`, Vite till `dist-vite/` och Pages-läget till `dist-pages/`. Båda byggverktygen avvisar output i `docs/`, dess underkataloger eller överordnade kataloger. Befintligt deploy-skript pekar på Vites nya output, men har inte körts.
+9. Matmeny, öppettider och kontakt kopplade till lokal JSON/Git. Befintliga meny-/öppettidsredigerare återanvänds. Menyn har stabila sektions-/rätt-ID:n och sparas som ett dokument med versionskontroll; timmar och kontakt är separata dokument. Historik/återställning och gemensam publicering bygger alla publika uppgifter från samma version. Footer och Restaurant-schema använder samma kontaktkälla. Storlekskontroll stoppar oväntad menykrympning; fel vid bygge/hanterat filbyte behåller tidigare publicering. Inga nya beroenden.
+
+## Struktur och gränser
+
+`astro/pages`, `astro/layouts/PublicLayout.astro`, `astro/islands` och `astro/data` utgör nya sidan. `src/components` och `src/utils/bottleData.js` delas med Vite/CMS. `scripts/cms` är den lokala JSON-/Git-tjänsten. Gammal Vite-app och `platform-api` finns kvar som referens men används inte som backend för Astro-CMS:et.
+
+Befintlig CSS-importordning, bilder och fonter återanvänds. Statisk SEO finns i layouten; samtliga Astro-lägen har noindex. Full sitemap/omdirigeringar återstår. Båda byggverktygen skyddar `docs/`; output är `dist-astro/`, `dist-vite/` och `dist-pages/`.
 
 ## Lokala kommandon
 
-Kör från repositoryts rot efter `npm ci`:
+Node ≥22.23.4 krävs. Starta från repositoryroten:
 
 ```sh
+npm run dev:cms
 npm run dev:astro
 npm run build:astro
-npm run preview:astro
 npm run dev
 npm run build
-npm run build:pages
 ```
 
-Vites vanliga build kräver fortfarande sina tidigare API-/tenant-variabler. Testbuilden använde `VITE_API_URL=https://qa-api.august.invalid VITE_TENANT_SLUG=poc`; builden kontaktar inte API:et. Astro kräver inga API-variabler. I den begränsade agentmiljön användes CLI:erna direkt med den tillgängliga Node-runtime och `ASTRO_TELEMETRY_DISABLED=1`.
+CMS-API: `127.0.0.1:8787`, Astro: `127.0.0.1:4321`. Detaljer om lokal session, sparning, publicering och privata filer finns i [LOCAL_CMS.md](LOCAL_CMS.md). `.local-cms/` har egen Git-historik, ingen remote och ignoreras/blockeras i kodrepot/devservern. Verkliga lagerantal och dolda poster har inte importerats; sådana uppgifter gissas inte. Säkerhetskopiera lokal innehållskatalog separat.
 
-`node qa/astro-poc.mjs` kör fokuserad webbläsar-QA mot Astro på port 4321 och en Vite-referens på 5173. Playwright behöver finnas separat; `PLAYWRIGHT_MODULE`, `CHROME_PATH`, `ASTRO_URL`, `VITE_URL` och `QA_OUT` kan anges. Referensen ska byggas med ovanstående ofarliga API-URL; testet mockar endast öppettider och blockerar oväntade anrop/skrivningar.
+Vites vanliga testbuild använder `VITE_API_URL=https://qa-api.august.invalid VITE_TENANT_SLUG=poc`; inga API-anrop görs av builden. Astro behöver inga databas-/API-variabler. `import:catalogue` är en uttrycklig engångsimport från lokal fil, inte en synk mot gammal backend.
 
-## Verifierat
+## Verifiering
 
-- Astro-build: en statisk route, utan fel. Utvecklingsserver: HTTP 200.
-- Vite-standardbuild och Pages-build: godkända.
-- Avsiktliga försök att bygga till `docs/` avvisades av både Astro och Vite. Dokumentationen behölls byte-för-byte vid byggkontrollerna.
-- Chrome, 1440×900 och 390×844: samma kontrollerade layoutmått, typsnitt, färger och avstånd som referensen. Skärmbilder granskade; pixeljämförelsen fann inga skillnader över 10 färgnivåer per kanal.
-- Statiskt innehåll/öppettider, en H1, språk, canonical, metadata och Restaurant-JSON-LD verifierade. JavaScript avstängt: centralt innehåll, öppettider och första hero-bilden synliga.
-- Mobilmeny/Escape, länkmål, ankarscroll, bokningsdialogens öppning/stängning och testinskick godkända. Karusellen växlar bild; reduced-motion behåller första bilden.
-- Inga oväntade API-anrop/skrivningar, webbläsarfel eller hydreringsfel registrerades. Testresultat och bilder finns i `../astro-poc-checks/` utanför repositoryt. `git diff --check` godkänd.
+- Astro- och Vite-build godkända; projektdokumentationen bevarades byte-för-byte vid byggkontrollerna.
+- Katalogens 182 poster, sökning/filter, URL-länkar, tangentbord och no-JavaScript-detaljer verifierade i Chrome på 1440×900 och 390×844. Även de avgränsade kategoriförändringarna har kontrollerats: synliga rubriker, ingen ”Alla”-knapp och avval med nytt klick. Astro/Vite-jämförelsen passerar.
+- 16 tester för CMS/datakontrakt, Git-sparning, samtidighetskonflikter, idempotenta försök, validering, radering/återställning, misslyckad commit/build och avbruten operation passerar. De nya testerna verifierar listan över borttagna flaskor, skydd mot föråldrad återställning samt återhämtning av privat innehåll och Git-historik från en separat kopia utan originalkatalogen. Befintligt `bottle-ui-regression.mjs` passerar.
+- Isolerat Chrome-test verifierar skapa → redigera/dölja → riktig Astro-build → radera → återställa via listan på mobil, samt individuell versionshistorik. ID, dold status och lagerantal bevaras vid återställning; privata data saknas i publiceringen. HTTP-test verifierar session, origin/CSRF och HttpOnly-cookie. Inga externa skrivningar eller ändringar av riktiga katalogfiler gjordes.
+- Privata lokala filer blockeras med tidig devserver-middleware, även via kodade adresser och `/@fs`. Direkt HTTP-kontroll passerar efter omstart av utvecklingsservern.
+- Aktuellt: 3 nya kontraktstester passerar (19 totalt med katalog/CMS). Isolerad build med tom nyhetskälla visar originalets tomläge. Chrome-jämförelsen mot sparad Vite-referens matchar layout/typografi/färger för list- och detaljsida på desktop/mobil. Sidindelning och artiklar fungerar utan JavaScript; metadata, lokala bilder, bokningsdialog, mobilmeny och riktig HTTP 404 verifierade. Inga oväntade externa anrop eller JavaScript-/hydrationsfel. Admin-CSS har isolerats till CMS-routen för att undvika påverkan på publika nyhetskort.
+- Provningar: 4 nya kontraktstester passerar (23 totalt). Isolerade builds verifierar tom källa och femposter med statisk sidindelning, utan ändring av riktiga data. Chrome-jämförelsen matchar originalets layout/typografi/färger för listan och båda detaljsidorna på 1440/390 px. Förval, testutskick utan nätverksanrop, stängning/fokus, vanlig bordsbokning, mobilmeny, no-JavaScript och HTTP 404 passerar; inga JavaScript-/hydrationsfel. Aktuellt-regressionen passerar efter delning av listlayout och utökning av bokningsinteraktionen. Testskript och avgränsningar finns i `docs/STATIC_TASTINGS.md`.
+- Testfiler: `qa/astro-catalogue.mjs`, `qa/catalogue-contract.test.mjs`, `qa/local-cms.test.mjs`, `qa/local-cms-e2e.mjs`. Playwright finns separat; `PLAYWRIGHT_MODULE`, `CHROME_PATH` och `QA_OUT` kan anges. Resultat/bilder ligger utanför kodrepot i `../astro-catalogue-checks/`, `../astro-catalogue-ux-checks/` och `../local-cms-checks/`.
 
-## Korrigering efter fas 2: bildspelets fade
+- Utökat CMS: 6 nya tester verifierar separata dokument, stabila meny-ID:n, konflikter, historik, validering, storleksvakt samt rollback efter ett sent publiceringsfel. Totalt 29 kontrakts-/lagringstester. Isolerat Chrome-test verifierar verklig menyredigering, öppettider, mobil kontaktredigering, Git-sparning, gemensam Astro-publicering, uppdaterad footer/Restaurant-schema och opublicerad återställning. Riktiga användardata ändrades inte av testerna.
 
-Den inkommande bilden monterades tidigare direkt med full opacitet, vilket kunde dölja uttoningen. Karusellen monterar nu nästa bild osynligt i förväg så att befintlig CSS kan övertona under 1,6 sekunder. Ingen CSS eller övergångstid ändrades. Regressionstestet mäter nu mellanliggande opacitet för både inkommande och utgående bild.
+## Kvarvarande arbete
 
-Verifierat 2026-12-01 i Chrome: två efterföljande övertoningar i både Astro-dev och statisk build, fungerande reduced-motion och inga webbläsarfel. Astro- och Vite-build godkända. Resultat: `../astro-poc-checks/carousel-fade.json`. Den tidigare kontrollen av enbart bildbyte var otillräcklig för att verifiera fade.
+CMS-sessionen är endast lokal datoråtkomst, inte extern personalautentisering. Extern Git-lagring/serverless-publicering väljs senare. CMS för Aktuellt, provningar och bilduppladdning återstår. Aktuellt använder tills vidare lokal test-JSON. Verklig separat säkerhetskopia av användarens innehåll behöver ordnas enligt instruktionen; återställning är verifierad med isolerade testdata.
 
-## Fas 3A – statisk matmeny
+Full tillgänglighetsgranskning, Safari/Firefox, verkliga mobiler och Core Web Vitals återstår. Befintligt beroendeträd har 15 rapporterade säkerhetsadvisories som inte detaljgranskats. Skillnaden mellan livesidans och kodbasens e-postadress behöver avgöras före lansering.
 
-- Ny Astro-route `/meny` med återanvänd `PublicLayout`, header, footer och bokningsdialog i testläge. Endast sidans interaktioner hydreras; hela menyn finns i HTML. Sidtitel, beskrivning, canonical `/meny`, Open Graph och noindex förrenderas.
-- Befintlig markup flyttades till `src/components/MenuView.jsx` och delas mellan Vite och Astro. Vites API-hämtning, laddnings-/feltillstånd och bokningskontext ligger kvar i `Menu.jsx`. Ingen CSS ändrades; Vites genererade globala CSS är byte-identisk med referensen.
-- `astro/data/menu.json` är en verifierad lokal kopia av livesidans publika `content/menu`, läst 2026-12-01 (källans uppdatering: 2026-11-19). Fyra sektioner och 16 rätter; samtliga namn, priser, ingredienser och tillägg bevarade exakt. Enkel kontroll vid build avvisar ogiltiga fälttyper. Ingen fullständig innehållsarkitektur eller synkronisering infördes.
-- Gemensam ankarscroll körs även efter sid-/fontladdning för att bevara 80px-avståndet vid direktnavigering till `/meny#dynamic-menu`. Menysidan aktiverar inte startsidans extra fade-effekter, i enlighet med Vite-originalet.
-- Inga nya beroenden. Utvecklings-/byggkommandon är oförändrade. `node qa/astro-menu.mjs` verifierar statisk Astro på port 4323 mot Vite-referens på 5173, med samma miljövariabler för separat Playwright som startsidans test. Referensens API mockas med lokala snapshots; oväntade anrop och skrivningar blockeras.
-- Verifierat: Astro-build (två routes), Vite-build, oförändrad projektdokumentation efter build, exakt innehåll med och utan JavaScript, metadata, bokningsknappar i meny/header, fokusåtergång, avbryt/Escape, säkert testinskick och ankarnavigation. Layoutjämförelser på 1440×900 och 390×844: inga avvikelser i kontrollerade mått, färger, typsnitt eller avstånd. Fullsidesskärmbilder granskades; inga pixlar skilde mer än 10 färgnivåer per kanal efter att lazy-bilder laddats. Inga API-anrop/skrivningar eller hydreringsfel registrerades. Startsidan klarade sitt regressionstest inklusive 1,6s-karusellfade. Resultat och bilder finns i `../astro-menu-checks/` och `../astro-home-regression/`.
-
-## Fas 3B – prioriterad whiskey- och romkatalog
-
-- `/dryck` är statiskt genererad från lokal JSON med 160 whiskey och 22 rom. Unika original-ID:n och samtliga publika fält bevaras; gin exkluderas som i originalkatalogen. Inga databaser eller API-anrop behövs vid build eller visning. Den ursprungliga källan lästes endast för första importen.
-- Gemensamma `CatalogueView` och `bottleData` återanvänder befintlig presentation, sökning, filtergrupper och CMS-fältmappning. Ingen befintlig CSS eller CMS-komponent ändrades. Astro använder en katalog-island och native produktdetaljer: samtliga detaljer förrenderas och går att öppna utan JavaScript. Extra CSS döljer endast native-markören och bevarar befintlig pilrotation.
-- `npm run import:catalogue -- --input <lokal-export.json>` är en separat databasfri engångsimport. Ingen nätverkskod finns i verktyget. Publik fältlista hindrar lagerantal, revisioner, tenantuppgifter och dolda flaskor från att publiceras. Storleksändring över 20 procent och ogiltiga data stoppar importen före atomisk filersättning.
-- Verifierat: Astro-build (tre routes), Vite-build, sex datakontrakt-/importtester samt befintligt `qa/bottle-ui-regression.mjs` för CMS-redigering, felhantering och stabila ID:n. `qa/astro-catalogue.mjs` verifierar samtliga 182 poster, sökning, kategorier, OR/AND-filter, resultatantal, URL-återställning, tangentbord och no-JavaScript-detaljer. Desktop 1440×900 och mobil 390×844: samma kontrollerade layout; jämförda vybilder hade inga pixlar med skillnad över 10 färgnivåer per kanal. Sökrespons i denna lokala körning: 27 respektive 22 ms (inte ett fältmått eller garanti).
-- Inga oväntade API-anrop/skrivningar eller hydreringsfel registrerades. Resultat/bilder: `../astro-catalogue-checks/`. Inga nya beroenden, externa deployments eller produktionsskrivningar.
-- **CMS-status:** gränssnittets fältformat och befintliga mockade redigeringsflöde är verifierade, men inloggning/Git-sparning/publicering är inte inkopplad i Astro. Befintligt CMS ska återanvändas med Git/JSON-lagring, aldrig med den gamla databasbackenden som mellanlösning. Se [CMS-kontraktet](CATALOGUE_CMS_CONTRACT.md).
-
-## Kvarvarande risker och nästa steg
-
-Startsidan, `/meny` och `/dryck` finns i Astro. Övriga publika routes finns tills vidare endast i Vite-appen. Öppettiderna är en daterad snapshot; ingen synkronisering eller fullständig innehållsmodell är implementerad. Kontaktadresskillnaden behöver avgöras före innehållsmigrering.
-
-Safari/Firefox, verkliga mobiler, fullständig tillgänglighetsgranskning och Lighthouse/Core Web Vitals har inte testats. Installationen rapporterade 15 säkerhetsadvisories i beroendeträdet; dessa har inte detaljgranskats eller automatiskt åtgärdats. Säkerhetsgranskning återstår inför beta.
-
-**Nästa rekommenderade uppgift:** koppla befintlig flaskredigering till säker Git/JSON-lagring i en isolerad CMS-etapp. Verifiera ett komplett spar-/byggflöde utan databas innan fler mindre prioriterade publika sidor migreras. Privata CMS-data behöver ett privat Git-utrymme eftersom kodrepot är publikt. Autentisering, verklig Git-sparning och publicering är fortfarande kvarvarande arbete; den gamla backendmiljön lämnas orörd.
+Nästa rekommenderade utvecklingsetapp är lokalt CMS för Aktuellt och provningar, inklusive lokal bildhantering. Behåll lokal JSON/Git och samma separata spar-/publiceringsflöde. Starta inte nästa utvecklingsfas eller en större UX-genomgång utan separat instruktion. Originalrepo, produktion, DNS och databas är orörda.

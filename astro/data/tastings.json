@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "sourcePage": "https://augustbistro.se/dryckesprovningar",
+  "source": "https://api.augustbistro.se/api/public/a3d_dev/content/tastings",
+  "verifiedAt": "2026-12-01",
+  "sourceUpdatedAt": "2026-11-19T11:51:43.808Z",
+  "note": "Verifierad publik snapshot. Originalordning och fältvärden bevaras, även passerade datum och fullbokad-markering i titeln. Platser är källans värde, inte en verifierad aktuell beläggning.",
+  "items": [
+    {
+      "id": 1793368104770,
+      "date": "2026-12-27",
+      "time": "16:00",
+      "price": 650,
+      "spots": 30,
+      "title": "Whiskyprovning (fullbokad)",
+      "details": "<p><strong>Whiskyprovning 27/12</strong></p><p>För årets sista provning har vi valt ut 5 spännande whiskies från 3 oberoende buteljerare:</p><p><br></p><p>Cadenhead’s - The Original Collection.</p><p><br></p><p>Gordon &amp; MacPhails: James Gordon Whisky Co. - Spirit of Scotland.</p><p><br></p><p>The Vintage Malt Whisky Co. - The Cooper´s Choice.</p><p><br></p><p>Efter provningen finns det möjlighet att beställa kvällens maträtt.</p><p><br></p><p>När: Söndagen den 27/12 klockan 16.00.</p><p>Whiskyprovning: 650kr/p.p.</p><p>Bokning sker via mail: <a href=\"mailto:info@augustbistro.se\">info@augustbistro.se</a></p><p>(Enbart öppet för provningen denna dag)</p>",
+      "excerpt": "Årets Julklapp! 5 skottska whiskies från 3 oberoende buteljerare.",
+      "thumbnail": "/images/tasting-1793368104770.webp"
+    },
+    {
+      "id": 1792664111609,
+      "date": "2026-11-21",
+      "time": "16:00",
+      "price": 650,
+      "spots": 30,
+      "title": "Romprovning",
+      "details": "<p><strong>Romprovning 21/11</strong></p><p>Nu är det äntligen dags för nästa romprovning!</p><p>Vi har hittat 5 olika spännande rom från 3 oberoende buteljerare:</p><p><u>Cadenhead´s:</u></p><ul><li>A Jamaican Distillery 15yo (Jamaica)</li><li>Foursquare Distillery 15yo (Barbados)</li><li>Travellers Distillery 10yo (Belize)</li></ul><p><u>Compagnie Des Indes:</u></p><ul><li>Boulet de Canon n°15 (Panama &amp; Nicaragua)</li></ul><p><u>Habitation Velier:</u></p><ul><li>Rainforest Distillers: Rainforest 2024 (Philippines)</li></ul><p><br></p><p>Efter provningen finns det möjlighet att beställa kvällens maträtt.</p><p><br></p><p>När: lördagen den 21/11 klockan 16.00.</p><p>Pris: 650kr/p.p. inklusive sötsaker.</p><p>Bokning sker via mail: info@augustbistro.se</p><p>(Enbart öppet för provningen denna dag)</p>",
+      "excerpt": "5 rom från 3 olika oberoende buteljerare.",
+      "thumbnail": "/images/tasting-1792664111609.webp"
+    }
+  ]
+}

@@ -9,7 +9,9 @@ import {
   X,
 } from 'lucide-react'
 
-export default function FoodMenuManager() {
+export default function FoodMenuManager({ onSaved }) {
+  const revision = useRef(null)
+  const [saveError, setSaveError] = useState('')
   const [sections, setSections] = useState([])
   const [loadState, setLoadState] = useState('loading')
   const [retry, setRetry] = useState(0)
@@ -26,7 +28,7 @@ export default function FoodMenuManager() {
     setLoadState('loading')
     loadMenu({ admin: true })
       .then((rows) => {
-        if (active) { setSections(rows); setLoadState('ready') }
+        if (active) { revision.current = rows.revision; setSections(rows); setLoadState('ready') }
       })
       .catch(() => {
         if (active) setLoadState('error')
@@ -42,15 +44,18 @@ export default function FoodMenuManager() {
     savingRef.current = true
     setSaving(true)
     try {
-      await saveMenu(newSections)
-      setSections(newSections)
+      setSaveError('')
+      const saved = await saveMenu(newSections, { revision: revision.current })
+      revision.current = saved.revision
+      setSections(saved)
+      onSaved?.()
       setEditingItem(null)
       setEditingSectionIndex(null)
       setEditingSectionTitle('')
       return true
     } catch (err) {
       console.error('Failed to save menu', err)
-      window.alert('Kunde inte spara ändringen i databasen.')
+      setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
       return false
     } finally {
       savingRef.current = false
@@ -61,6 +66,7 @@ export default function FoodMenuManager() {
   async function addSection() {
     if (!newSectionTitle.trim()) return
     const newSec = {
+      id: crypto.randomUUID(),
       title: newSectionTitle,
       items: [],
     }
@@ -154,6 +160,7 @@ export default function FoodMenuManager() {
       .filter(Boolean)
 
     const newItem = {
+      id: editingItem.id || crypto.randomUUID(),
       name: editingItem.name,
       price: editingItem.price,
       ingredients: editingItem.ingredients,
@@ -185,6 +192,7 @@ export default function FoodMenuManager() {
         </p>
       </div>
 
+      {saveError && <p role="alert">{saveError}</p>}
       {sections.map((section, secIdx) => (
         <div
           key={secIdx}
@@ -348,6 +356,7 @@ export default function FoodMenuManager() {
               </button>
             </div>
 
+            {saveError && <p role="alert">{saveError}</p>}
             <div className="grid-gap-regular">
               <div>
                 <label className="form-label" htmlFor="foodmenumanager-field-1">Maträtt</label>

@@ -1,9 +1,11 @@
+import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'astro/config'
 import react from '@astrojs/react'
 import { assertSafeBuildOutput } from './build/safe-output.mjs'
 
 export default defineConfig({
+  cacheDir: process.env.CMS_BUILD_CACHE_DIR || './.astro/cache',
   srcDir: './astro',
   publicDir: './astro/public',
   outDir: './dist-astro',
@@ -17,7 +19,41 @@ export default defineConfig({
   }],
   devToolbar: { enabled: false },
   vite: {
+    cacheDir: process.env.CMS_BUILD_CACHE_DIR ? process.env.CMS_BUILD_CACHE_DIR + '/vite' : './.astro/vite-cache',
+    define: { 'import.meta.env.PUBLIC_CMS_STORAGE': JSON.stringify('local-git') },
+    server: {
+      headers: { 'X-Frame-Options': 'DENY' },
+      // Publishing generated HTML must not reload an open CMS editor.
+      watch: { ignored: ['**/dist-astro/**', '**/dist-vite/**', '**/dist-pages/**', '**/.local-cms/**'] },
+      proxy: { '/_cms': process.env.CMS_PROXY_TARGET || 'http://127.0.0.1:8787' },
+      fs: {
+        allow: [fileURLToPath(new URL('.', import.meta.url)), realpathSync(new URL('./node_modules', import.meta.url))],
+        deny: ['**/.local-cms/**', '**/.git/**', '**/.env', '**/.env.*', '**/*.{crt,pem}'],
+      },
+    },
     plugins: [{
+      name: 'block-private-local-files',
+      configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          let pathname = (request.url || '').split('?')[0]
+          try {
+            for (let count = 0; count < 3; count++) {
+              const decoded = decodeURIComponent(pathname)
+              if (decoded === pathname) break
+              pathname = decoded
+            }
+          } catch {
+            response.writeHead(400).end()
+            return
+          }
+          if (/(?:^|[\\/])(?:\.local-cms|\.git|\.env(?:\.[^\\/]*)?)(?:[\\/]|$)/i.test(pathname)) {
+            response.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+            return
+          }
+          next()
+        })
+      },
+    }, {
       name: 'centralize-home-css-order',
       enforce: 'pre',
       transform(source, id) {

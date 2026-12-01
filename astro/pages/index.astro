@@ -4,7 +4,7 @@ import { StaticHeader, StaticHero, StaticAbout } from '../components/StaticHome'
 import HeroCarousel from '../../src/components/HeroCarousel'
 import Footer from '../../src/components/Footer'
 import HomeInteractions from '../islands/HomeInteractions'
-import snapshot from '../data/home.json'
+import { home as snapshot, contact } from '../data/siteContent.mjs'
 import logo from '../../src/images/logo-vit.png'
 
 const title = 'Whiskeyprovning och Bistro i Kungälv'
@@ -17,12 +17,12 @@ const restaurant = {
   name: 'August Bistro',
   description,
   url: 'https://augustbistro.se/',
-  telephone: '+46706730442',
+  telephone: contact.telephone,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: 'Västra Gatan 62',
-    addressLocality: 'Kungälv',
-    postalCode: '44231',
+    streetAddress: contact.street,
+    addressLocality: contact.city,
+    postalCode: contact.postalCode.replace(/\s/g, ''),
     addressCountry: 'SE',
   },
   image: new URL(logo.src, Astro.site).href,
@@ -36,7 +36,7 @@ const restaurant = {
       <StaticHero><HeroCarousel client:load /></StaticHero>
       <StaticAbout />
     </main>
-    <Footer hours={snapshot.hours} liveHours={false} />
+    <Footer hours={snapshot.hours} liveHours={false} contact={contact} />
   </div>
   <HomeInteractions hours={snapshot.hours} client:load />
 </PublicLayout>

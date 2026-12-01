@@ -1,10 +1,10 @@
 import HittaOss from './HittaOss'
 import footerImage from '../images/bust_2.webp'
 
-export function Footer({ hours, liveHours = true }) {
+export function Footer({ hours, liveHours = true, contact }) {
   return (
     <footer>
-      <HittaOss initialHours={hours} liveHours={liveHours} />
+      <HittaOss initialHours={hours} liveHours={liveHours} contact={contact} />
       <div className="image-overlay">
         <img
           src={(footerImage.src || footerImage)}

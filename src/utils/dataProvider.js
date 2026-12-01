@@ -1,3 +1,5 @@
+import { localCmsRequest } from './localCmsData'
+const LOCAL_CMS = import.meta.env.PUBLIC_CMS_STORAGE === 'local-git'
 import { bottleUiToApiItem, groupBottles } from './bottleData'
 const API_URL = import.meta.env.VITE_API_URL
 const PUBLIC_TENANT_SLUG = import.meta.env.VITE_TENANT_SLUG || 'dev_tenant'
@@ -668,7 +670,8 @@ export async function getTenantItems(options = {}) {
   }
 }
 
-export async function deleteTenantItem(itemId) {
+export async function deleteTenantItem(itemId, revision) {
+  if (LOCAL_CMS) return localCmsRequest(`/items/${encodeURIComponent(itemId)}`, { method: 'DELETE', revision })
   return deleteJson(
     buildAdminTenantApiUrl(`items/${encodeURIComponent(itemId)}`),
     {
@@ -716,6 +719,7 @@ export async function getPublicHours() {
 }
 
 export async function getAdminHours() {
+  if (LOCAL_CMS) { const result = await localCmsRequest('/content/hours'); return { ...result.value, revision: result.revision } }
   try {
     const payload = await fetchJson(buildAdminTenantApiUrl('hours'), {
       noCache: true,
@@ -731,6 +735,7 @@ export async function getAdminHours() {
 }
 
 export async function getBottles(options = {}) {
+  if (LOCAL_CMS && options.admin === true) return groupBottles(await localCmsRequest('/items'))
   const rows = await fetchTenantItemsRaw({
     activeOnly: options.activeOnly ?? true,
     admin: options.admin === true,
@@ -739,6 +744,10 @@ export async function getBottles(options = {}) {
 }
 
 export async function saveBottle(item, category) {
+  if (LOCAL_CMS) {
+    const result = await localCmsRequest(`/items/${encodeURIComponent(item.id)}`, { method: 'PUT', body: { item: bottleUiToApiItem(item, category), revision: item.revision ?? null } })
+    return { ...item, revision: result.revision }
+  }
   const result = await putJson(buildAdminTenantApiUrl(`items/${encodeURIComponent(item.id)}`), {
     item: bottleUiToApiItem(item, category),
     revision: item.revision ?? null,
@@ -773,6 +782,7 @@ export function getMenu() {
   return []
 }
 export async function loadMenu(options = {}) {
+  if (LOCAL_CMS && options.admin) { const result = await localCmsRequest('/content/menu'); return Object.assign(result.value.sections, { revision: result.revision }) }
   const sections = await loadArrayContent('menu', options)
   if (!sections.every(section => section && typeof section.title === 'string' &&
     Array.isArray(section.items) && section.items.every(item => item &&
@@ -781,7 +791,8 @@ export async function loadMenu(options = {}) {
   }
   return sections
 }
-export async function saveMenu(data) {
+export async function saveMenu(data, options = {}) {
+  if (LOCAL_CMS) { const result = await localCmsRequest('/content/menu', { method: 'PUT', body: { value: { sections: data }, revision: options.revision } }); return Object.assign(result.value.sections, { revision: result.revision }) }
   await persistContentToApi('menu', data)
   return data
 }
@@ -790,6 +801,7 @@ export function getHours() {
   return createEmptyHours()
 }
 export async function saveHours(data) {
+  if (LOCAL_CMS) { const result = await localCmsRequest('/content/hours', { method: 'PUT', body: { value: data, revision: data.revision } }); return { ...result.value, revision: result.revision } }
   await persistHoursToApi(data)
   return data
 }

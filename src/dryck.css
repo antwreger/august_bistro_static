@@ -434,6 +434,7 @@
 }
 
 .dryck-cat-title.collapsible {
+  color: var(--CTA_Color);
   cursor: pointer;
   display: flex;
   align-items: center;

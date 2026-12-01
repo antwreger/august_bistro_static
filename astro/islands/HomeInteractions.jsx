@@ -13,8 +13,9 @@ function FadeEffects() {
   return null
 }
 
-export default function HomeInteractions({ hours, fadeEffects = true }) {
+export default function HomeInteractions({ hours, fadeEffects = true, bookingPrefill = EMPTY_PREFILL }) {
   const [open, setOpen] = useState(false)
+  const [prefill, setPrefill] = useState(EMPTY_PREFILL)
   const returnFocusRef = useRef(null)
   const close = useCallback(() => setOpen(false), [])
   useEffect(() => {
@@ -23,6 +24,7 @@ export default function HomeInteractions({ hours, fadeEffects = true }) {
       const trigger = event.target.closest('[data-booking-trigger]')
       if (!trigger) return
       returnFocusRef.current = trigger
+      setPrefill(trigger.hasAttribute('data-booking-tasting') ? bookingPrefill : EMPTY_PREFILL)
       setOpen(true)
     }
     const onHash = () => scrollToId(window.location.hash)
@@ -47,12 +49,12 @@ export default function HomeInteractions({ hours, fadeEffects = true }) {
       document.removeEventListener('click', onClick)
       window.removeEventListener('hashchange', onHash)
     }
-  }, [])
+  }, [bookingPrefill])
 
   return <>
     {fadeEffects && <FadeEffects />}
     <MobileNav />
     <BookingModal open={open} onClose={close} returnFocusRef={returnFocusRef}
-      initialHours={hours} prefill={EMPTY_PREFILL} previewOnly />
+      initialHours={hours} prefill={prefill} previewOnly />
   </>
 }
