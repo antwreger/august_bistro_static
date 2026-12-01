@@ -40,7 +40,7 @@ Normal deployment ska alltid använda den genererade `wrangler.json`, eftersom d
 
 ## Kvarvarande aktivering
 
-1. Uttryckligt godkännande av kodcommit/push krävs enligt AGENTS.md. Pusha färdig kod till `august_bistro_static/main`, installera workflow i privata repot och sätt `BETA_CODE_COMMIT` till verifierad kod-SHA.
+1. **Genomfört efter uttryckligt godkännande:** implementationscommit `fb879d479008551772626bae98fa2380f4432500` pushad till `august_bistro_static/main`; workflow installerat i privata repot genom `006c38e021102cc33ef5d0a1d3841b40c7c94b69`. GitHub registrerar workflowet som aktivt. `BETA_CODE_COMMIT` är satt till en verifierad fullständig kod-SHA och uppdateras efter denna dokumentationsleverans. Inget publiceringsjobb har startats utan credentials.
 2. Skapa en **fine-grained GitHub-token**, endast för `antwreger/august_bistro_beta_content`, med **Contents: read/write** och **Actions: read/write**. Inga konto-/organisationsbehörigheter eller Workflows-skrivbehörigheter behövs. Lägg den direkt som Worker-secret **GITHUB_CONTENT_TOKEN**. Den befintliga bredare lokala gh-inloggningen får inte kopieras till Worker.
 3. Skapa separat Cloudflare-token med **Account → Workers Scripts → Edit**, begränsad till aktuellt konto, utan DNS-/Access-/billing-behörigheter. Cloudflares behörighet gäller kontots Workers; workflowets konfiguration riktar deployment till `august-bistro-beta`. Lägg token som Actions-secret **CLOUDFLARE_BETA_DEPLOY_TOKEN** i privata repot. Behörighetskrav ska verifieras med första riktiga jobbet; inga extra scopes ska ges i förväg.
 4. Befintliga Worker-secrets **ACCESS_AUD**, **BETA_ADMIN_EMAIL** och **CMS_SESSION_SECRET** är redan konfigurerade. Lägg aldrig credentials i chatten, i workflows, statiska filer eller Git. Lokala `.dev.vars*` ignoreras och blockeras av utvecklingsservrarna.
@@ -65,7 +65,7 @@ Bootstrap är endast en låst kontrollpunkt för Access, inte en fungerande hems
 
 Hela CMS-flödet kräver fortfarande anpassning från lokal disk/Git/processkörning till privat beständig Git-lagring och separat Astro-byggprocess. Ingen databas ska införas. Val av privat repo och begränsade credentials återstår; lokala privata filer ska inte hamna i det publika kodrepot. Sparning och publicering förblir separata, och ett misslyckat bygge får inte ersätta fungerande publicering.
 
-Inga kodcommits/pushar har gjorts i denna etapp. Produktion och originalrepo är orörda.
+Kod och workflow är committade/pushade efter användarens uttryckliga godkännande. Produktion och originalrepo är orörda. Hela applikationen har ännu inte driftsatts.
 
 ## Kommandon
 
