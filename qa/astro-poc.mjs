@@ -47,7 +47,7 @@ try {
     await page.goto(url, { waitUntil: 'networkidle' })
     if (url.startsWith(astro) && hydrate) await page.waitForFunction(() => [...document.querySelectorAll('astro-island')].every(el => !el.hasAttribute('ssr')))
     await page.evaluate(() => document.fonts.ready)
-    await page.locator('.hero-bg img').waitFor()
+    await page.locator('.hero-bg img.is-visible').waitFor()
     await page.waitForFunction(() => [...document.images].filter(el => el.loading !== 'lazy').every(el => el.complete && el.naturalWidth > 0))
   }
   async function geometry(page) {

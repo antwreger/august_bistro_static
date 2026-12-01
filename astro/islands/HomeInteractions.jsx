@@ -7,13 +7,16 @@ import { scrollToId } from '../../src/hooks/useScrollToMiddle'
 
 const EMPTY_PREFILL = {}
 
-export default function HomeInteractions({ hours }) {
+function FadeEffects() {
+  useFadeOnScroll()
+  useFadeNearHeader()
+  return null
+}
+
+export default function HomeInteractions({ hours, fadeEffects = true }) {
   const [open, setOpen] = useState(false)
   const returnFocusRef = useRef(null)
   const close = useCallback(() => setOpen(false), [])
-  useFadeOnScroll()
-  useFadeNearHeader()
-
   useEffect(() => {
     // One delegated handler serves static triggers, without a shared island store.
     const onClick = event => {
@@ -23,16 +26,31 @@ export default function HomeInteractions({ hours }) {
       setOpen(true)
     }
     const onHash = () => scrollToId(window.location.hash)
+    let active = true
+    let scrollFrame
+    const afterLayout = () => {
+      if (!active) return
+      cancelAnimationFrame(scrollFrame)
+      scrollFrame = requestAnimationFrame(onHash)
+    }
     document.addEventListener('click', onClick)
     window.addEventListener('hashchange', onHash)
     onHash()
+    // Initial native fragment scrolling and font loading can happen after hydration.
+    if (document.readyState === 'complete') afterLayout()
+    else window.addEventListener('load', afterLayout, { once: true })
+    document.fonts.ready.then(afterLayout)
     return () => {
+      active = false
+      cancelAnimationFrame(scrollFrame)
+      window.removeEventListener('load', afterLayout)
       document.removeEventListener('click', onClick)
       window.removeEventListener('hashchange', onHash)
     }
   }, [])
 
   return <>
+    {fadeEffects && <FadeEffects />}
     <MobileNav />
     <BookingModal open={open} onClose={close} returnFocusRef={returnFocusRef}
       initialHours={hours} prefill={EMPTY_PREFILL} previewOnly />

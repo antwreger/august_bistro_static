@@ -1,6 +1,6 @@
 # Projektstatus – August Bistro Static
 
-Uppdaterad 2026-12-01. Fas 1 och fas 2 slutförda lokalt. Underlag: `main`, commit `ff7e5a03d79f741e83e01eba9ce7462d9164646e`. Denna checkpoint samlar projektinstruktioner, inventering, Astro-proof of concept och fade-korrigering för versionshantering i `antwreger/august_bistro_static`, efter användarens uttryckliga godkännande av commit och push. Ingen deployment ingår.
+Uppdaterad 2026-12-01. Fas 1–2 och fade-korrigeringen är sparade på `main` i commit `4a2a73d720a095a165da011ba462eb8493a0e619`. Fas 3A omfattar efter uttrycklig avstämning endast `/meny` och sparas i denna checkpoint efter användarens uttryckliga godkännande av commit och push. Ingen deployment ingår.
 
 ## Genomförda faser
 
@@ -53,10 +53,19 @@ Den inkommande bilden monterades tidigare direkt med full opacitet, vilket kunde
 
 Verifierat 2026-12-01 i Chrome: två efterföljande övertoningar i både Astro-dev och statisk build, fungerande reduced-motion och inga webbläsarfel. Astro- och Vite-build godkända. Resultat: `../astro-poc-checks/carousel-fade.json`. Den tidigare kontrollen av enbart bildbyte var otillräcklig för att verifiera fade.
 
+## Fas 3A – statisk matmeny
+
+- Ny Astro-route `/meny` med återanvänd `PublicLayout`, header, footer och bokningsdialog i testläge. Endast sidans interaktioner hydreras; hela menyn finns i HTML. Sidtitel, beskrivning, canonical `/meny`, Open Graph och noindex förrenderas.
+- Befintlig markup flyttades till `src/components/MenuView.jsx` och delas mellan Vite och Astro. Vites API-hämtning, laddnings-/feltillstånd och bokningskontext ligger kvar i `Menu.jsx`. Ingen CSS ändrades; Vites genererade globala CSS är byte-identisk med referensen.
+- `astro/data/menu.json` är en verifierad lokal kopia av livesidans publika `content/menu`, läst 2026-12-01 (källans uppdatering: 2026-11-19). Fyra sektioner och 16 rätter; samtliga namn, priser, ingredienser och tillägg bevarade exakt. Enkel kontroll vid build avvisar ogiltiga fälttyper. Ingen fullständig innehållsarkitektur eller synkronisering infördes.
+- Gemensam ankarscroll körs även efter sid-/fontladdning för att bevara 80px-avståndet vid direktnavigering till `/meny#dynamic-menu`. Menysidan aktiverar inte startsidans extra fade-effekter, i enlighet med Vite-originalet.
+- Inga nya beroenden. Utvecklings-/byggkommandon är oförändrade. `node qa/astro-menu.mjs` verifierar statisk Astro på port 4323 mot Vite-referens på 5173, med samma miljövariabler för separat Playwright som startsidans test. Referensens API mockas med lokala snapshots; oväntade anrop och skrivningar blockeras.
+- Verifierat: Astro-build (två routes), Vite-build, oförändrad projektdokumentation efter build, exakt innehåll med och utan JavaScript, metadata, bokningsknappar i meny/header, fokusåtergång, avbryt/Escape, säkert testinskick och ankarnavigation. Layoutjämförelser på 1440×900 och 390×844: inga avvikelser i kontrollerade mått, färger, typsnitt eller avstånd. Fullsidesskärmbilder granskades; inga pixlar skilde mer än 10 färgnivåer per kanal efter att lazy-bilder laddats. Inga API-anrop/skrivningar eller hydreringsfel registrerades. Startsidan klarade sitt regressionstest inklusive 1,6s-karusellfade. Resultat och bilder finns i `../astro-menu-checks/` och `../astro-home-regression/`.
+
 ## Kvarvarande risker och nästa steg
 
-Endast startsidan finns i Astro. Länkar till övriga publika sidor behåller rätt sökvägar men deras målsidor finns tills vidare bara i Vite-appen. Öppettiderna är en daterad snapshot; ingen synkronisering eller fullständig innehållsmodell är implementerad. Kontaktadresskillnaden behöver avgöras före innehållsmigrering.
+Startsidan och `/meny` finns i Astro. Övriga publika routes finns tills vidare endast i Vite-appen. Öppettiderna är en daterad snapshot; ingen synkronisering eller fullständig innehållsmodell är implementerad. Kontaktadresskillnaden behöver avgöras före innehållsmigrering.
 
 Safari/Firefox, verkliga mobiler, fullständig tillgänglighetsgranskning och Lighthouse/Core Web Vitals har inte testats. Installationen rapporterade 15 säkerhetsadvisories i beroendeträdet; dessa har inte detaljgranskats eller automatiskt åtgärdats. Säkerhetsgranskning återstår inför beta.
 
-**Nästa rekommenderade uppgift:** en separat beställning för fas 3: migrera resterande publika routes och återanvänd layouten med bevarade URL:er och design. Fastställ uttryckligen lokalt testinnehåll för dessa sidor tills innehållsmigrering beställs. CMS, autentisering, databas och bokningsbackend har inte migrerats. Ingen deployment eller produktionsändring har genomförts.
+**Nästa rekommenderade uppgift:** en separat avgränsad fas 3B för `/aktuellt` och tillhörande `/news/:id`, med verifierat lokalt publikt innehåll och bevarad design/URL-struktur. Återstående routes migreras i separata etapper; den fullständiga innehållsarkitekturen hör till fas 4. CMS, autentisering, databas och bokningsbackend har inte migrerats. Ingen deployment eller produktionsändring har genomförts.

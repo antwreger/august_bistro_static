@@ -1,0 +1,111 @@
+{
+  "verifiedAt": "2026-12-01",
+  "sourcePage": "https://augustbistro.se/meny",
+  "source": "https://api.augustbistro.se/api/public/a3d_dev/content/menu",
+  "sourceUpdatedAt": "2026-11-19T11:52:39.780Z",
+  "sections": [
+    {
+      "items": [
+        {
+          "name": "Vitlöksbröd",
+          "price": "85kr",
+          "ingredients": "aioli"
+        },
+        {
+          "name": "Friterad Bläckfisk",
+          "price": "155kr",
+          "ingredients": "aioli - citron"
+        },
+        {
+          "name": "Bruschetta",
+          "price": "150kr",
+          "ingredients": "prosciutto di parma - tomat - surdegsbröd"
+        },
+        {
+          "name": "Chèvrefyllda Filodegsknyten",
+          "price": "135kr",
+          "ingredients": "päronchutney - valnötter"
+        },
+        {
+          "name": "Spicy Skagen",
+          "price": "169kr",
+          "ingredients": "räkor - sriracha - ingefära - majjo - dill - surdegsbröd "
+        }
+      ],
+      "title": "Mindre"
+    },
+    {
+      "items": [
+        {
+          "name": "Girasolepasta fylld med Burrata",
+          "price": "175kr",
+          "ingredients": "rökt bacon - skogschampinjoner - persilja"
+        },
+        {
+          "name": "Råbiff",
+          "price": "185kr",
+          "addons": [
+            "Parmesanslungad pommes - chilidipp 65kr"
+          ],
+          "ingredients": "picklad rödbeta - kapris - cornichons - parmesan - dijonnaise"
+        },
+        {
+          "name": "Karaage",
+          "price": "179kr",
+          "ingredients": "japansk friterad kyckling - gurk– & koriandersallad - chili– & ponzudipp"
+        },
+        {
+          "name": "Burrata",
+          "price": "165kr",
+          "ingredients": "tomater - sallad - gremolatadressing - vitlöksbröd"
+        }
+      ],
+      "title": "Mellan"
+    },
+    {
+      "items": [
+        {
+          "name": "Pepper Jack Bakad Chorizo",
+          "price": "219kr",
+          "ingredients": "tomatsalsa - chilimajjo - pommes - rostad lök"
+        },
+        {
+          "name": "Köttbullar på Kalv– & Älgfärs",
+          "price": "205kr",
+          "ingredients": "gräddsås - lingon - picklad gurka - friterad potatis"
+        },
+        {
+          "name": "Fish & Chips",
+          "price": "229kr",
+          "ingredients": "kolja - pommes - picklad fänkål - dansk curryremoulad"
+        },
+        {
+          "name": "Ugnsbakad Torskrygg",
+          "price": "289kr",
+          "ingredients": "gulbeta - pepparrot - dill - skirat smör - potatispuré"
+        }
+      ],
+      "title": "Större"
+    },
+    {
+      "items": [
+        {
+          "name": "Chokladtryffel",
+          "price": "55kr",
+          "ingredients": ""
+        },
+        {
+          "name": "Vin & Kanelkokta Varma Äpplen",
+          "price": "109kr",
+          "ingredients": "vaniljglass - grädde"
+        },
+        {
+          "name": "Crème Brûlée ",
+          "price": "119kr",
+          "ingredients": ""
+        }
+      ],
+      "title": "Sött"
+    }
+  ]
+}

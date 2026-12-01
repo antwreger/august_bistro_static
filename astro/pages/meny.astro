@@ -1,0 +1,28 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro'
+import { StaticHeader } from '../components/StaticHome'
+import MenuView from '../../src/components/MenuView'
+import Footer from '../../src/components/Footer'
+import HomeInteractions from '../islands/HomeInteractions'
+import home from '../data/home.json'
+import menu from '../data/menu.json'
+
+const sections = menu.sections
+if (!Array.isArray(sections) || !sections.every(section =>
+  typeof section.title === 'string' && Array.isArray(section.items) &&
+  section.items.every(item => typeof item.name === 'string' &&
+    typeof item.price === 'string' &&
+    (item.ingredients == null || typeof item.ingredients === 'string') &&
+    (item.addons == null || (Array.isArray(item.addons) && item.addons.every(addon => typeof addon === 'string'))))
+)) throw new Error('Den lokala matmenyn innehåller ogiltiga uppgifter.')
+---
+<PublicLayout
+  title="Meny – Personlig bistro nära Göteborg"
+  description="Upptäck August Bistros meny med vällagad mat från fina råvaror. En kort tur från Göteborg"
+  canonicalPath="/meny"
+>
+  <StaticHeader />
+  <main><MenuView {sections} /></main>
+  <Footer hours={home.hours} liveHours={false} />
+  <HomeInteractions hours={home.hours} fadeEffects={false} client:load />
+</PublicLayout>
