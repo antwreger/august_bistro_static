@@ -1,5 +1,5 @@
 name: Publish August Bistro beta
-run-name: Publish beta ${{ inputs.request_id }}
+run-name: ${{ inputs.validate_only && 'Validate beta' || 'Publish beta' }} ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +12,11 @@ on:
       content_fingerprint:
         required: true
         type: string
+      validate_only:
+        description: Build without deployment
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -27,8 +32,11 @@ jobs:
       REQUEST_ID: ${{ inputs.request_id }}
       GITHUB_TOKEN: ${{ github.token }}
       WRANGLER_SEND_METRICS: 'false'
-      BETA_BASELINE_FILE: ${{ runner.temp }}/beta-baseline.json
+      BETA_BASELINE_FILE: ''
     steps:
+      - name: Set publication baseline path
+        if: ${{ !inputs.validate_only }}
+        run: echo "BETA_BASELINE_FILE=$RUNNER_TEMP/beta-baseline.json" >> "$GITHUB_ENV"
       - name: Validate immutable source reference
         env:
           CODE_REF: ${{ vars.BETA_CODE_COMMIT }}
@@ -55,6 +63,7 @@ jobs:
         working-directory: app
         run: npm ci
       - name: Verify request and deployed baseline
+        if: ${{ !inputs.validate_only }}
         working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
@@ -63,11 +72,13 @@ jobs:
         working-directory: app
         run: node scripts/build-beta.mjs "$GITHUB_WORKSPACE/private-content" "$RUNNER_TEMP/august-beta-build"
       - name: Reject superseded request before deploy
+        if: ${{ !inputs.validate_only }}
         working-directory: app
         env:
           BETA_BASELINE_FILE: ''
         run: node scripts/beta-publication-check.mjs
       - name: Atomically deploy tested Worker and static assets
+        if: ${{ !inputs.validate_only }}
         working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
