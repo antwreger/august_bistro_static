@@ -266,6 +266,12 @@ nav a:hover {
   opacity: 0.7;
 }
 
+#primary-nav a[aria-current] {
+  color: var(--CTA_Color);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
 .nav-link-btn {
   background: none;
   border: none;
@@ -723,8 +729,6 @@ body .form-group input[type='date'] {
 footer {
   text-align: center;
   padding-top: 64px;
-  padding-bottom: 20px;
-
 }
 
 .footer {
@@ -732,7 +736,7 @@ footer {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   column-gap: 1rem;
-  padding-inline: 20px;
+  padding: 32px 20px;
 }
 
 footer p {
@@ -1045,6 +1049,7 @@ header button:focus-visible,
 .app-root a:focus-visible,
 .app-root button:focus-visible,
 .app-root [role='button']:focus-visible,
+.app-root summary.dryck-item-header:focus-visible,
 .app-root input:focus-visible,
 .app-root select:focus-visible,
 .app-root textarea:focus-visible,

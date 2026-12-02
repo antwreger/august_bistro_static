@@ -8,8 +8,8 @@ function StaticLink({ to, children, ...props }) {
   return <a href={href} {...props}>{children}</a>
 }
 
-export function StaticHeader() {
-  return <Header LinkComponent={StaticLink} />
+export function StaticHeader({ currentPath }) {
+  return <Header LinkComponent={StaticLink} currentPath={currentPath} />
 }
 
 export function StaticHero({ children }) {

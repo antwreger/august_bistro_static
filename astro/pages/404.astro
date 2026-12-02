@@ -6,7 +6,7 @@ import { home, contact } from '../data/siteContent.mjs'
 ---
 <PublicLayout title="Sidan hittades inte" description="Fel 404 på August Bistro. Gå tillbaka till startsidan eller se vår meny i Kungälv." canonicalPath="/404">
   <div class="app-root">
-    <StaticHeader />
+    <StaticHeader currentPath={Astro.url.pathname} />
     <main class="error-page" aria-labelledby="error-title">
       <div class="error-page__content">
         <p class="error-page__status">404</p>

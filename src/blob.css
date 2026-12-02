@@ -107,6 +107,19 @@
   margin-bottom: 0;
 }
 
+.blob-content .blob-rich-text-content > :is(p, ul, ol) + :is(p, ul, ol) {
+  margin-top: 1rem;
+}
+
+.blob-content .blob-rich-text-content > .article-paragraph-break,
+.blob-content .blob-rich-text-content > .article-paragraph-break + :is(p, ul, ol) {
+  margin-top: 0;
+}
+
+.article-paragraph-break {
+  height: 1rem;
+}
+
 .blob-content h2,
 .blob-content h3 {
   color: var(--CTA_Color);
@@ -129,7 +142,7 @@
   overflow-x: hidden;
   overflow-wrap: anywhere;
   word-break: normal;
-  padding: 10px;
+  padding: 0;
 }
 .blob-content a {
   color: var(--CTA_Color);

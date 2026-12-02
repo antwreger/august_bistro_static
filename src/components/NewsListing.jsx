@@ -29,10 +29,10 @@ export default function NewsListing({ news, currentPage = 1, loadError = false, 
         {loadError ? <LoadError /> : isLoaded && news.length === 0 ? <div className="news-empty-state" role="status">
           <h2>{tastings ? 'Inga kommande provningar just nu' : 'Inga aktuella inlägg just nu'}</h2><p>{tastings ? 'Nya provningstillfällen publiceras här.' : 'Nya provningar och nyheter publiceras här.'}</p>
         </div> : <div className="news-grid">
-          {news.slice((currentPage - 1) * NEWS_PER_PAGE, currentPage * NEWS_PER_PAGE).map(item => <LinkComponent href={`/${tastings ? 'tasting' : 'news'}/${item.id}`} key={item.id}>
+          {news.slice((currentPage - 1) * NEWS_PER_PAGE, currentPage * NEWS_PER_PAGE).map(item => <LinkComponent href={`/${tastings ? 'tasting' : 'news'}/${item.id}`} key={item.id} aria-labelledby={`${kind}-title-${item.id}`}>
             <article className="news-card"><div className="news-wrapper">
               <div className="news-meta"><small className="news-date">{item.date}{tastings && item.time ? ` · ${item.time}` : ''}</small></div>
-              <h2 className="news-title">{item.title}</h2>
+              <h2 className="news-title" id={`${kind}-title-${item.id}`}>{item.title}</h2>
               <p className="news-excerpt">{item.excerpt}</p>
               <p className="more-info">{tastings ? 'Läs mer' : 'Läs mer och boka här'}</p>
             </div></article>

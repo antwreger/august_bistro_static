@@ -344,7 +344,7 @@ export default function FoodMenuManager({ onSaved }) {
             className="manager-card modal-content"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="layout-row-between margin-bottom-large">
+            <div className="layout-row-between margin-bottom-large editor-header">
               <h2 className="margin-none">
                 {editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}
               </h2>

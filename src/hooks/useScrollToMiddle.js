@@ -26,7 +26,9 @@ export function scrollToId(id) {
   if (!id || !id.startsWith('#')) return false
 
   if (MOBILE_ONLY_ANCHORS.has(id) && window.innerWidth > MOBILE_BREAKPOINT) {
-    return false
+    // Override native fragment scrolling as well as our own navigation.
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    return true
   }
 
   const target = document.querySelector(id)

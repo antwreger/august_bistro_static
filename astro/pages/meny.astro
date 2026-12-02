@@ -21,7 +21,7 @@ if (!Array.isArray(sections) || !sections.every(section =>
   description="Upptäck August Bistros meny med vällagad mat från fina råvaror. En kort tur från Göteborg"
   canonicalPath="/meny"
 >
-  <StaticHeader />
+  <StaticHeader currentPath={Astro.url.pathname} />
   <main><MenuView {sections} /></main>
   <Footer hours={home.hours} liveHours={false} contact={contact} />
   <HomeInteractions hours={home.hours} fadeEffects={false} client:load />

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import DrinkCard from './DrinkCard'
 
 function getItemSearchString(item) {
@@ -196,6 +196,20 @@ export default function CatalogueView({ data, loading = false, loadError = false
   }, [search, rums, matchTags])
 
   const isFiltered = Boolean(search.trim()) || selectedTags.length > 0
+  const resultCount = categoryFilter === 'whiskey' ? filteredWhiskey.length
+    : categoryFilter === 'rom' ? filteredRums.length : filteredWhiskey.length + filteredRums.length
+  const resultMessage = loading ? 'Laddar drycker…' : loadError ? '' : resultCount === 0
+    ? 'Inga drycker hittades. Prova att ändra sökningen eller rensa filtren.'
+    : `Visar ${resultCount} ${resultCount === 1 ? 'dryck' : 'drycker'}.`
+  const [announcement, setAnnouncement] = useState(resultMessage)
+  // Wait for a pause in typing/filtering before updating the existing live region.
+  // Include the query so equal intermediate counts don't announce mid-word.
+  const queryKey = searchParams.toString()
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnnouncement(resultMessage), 350)
+    return () => window.clearTimeout(timer)
+  }, [resultMessage, queryKey])
+  const liveMessage = loading || loadError || resultCount === 0 ? resultMessage : announcement
 
   return (
       <section className="dryck-page-section" id="dryck-section">
@@ -403,10 +417,8 @@ export default function CatalogueView({ data, loading = false, loadError = false
               </h2>
             )}
 
-            <p role="status" aria-live="polite">
-              {loading ? 'Laddar drycker…' : !loadError &&
-                (categoryFilter === 'whiskey' ? filteredWhiskey.length : categoryFilter === 'rom' ? filteredRums.length : filteredWhiskey.length + filteredRums.length) === 0
-                  ? 'Inga drycker hittades. Prova att ändra sökningen eller rensa filtren.' : ''}
+            <p role="status" aria-live="polite" aria-atomic="true">
+              <span className={!loading && resultCount > 0 ? 'catalogue-status-sr-only' : undefined}>{liveMessage}</span>
             </p>
             <div
               className={`dryck-container-flex view-mode-list ${

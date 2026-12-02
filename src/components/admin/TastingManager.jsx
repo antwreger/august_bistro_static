@@ -606,7 +606,7 @@ export default function TastingManager({ onSaved }) {
             className="manager-card modal-content large"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="layout-row-between margin-bottom-xl">
+            <div className="layout-row-between margin-bottom-xl editor-header">
               <h2 className="margin-none">Ny Provning</h2>
               <button disabled={saving || uploading} aria-label="Stäng"
                 className="btn-icon text-alert"

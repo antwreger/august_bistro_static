@@ -1,30 +1,35 @@
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useLocation } from 'react-router-dom'
 import Logo from './Logo.jsx'
 import MobileNav from './MobileNav'
 import { useBooking } from '../context/BookingContext'
 
-function Header({ LinkComponent: Link = RouterLink }) {
+function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
   const { openModal } = useBooking() || {}
+  const section = currentPath.startsWith('/news/') ? '/aktuellt'
+    : currentPath.startsWith('/tasting/') ? '/dryckesprovningar'
+    : currentPath.replace(/\/$/, '') || '/'
+  const current = path => section === path || section.startsWith(`${path}/sida/`) ? 'page' : undefined
+  const currentSection = hash => section === '/' && currentHash === hash ? 'location' : undefined
 
   return (
     <header>
       <MobileNav />
-      <Logo LinkComponent={Link} />
+      <Logo LinkComponent={Link} current={section === '/' && !currentHash} />
       <nav id="primary-nav">
         <ul>
           <li>
-            <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }}>Meny</Link>
+            <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} aria-current={current('/meny')}>Meny</Link>
           </li>
           <li>
-            <Link to={{ pathname: '/', hash: '#about' }}>Om Oss</Link>
+            <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om Oss</Link>
           </li>
           <li>
-            <Link to={{ pathname: '/dryck', hash: '#catalogue' }}>
+            <Link to={{ pathname: '/dryck', hash: '#catalogue' }} aria-current={current('/dryck')}>
               Whiskey & Rom
             </Link>
           </li>
           <li>
-            <Link to="/dryckesprovningar">Provningar</Link>
+            <Link to="/dryckesprovningar" aria-current={current('/dryckesprovningar')}>Provningar</Link>
           </li>
           <li>
             <button className="nav-link-btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
@@ -32,10 +37,10 @@ function Header({ LinkComponent: Link = RouterLink }) {
             </button>
           </li>
           <li>
-            <Link to="/aktuellt">Aktuellt</Link>
+            <Link to="/aktuellt" aria-current={current('/aktuellt')}>Aktuellt</Link>
           </li>
           <li>
-            <Link to={{ pathname: '/', hash: '#findus' }}>Hitta Oss</Link>
+            <Link to={{ pathname: '/', hash: '#findus' }} aria-current={currentSection('#findus')}>Hitta Oss</Link>
           </li>
         </ul>
       </nav>
@@ -83,4 +88,11 @@ function Header({ LinkComponent: Link = RouterLink }) {
   )
 }
 
-export default Header
+function RoutedHeader() {
+  const { pathname, hash } = useLocation()
+  return <HeaderContent LinkComponent={RouterLink} currentPath={pathname} currentHash={hash} />
+}
+
+export default function Header({ LinkComponent, currentPath = '/' }) {
+  return LinkComponent ? <HeaderContent LinkComponent={LinkComponent} currentPath={currentPath} /> : <RoutedHeader />
+}

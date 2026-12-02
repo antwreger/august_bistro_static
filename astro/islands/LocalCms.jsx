@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
-import { Wine, LogOut } from 'lucide-react'
+import { Wine, LogOut, ChevronDown } from 'lucide-react'
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
 import ContactManager from './ContactManager'
@@ -18,9 +18,28 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [version, setVersion] = useState(0)
   const [history, setHistory] = useState(null)
   const [deleted, setDeleted] = useState(null)
+  const [navOpen, setNavOpen] = useState(false)
+  const navToggle = useRef(null)
   const dialog = useRef(null)
   const deletedDialog = useRef(null)
   const refresh = () => localCmsRequest('/publication').then(setStatus).catch(err => setError(err.message))
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 900px)')
+    let lastFocused = document.activeElement
+    const onFocus = event => { if (event.target !== document.body) lastFocused = event.target }
+    const onBreakpoint = () => {
+      const focused = document.activeElement === document.body ? lastFocused : document.activeElement
+      setNavOpen(false)
+      if (mobile.matches && focused?.closest('#cms-sidebar-panel')) navToggle.current?.focus()
+      else if (!mobile.matches && focused === navToggle.current) document.querySelector('#cms-sidebar-panel a')?.focus()
+    }
+    document.addEventListener('focusin', onFocus)
+    mobile.addEventListener('change', onBreakpoint)
+    return () => {
+      document.removeEventListener('focusin', onFocus)
+      mobile.removeEventListener('change', onBreakpoint)
+    }
+  }, [])
   useEffect(() => {
     localCmsRequest('/session').then(() => { setSession(true); refresh() }).catch(() => {})
   }, [])
@@ -87,13 +106,28 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     </div>
   </main>
   return <div className="admin-layout">
-    <aside className="admin-sidebar">
-      <div className="sidebar-header"><div className="logo-square" />August Bistro</div>
-      <nav className="sidebar-nav">{Object.entries(labels).map(([key, label]) => <a key={key} className={`nav-item${page === key ? ' active' : ''}`} href={`/ab-admin-portal/${key}`}><Wine size={18} /> {label}</a>)}</nav>
+    <aside className="admin-sidebar" onKeyDown={event => {
+      if (event.key === 'Escape' && navOpen) {
+        setNavOpen(false)
+        navToggle.current?.focus()
+      }
+    }}>
+      <div className="sidebar-header cms-sidebar-header">
+        <div className="sidebar-brand"><div className="logo-square" />August Bistro</div>
+        <button type="button" className="cms-nav-toggle" ref={navToggle}
+          aria-expanded={navOpen} aria-controls="cms-sidebar-panel"
+          aria-label={navOpen ? 'Stäng administrationsmeny' : 'Öppna administrationsmeny'}
+          onClick={() => setNavOpen(value => !value)}>
+          Meny <ChevronDown size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div id="cms-sidebar-panel" className={`sidebar-panel${navOpen ? ' is-open' : ''}`}>
+      <nav className="sidebar-nav" aria-label="Administration">{Object.entries(labels).map(([key, label]) => <a key={key} className={`nav-item${page === key ? ' active' : ''}`} href={`/ab-admin-portal/${key}`} aria-current={page === key ? 'page' : undefined}><Wine size={18} /> {label}</a>)}</nav>
       <div className="sidebar-footer"><button className="logout-btn-full" onClick={async () => {
-        try { await localCmsRequest('/session', { method: 'DELETE' }); setSession(false) }
+        try { await localCmsRequest('/session', { method: 'DELETE' }); setSession(false); setNavOpen(false) }
         catch (err) { if (err.status === 401) setSession(false); else setError(err.message) }
       }}><LogOut size={16} /> {hosted ? 'Stäng redigering' : 'Stäng lokal session'}</button></div>
+      </div>
     </aside>
     <main className="admin-content-area">
       <div className="admin-page-header layout-row-between">

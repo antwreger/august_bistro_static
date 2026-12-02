@@ -26,7 +26,7 @@ for (const item of [...data.whiskey, ...data.rums]) {
   canonicalPath="/dryck"
 >
   <div class="app-root">
-    <StaticHeader />
+    <StaticHeader currentPath={Astro.url.pathname} />
     <main><Catalogue {data} client:load /></main>
     <Footer hours={home.hours} liveHours={false} contact={contact} />
   </div>

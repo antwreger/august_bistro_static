@@ -397,7 +397,7 @@ export default function BottleManager({ onHistory, onSaved }) {
             className="manager-card modal-content large"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="layout-row-between margin-bottom-xl">
+            <div className="layout-row-between margin-bottom-xl editor-header">
               <h2 id="bottle-editor-title" className="margin-none">
                 {hasEditingId ? 'Redigera Flaska' : 'Lägg till Flaska'} (
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})

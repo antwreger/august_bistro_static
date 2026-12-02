@@ -69,7 +69,7 @@ export function HittaOss({ initialHours, liveHours = true, contact = DEFAULT_CON
           <div className="contact">
             <h3>Kontakt</h3>
             <p>
-              Telefon: {contact.phoneDisplay}
+              Telefon: <a className="contact-link" href={`tel:${contact.telephone}`}>{contact.phoneDisplay}</a>
               <br />
               E-post: <a className="contact-link" href={`mailto:${contact.email}`}>{contact.email}</a>
             </p>

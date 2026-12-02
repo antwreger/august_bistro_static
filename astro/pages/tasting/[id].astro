@@ -15,7 +15,7 @@ const { item } = Astro.props
 <PublicLayout title={`${item.title} – Dryckesprovning`}
   description={`Boka ${item.title} - provning hos August Bistro i Kungälv med whisky, rom och drinkar.`}
   canonicalPath={`/tasting/${item.id}`}>
-  <StaticHeader />
+  <StaticHeader currentPath={Astro.url.pathname} />
   <TastingArticle {item} />
   <HomeInteractions hours={home.hours} bookingPrefill={tastingBookingPrefill(item)} fadeEffects={false} client:load />
 </PublicLayout>

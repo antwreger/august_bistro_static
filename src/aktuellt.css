@@ -35,17 +35,17 @@
 .news-section {
   padding: 0;
   margin: 0;
-  min-height: 100vh;
+  min-height: 0;
 }
 
 .news-section .background-image-wrapper {
   height: auto;
-  min-height: 100vh;
+  min-height: 0;
 }
 
 .aktuellt-content {
   padding-top: 6.5rem;
-  padding-bottom: 3rem;
+  padding-bottom: 0;
 }
 
 .aktuellt-section .background-image-img {
@@ -192,7 +192,9 @@ a {
   }
 }
 
-.news-content, .news-grid > a, .news-card { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.news-content, .news-grid > a, .news-card { min-width: 0; overflow-wrap: anywhere; }
+.news-grid > a, .news-card { max-width: 100%; }
+.news-content { width: 100%; }
 .news-grid-footer[hidden] { display: none; }
 
 .news-title { font-size: 1.17em; }

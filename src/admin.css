@@ -30,6 +30,27 @@
   gap: 12px;
 }
 
+.cms-sidebar-header {
+  justify-content: space-between;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.cms-nav-toggle {
+  display: none;
+}
+
 .logo-square {
   width: 24px;
   height: 24px;
@@ -1151,7 +1172,11 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 8px;
+}
+
+.manager-grid.list-view .manager-card .bottle-summary > h2 {
+  margin: 0;
 }
 
 .manager-grid.list-view .manager-card .bottle-summary h3 {
@@ -1207,6 +1232,37 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
   .sidebar-header {
     padding: 16px;
+  }
+
+  .cms-nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    background: transparent;
+    color: var(--CTA_Color);
+    border: 1px solid var(--CTA_Color);
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .cms-nav-toggle:focus-visible {
+    outline: 2px solid var(--CTA_Color);
+    outline-offset: 3px;
+  }
+
+  .cms-nav-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  .sidebar-panel {
+    display: none;
+  }
+
+  .sidebar-panel.is-open {
+    display: flex;
   }
 
   .sidebar-nav {
@@ -1314,6 +1370,7 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
   .manager-grid.list-view .card-actions-bottom {
     margin-left: 0;
+    margin-top: 12px;
     width: 100%;
   }
 
@@ -1337,14 +1394,57 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   .profile-password-row {
     flex-direction: column;
   }
+
+  .tasting-manager-grid .card-actions-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tasting-manager-grid .card-actions-bottom > .layout-flex:last-child {
+    align-self: flex-end;
+  }
+}
+
+/* The CMS shell owns page gutters; nested managers only own their cards. */
+.admin-content-area .admin-content-area {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+
+.editor-header {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.editor-header > :is(h1, h2) {
+  min-width: 0;
+  margin: 0;
+}
+
+.editor-header > button {
+  flex-shrink: 0;
+}
+
+.tasting-card-meta {
+  flex-wrap: wrap;
+}
+
+.tasting-card-meta > span {
+  white-space: nowrap;
 }
 
 .menu-editor { border: 0; min-inline-size: 0; width: 100%; }
 .tenant-management-header { flex-wrap: wrap; gap: 12px; }
 
-.bottle-editor-dialog { width: min(900px, 94vw); max-height: 90dvh; padding: 0; border: 0; background: transparent; color: inherit; overflow: auto; }
+.bottle-editor-dialog { width: min(900px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; background: transparent; color: inherit; overflow: auto; }
 .bottle-editor-dialog::backdrop { background: rgb(0 0 0 / 70%); }
-.bottle-editor-dialog .modal-content { max-height: none; width: 100%; margin: 0; }
+.bottle-editor-dialog .modal-content { max-height: none; width: 100%; max-width: 100%; margin: 0; }
 .bottle-editor-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .bottle-public-preview { background: #0d0d0d; color: #fff; padding: 16px; border-radius: 8px; }

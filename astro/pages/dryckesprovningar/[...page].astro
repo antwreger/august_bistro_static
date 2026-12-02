@@ -23,7 +23,7 @@ const { items, currentPage } = Astro.props
   canonicalPath={tastingPageHref(currentPage)}
 >
   <div class="app-root">
-    <StaticHeader />
+    <StaticHeader currentPath={Astro.url.pathname} />
     <main><NewsListing news={items} {currentPage} kind="tastings" /></main>
     <Footer hours={home.hours} liveHours={false} contact={contact} />
   </div>

@@ -21,13 +21,38 @@ export default function HomeInteractions({ hours, fadeEffects = true, bookingPre
   useEffect(() => {
     // One delegated handler serves static triggers, without a shared island store.
     const onClick = event => {
+      const link = event.target.closest('a[href]')
+      if (link && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !link.target && !link.hasAttribute('download')) {
+        const url = new URL(link.href)
+        if (url.origin === window.location.origin && url.pathname === window.location.pathname && url.search === window.location.search && url.hash === '#catalogue') {
+          // Also handle repeated clicks on the same fragment, which emit no hashchange.
+          event.preventDefault()
+          if (url.href !== window.location.href) window.history.pushState(window.history.state, '', url)
+          afterLayout()
+        }
+      }
       const trigger = event.target.closest('[data-booking-trigger]')
       if (!trigger) return
       returnFocusRef.current = trigger
       setPrefill(trigger.hasAttribute('data-booking-tasting') ? bookingPrefill : EMPTY_PREFILL)
       setOpen(true)
     }
-    const onHash = () => scrollToId(window.location.hash)
+    const onHash = () => {
+      scrollToId(window.location.hash)
+      if (window.location.pathname === '/') {
+        const hash = window.location.hash
+        for (const link of document.querySelectorAll('#primary-nav a')) {
+          const target = new URL(link.href)
+          if (target.pathname === '/') {
+            if (hash && target.hash === hash) link.setAttribute('aria-current', 'location')
+            else link.removeAttribute('aria-current')
+          }
+        }
+        const logo = document.querySelector('.header-left')
+        if (hash) logo?.removeAttribute('aria-current')
+        else logo?.setAttribute('aria-current', 'page')
+      }
+    }
     let active = true
     let scrollFrame
     const afterLayout = () => {
@@ -36,7 +61,7 @@ export default function HomeInteractions({ hours, fadeEffects = true, bookingPre
       scrollFrame = requestAnimationFrame(onHash)
     }
     document.addEventListener('click', onClick)
-    window.addEventListener('hashchange', onHash)
+    window.addEventListener('hashchange', afterLayout)
     onHash()
     // Initial native fragment scrolling and font loading can happen after hydration.
     if (document.readyState === 'complete') afterLayout()
@@ -47,7 +72,7 @@ export default function HomeInteractions({ hours, fadeEffects = true, bookingPre
       cancelAnimationFrame(scrollFrame)
       window.removeEventListener('load', afterLayout)
       document.removeEventListener('click', onClick)
-      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('hashchange', afterLayout)
     }
   }, [bookingPrefill])
 

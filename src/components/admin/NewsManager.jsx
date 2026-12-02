@@ -254,7 +254,7 @@ export default function NewsManager({ onSaved }) {
   if (previewItem) {
     return (
       <div className="manager-card position-relative">
-        <div className="admin-page-header layout-row-between">
+        <div className="admin-page-header layout-row-between editor-header">
           <h2>Förhandsgrandska</h2>
           <button disabled={saving || uploading} aria-label="Stäng" className="btn-icon" onClick={() => setPreviewItem(null)}>
             <X size={24} />
@@ -281,7 +281,7 @@ export default function NewsManager({ onSaved }) {
   if (isEditing) {
     return (
       <div className="manager-card">
-        <div className="admin-page-header layout-row-between">
+        <div className="admin-page-header layout-row-between editor-header">
           <h2>{hasItemId(formData.id) ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
           <button disabled={saving || uploading} aria-label="Stäng"
             className="btn-icon text-alert"

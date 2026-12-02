@@ -31,7 +31,7 @@ const restaurant = {
 ---
 <PublicLayout {title} {description} jsonLd={restaurant}>
   <div class="app-root">
-    <StaticHeader />
+    <StaticHeader currentPath={Astro.url.pathname} />
     <main>
       <StaticHero><HeroCarousel client:load /></StaticHero>
       <StaticAbout />

@@ -1,7 +1,8 @@
 import { normalizeRichTextHtml } from '../utils/sanitizeHtml'
+import { formatArticleHtml } from '../utils/articleHtml'
 
 export default function TastingArticle({ item }) {
-  const content = normalizeRichTextHtml(item.details).replace(/<(\/?)(h1)(?=[\s>])/gi, '<$1h2')
+  const content = formatArticleHtml(normalizeRichTextHtml(item.details))
   return <main className="blob-container">
     <h1 className="blob-title">{item.title}</h1>
     <div className="blob-meta-row">

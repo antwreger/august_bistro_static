@@ -22,7 +22,7 @@ const { news, currentPage } = Astro.props
   description="Senaste nyheterna från August Bistro – dryckesprovningar, nya flaskor och evenemang för whisky- och dryckesintresserade i Göteborgsområdet."
   canonicalPath={newsPageHref(currentPage)}
 >
-  <StaticHeader />
+  <StaticHeader currentPath={Astro.url.pathname} />
   <div class="app-root">
     <main><NewsListing {news} {currentPage} /></main>
     <Footer hours={home.hours} liveHours={false} contact={contact} />
