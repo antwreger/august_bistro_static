@@ -1011,8 +1011,8 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
 /* Tabs */
 .tab-group {
-  display: flex;
-  gap: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid #333;
   border-radius: 6px;
   overflow: hidden;
@@ -1297,7 +1297,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
   .tab-group {
     width: 100%;
-    flex-wrap: wrap;
   }
 
   .section-header {
