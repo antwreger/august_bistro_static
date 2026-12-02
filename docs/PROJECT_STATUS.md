@@ -1,6 +1,19 @@
 # Projektstatus – August Bistro Static
 
-Uppdaterad 2026-12-01. Publika Astro-sidor och lokalt CMS för katalog, matmeny, öppettider och kontakt är färdiga för lokal granskning. Senaste pushade checkpoint är `3f4beed` på `main`. Den efterföljande etappen för Aktuellt/provningar/bilder ligger lokalt och är inte committad/pushad. Ingen extern deployment har gjorts; kontrollera aktuell commit med `git log -1`.
+## Driftsatt och grundflöde verifierat 2026-12-02
+
+Hemsidan och CMS:et kör nu bakom Cloudflare Access: `https://august-bistro-beta.antwreger.workers.dev` respektive `/ab-admin-portal/`. Detta ersätter historiska uppgifter nedan om att endast kontrollsidan är driftsatt.
+
+- Slutlig [Actions-publicering 46934746265](https://github.com/antwreger/august_bistro_beta_content/actions/runs/46934746265) är godkänd. Cloudflare-version: `f98d0956-6d22-4fbf-b83b-82b0cf17566f`.
+- Låst byggkod: `7b534338f8932d2b4f48a25dd1d5cec8b1158f20`. Publicerat innehåll: `c3ad91a6ad2329bc402a7108a3923d4860765976`; fingerprint `9f32767a98d6fa9315e5a0be78a6043929a703b03a1b825650c04ad82d2baf79`.
+- Verkligt CMS-test: befintlig testflaska fick tillfällig fritext, sparades i privat Git, publicerades via CMS-knappen ([46934522539](https://github.com/antwreger/august_bistro_beta_content/actions/runs/46934522539)) och texten visades i katalogen. Historiken återställde originalet, som publicerades igen. Alla flask- och innehållsblobs matchar före testet; lagerantal/ID och övriga 182 flaskor är bevarade. Endast testets Git-historik/publiceringsmetadata tillkommer. Inget testinnehåll från denna kontroll finns kvar publikt.
+- CMS visar nu ”Alla sparade ändringar är publicerade” och inaktiv Publicera-knapp. Sessionen fungerar efter omladdning/navigering. Verifierade 161 whiskey + 22 rom, katalogsökning/detaljer, startsidans utseende, öppna/stäng bokningsdialog, språk/title/description/canonical/Open Graph/Restaurant/noindex. Inga konsolfel i kontrollerade vyer. Oinloggad åtkomst omdirigeras till Access.
+- Ett verkligt statusfel rättades: GitHubs eventfiltrerade körningslista missade nya dispatch-jobb. Status matchar nu begärans unika titel i workflowets körningslista utan eventfilter. Alla nio relevanta CMS-tester passerar, med regression för pågående/lyckat/misslyckat jobb. Rättningen är pushad och ingår i slutpubliceringen.
+- Första deployment [46932718780](https://github.com/antwreger/august_bistro_beta_content/actions/runs/46932718780) samt båda CMS-publiceringar är gröna. Byggkontroller för låst innehåll och aktuell begäran passerar. 183 flaskor, 16 rätter, fem nyheter och två provningar byggs. Projektets dokumentation är inte build-output.
+
+Avgränsning: ingen ny fullständig visuell mobil-/no-JavaScript-kontroll, separat anonym assetkontroll, ny bilduppladdning, redaktionell sparning/radering/återställning eller avsiktligt misslyckad distansbuild har körts i denna livekontroll. Dessa har tidigare isolerade lokala tester; fria Workers-gränser vid större uppladdning, oberoende backup och verkliga enheter återstår. Open Graph-bildens produktionsadress behöver verifieras inför lansering. Lokal Cloudflare-session gav 401 vid separat efterkontroll; den separata Actions-nyckeln fungerar för publicering.
+
+Nästa rekommenderade steg: användartest av testmiljön och en avgränsad kompletterande livekontroll av bilder/redaktionellt CMS. Produktion, DNS, originalrepo och databas är orörda. Inga riktiga bokningsutskick aktiveras. Ingen UX-overhaul eller ny migrationsfas har påbörjats.
 
 ## Prioritet och beslut
 
