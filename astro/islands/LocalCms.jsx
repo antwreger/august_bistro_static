@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
-import { Wine, LogOut, ChevronDown } from 'lucide-react'
+import { Wine, LogOut, ChevronDown, X } from 'lucide-react'
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
 import ContactManager from './ContactManager'
@@ -27,6 +27,7 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   const navToggle = useRef(null)
   const dialog = useRef(null)
   const deletedDialog = useRef(null)
+  const deletedTrigger = useRef(null)
   const refresh = useCallback(async () => {
     const request = ++statusRequest.current
     setCheckingStatus(true)
@@ -74,7 +75,14 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     return () => clearTimeout(timer)
   }, [hosted, session, status?.running, publishing, checkingStatus, refresh])
   useEffect(() => { if (history) dialog.current?.showModal() }, [history])
-  useEffect(() => { if (deleted) deletedDialog.current?.showModal() }, [deleted])
+  const deletedDialogOpen = deleted !== null
+  useEffect(() => {
+    if (!deletedDialogOpen) return
+    const modal = deletedDialog.current
+    const opener = deletedTrigger.current
+    modal.showModal()
+    return () => { modal.close(); opener?.focus() }
+  }, [deletedDialogOpen])
   async function open() {
     setError(''); setBusy(true)
     try { await localCmsRequest('/session', { method: 'POST', body: {} }); setSession(true); await refresh() }
@@ -184,7 +192,7 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
           {statusVerified && status.lastError && <p role="alert">{status.lastError}</p>}
           <a style={{ color: 'var(--CTA_Color)' }} href={page === 'menu' ? '/meny' : page === 'bottles' ? '/dryck' : page === 'news' ? '/aktuellt' : page === 'tastings' ? '/dryckesprovningar' : '/#findus'} target="_blank" rel="noreferrer">{page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'}</a></div>
         <div className="layout-flex gap-small">
-          {page === 'bottles' ? <button className="btn-secondary" onClick={showDeleted} disabled={busy}>Borttagna flaskor</button> : <button className="btn-secondary" onClick={showDocumentHistory} disabled={busy}>Historik</button>}
+          {page === 'bottles' ? <button className="btn-secondary" ref={deletedTrigger} onClick={showDeleted} disabled={busy}>Borttagna flaskor</button> : <button className="btn-secondary" onClick={showDocumentHistory} disabled={busy}>Historik</button>}
           <button className="btn-primary" onClick={publish} disabled={busy || !statusVerified || status.running || !status.pending}>{publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}</button>
         </div>
       </div>
@@ -213,17 +221,34 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => setHistory(null)}>Stäng historik</button>
         </div>
       </dialog>}
-      {deleted && <dialog ref={deletedDialog} className="bottle-editor-dialog" onCancel={event => { if (busy) event.preventDefault(); else setDeleted(null) }} aria-labelledby="deleted-title">
-        <div className="manager-card modal-content">
-          <h2 id="deleted-title">Borttagna flaskor</h2>
-          <p>Återställ flaskans senast sparade innehåll före borttagningen. Publicera sedan separat.</p>
-          {error && <p role="alert">{error}</p>}
-          {deleted.length === 0 ? <p>Inga borttagna flaskor.</p> : <ul>{deleted.map(item => <li key={item.id}>
-            <p>{item.name} ({item.category === 'rum' ? 'Rom' : 'Whiskey'})</p>
-            <p>Borttagen <time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString('sv-SE')}</time></p>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => restoreDeleted(item)}>Återställ flaska</button>
-          </li>)}</ul>}
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => setDeleted(null)}>Stäng borttagna flaskor</button>
+      {deleted && <dialog ref={deletedDialog} className="bottle-editor-dialog deleted-bottles-dialog"
+        onCancel={event => { event.preventDefault(); if (!busy) setDeleted(null) }}
+        aria-labelledby="deleted-title" aria-describedby="deleted-description">
+        <div className="manager-card deleted-bottles-panel">
+          <div className="deleted-bottles-header">
+            <div>
+              <h2 id="deleted-title">Borttagna flaskor</h2>
+              <p id="deleted-description">Återställ en flaska till dryckeslistan i dashboarden. Publicera sedan ändringen.</p>
+            </div>
+            <button type="button" className="btn-icon deleted-bottles-close" aria-label="Stäng borttagna flaskor"
+              disabled={busy} onClick={() => setDeleted(null)}>
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+          {error && <p className="deleted-bottles-message" role="alert">{error}</p>}
+          {deleted.length === 0 ? <p className="deleted-bottles-message">Inga borttagna flaskor.</p> :
+            <ul className="deleted-bottles-list" role="list">
+              {deleted.map(item => <li key={item.id}>
+                <div>
+                  <p className="deleted-bottle-name">{item.name}</p>
+                  <p className="deleted-bottle-meta">
+                    {item.category === 'rum' ? 'Rom' : 'Whiskey'} · <time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Stockholm' })}</time>
+                  </p>
+                </div>
+                <button type="button" className="btn-secondary deleted-bottle-restore" disabled={busy}
+                  onClick={() => restoreDeleted(item)}>Återställ flaska</button>
+              </li>)}
+            </ul>}
         </div>
       </dialog>}
     </main>

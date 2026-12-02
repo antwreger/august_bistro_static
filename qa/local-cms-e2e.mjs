@@ -138,7 +138,7 @@ try {
   assert.equal(await store.read(created.id), null)
   await page.getByRole('button', { name: 'Borttagna flaskor', exact: true }).click()
   await page.getByRole('heading', { name: 'Borttagna flaskor', exact: true }).waitFor()
-  assert.ok(await page.getByRole('dialog').getByText(created.name + ' (Whiskey)', { exact: true }).isVisible())
+  assert.ok(await page.getByRole('dialog').getByText(created.name, { exact: true }).isVisible())
   await page.screenshot({ path: join(out, 'deleted-mobile.png'), fullPage: false })
   await page.getByRole('button', { name: 'Återställ flaska', exact: true }).click()
   await page.getByText('Inga borttagna flaskor.', { exact: true }).waitFor()
