@@ -12,6 +12,10 @@ on:
       content_fingerprint:
         required: true
         type: string
+      approved_news_reduction:
+        description: Explicitly approved news counts, for example 5->2
+        required: false
+        type: string
       validate_only:
         description: Build without deployment
         required: false
@@ -86,6 +90,8 @@ jobs:
         run: node scripts/beta-publication-check.mjs
       - name: Validate and build complete static site
         working-directory: app
+        env:
+          APPROVED_NEWS_REDUCTION: ${{ inputs.approved_news_reduction }}
         run: node scripts/build-beta.mjs "$GITHUB_WORKSPACE/private-content" "$RUNNER_TEMP/august-beta-build"
       - name: Reject superseded request before deploy
         if: ${{ !inputs.validate_only }}

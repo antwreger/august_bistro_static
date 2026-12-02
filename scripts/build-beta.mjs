@@ -12,7 +12,23 @@ import { fingerprint } from '../cloudflare/validation.mjs'
 const run = promisify(execFile)
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 
-export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommit, expectedFingerprint, baseline, build }) {
+export function assertEditorialCounts(baseline, counts, approvedNewsReduction = '') {
+  if (approvedNewsReduction && (
+    counts.news >= baseline.news || approvedNewsReduction !== `${baseline.news}->${counts.news}`
+  )) throw Error('Approved news reduction does not match the deployed and candidate counts.')
+
+  for (const key of ['news', 'tastings']) {
+    const reduction = baseline[key] - counts[key]
+    if (reduction > Math.max(1, baseline[key] * .2) && !(key === 'news' && approvedNewsReduction)) {
+      throw Error('Unexpected editorial shrinkage: ' + key)
+    }
+  }
+}
+
+export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommit, expectedFingerprint, baseline, approvedNewsReduction, build }) {
+  if (approvedNewsReduction && (!baseline || !expectedCommit || !expectedFingerprint)) {
+    throw Error('A news reduction approval requires a deployed baseline and pinned content.')
+  }
   projectRoot = await realpath(projectRoot); contentRoot = await realpath(contentRoot); stage = resolve(stage)
   // Never reuse an existing build directory or overwrite source documentation.
   const { assertSafeBuildOutput } = await import('../build/safe-output.mjs')
@@ -38,7 +54,7 @@ export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommi
   const snapshot = createPublicCatalogue(rows, { source: 'Private beta Git ' + commit, previous: { items: Array(baseline.bottles) } })
   const counts = { bottles: snapshot.items.length, menu: docs.menu.sections.reduce((sum, section) => sum + section.items.length, 0), news: docs.news.items.length, tastings: docs.tastings.items.length }
   if (baseline.menu && counts.menu < baseline.menu * .8) throw Error('Unexpected menu shrinkage.')
-  for (const key of ['news','tastings']) if (baseline[key] - counts[key] > Math.max(1, baseline[key] * .2)) throw Error('Unexpected editorial shrinkage: ' + key)
+  assertEditorialCounts(baseline, counts, approvedNewsReduction)
   await mkdir(stage)
   const publicDir = join(stage,'public'), output = join(stage,'site')
   await cp(join(projectRoot,'astro/public'), publicDir, { recursive: true })
@@ -79,5 +95,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [contentRoot,stage] = process.argv.slice(2)
   if (!contentRoot || !stage) throw Error('Usage: node scripts/build-beta.mjs PRIVATE_CHECKOUT NEW_BUILD_DIRECTORY')
   const baseline = process.env.BETA_BASELINE_FILE ? await json(process.env.BETA_BASELINE_FILE) : undefined
-  console.log(JSON.stringify(await buildBeta({ projectRoot: process.cwd(), contentRoot, stage, expectedCommit: process.env.CONTENT_COMMIT, expectedFingerprint: process.env.CONTENT_FINGERPRINT, baseline }),null,2))
+  console.log(JSON.stringify(await buildBeta({ projectRoot: process.cwd(), contentRoot, stage, expectedCommit: process.env.CONTENT_COMMIT, expectedFingerprint: process.env.CONTENT_FINGERPRINT, baseline, approvedNewsReduction: process.env.APPROVED_NEWS_REDUCTION }),null,2))
 }
