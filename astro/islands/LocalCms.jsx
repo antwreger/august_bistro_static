@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { Wine, LogOut, ChevronDown } from 'lucide-react'
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
@@ -12,6 +12,9 @@ const labels = { bottles: 'Dryckeslista', menu: 'Matmeny', hours: 'Öppettider',
 export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [session, setSession] = useState(false)
   const [status, setStatus] = useState(null)
+  const [checkingStatus, setCheckingStatus] = useState(true)
+  const [statusUnavailable, setStatusUnavailable] = useState(false)
+  const statusRequest = useRef(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [publishing, setPublishing] = useState(false)
@@ -22,7 +25,20 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   const navToggle = useRef(null)
   const dialog = useRef(null)
   const deletedDialog = useRef(null)
-  const refresh = () => localCmsRequest('/publication').then(setStatus).catch(err => setError(err.message))
+  const refresh = useCallback(async () => {
+    const request = ++statusRequest.current
+    setCheckingStatus(true)
+    setStatusUnavailable(false)
+    try {
+      const current = await localCmsRequest('/publication')
+      if (typeof current?.pending !== 'boolean') throw new Error('Ogiltig publiceringsstatus.')
+      if (request === statusRequest.current) setStatus(current)
+    } catch {
+      if (request === statusRequest.current) setStatusUnavailable(true)
+    } finally {
+      if (request === statusRequest.current) setCheckingStatus(false)
+    }
+  }, [])
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 900px)')
     let lastFocused = document.activeElement
@@ -42,12 +58,12 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   }, [])
   useEffect(() => {
     localCmsRequest('/session').then(() => { setSession(true); refresh() }).catch(() => {})
-  }, [])
+  }, [refresh])
   useEffect(() => {
-    if (!hosted || !session || !status?.running) return
-    const timer = setInterval(refresh, 10000)
-    return () => clearInterval(timer)
-  }, [hosted, session, status?.running])
+    if (!hosted || !session || !status?.running || publishing || checkingStatus) return
+    const timer = setTimeout(refresh, 10000)
+    return () => clearTimeout(timer)
+  }, [hosted, session, status?.running, publishing, checkingStatus, refresh])
   useEffect(() => { if (history) dialog.current?.showModal() }, [history])
   useEffect(() => { if (deleted) deletedDialog.current?.showModal() }, [deleted])
   async function open() {
@@ -58,8 +74,16 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   }
   async function publish() {
     setError(''); setBusy(true); setPublishing(true)
-    try { setStatus(await localCmsRequest('/publish', { method: 'POST', body: {} })) }
-    catch (err) { setError(err.message) }
+    try {
+      const result = await localCmsRequest('/publish', { method: 'POST', body: {} })
+      ++statusRequest.current
+      setStatus(result)
+      setCheckingStatus(false)
+      setStatusUnavailable(false)
+    } catch (err) {
+      setError(err.message)
+      await refresh()
+    }
     finally { setBusy(false); setPublishing(false) }
   }
   async function showHistory(item) {
@@ -105,6 +129,15 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
       {error && <p role="alert">{error}</p>}
     </div>
   </main>
+  const statusVerified = !!status && !checkingStatus && !statusUnavailable
+  let publicationMessage
+  if (statusUnavailable) publicationMessage = 'Publiceringsstatus kunde inte hämtas.'
+  else if (publishing) publicationMessage = 'Startar publicering…'
+  else if (checkingStatus || !status) publicationMessage = 'Kontrollerar publiceringsstatus…'
+  else if (status.running) publicationMessage = 'Byggning och publicering pågår…'
+  else if (status.pending) publicationMessage = hosted ? 'Sparade ändringar väntar på publicering.' : 'Sparade ändringar väntar på lokal publicering.'
+  else publicationMessage = hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.'
+
   return <div className="admin-layout">
     <aside className="admin-sidebar" onKeyDown={event => {
       if (event.key === 'Escape' && navOpen) {
@@ -131,12 +164,13 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     </aside>
     <main className="admin-content-area">
       <div className="admin-page-header layout-row-between">
-        <div><p role="status">{busy ? 'Arbetar…' : status?.running ? 'Byggning och publicering pågår…' : status?.pending ? (hosted ? 'Sparade ändringar väntar på publicering.' : 'Sparade ändringar väntar på lokal publicering.') : (hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.')}</p>
-          {status?.lastError && <p role="alert">{status.lastError}</p>}
+        <div><p role="status">{publicationMessage}</p>
+          {statusUnavailable && <button type="button" className="btn-secondary" onClick={refresh} disabled={busy}>Kontrollera status igen</button>}
+          {statusVerified && status.lastError && <p role="alert">{status.lastError}</p>}
           <a style={{ color: 'var(--CTA_Color)' }} href={page === 'menu' ? '/meny' : page === 'bottles' ? '/dryck' : page === 'news' ? '/aktuellt' : page === 'tastings' ? '/dryckesprovningar' : '/#findus'} target="_blank" rel="noreferrer">{page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'}</a></div>
         <div className="layout-flex gap-small">
           {page === 'bottles' ? <button className="btn-secondary" onClick={showDeleted} disabled={busy}>Borttagna flaskor</button> : <button className="btn-secondary" onClick={showDocumentHistory} disabled={busy}>Historik</button>}
-          <button className="btn-primary" onClick={publish} disabled={busy || status?.running || !status?.pending}>{publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}</button>
+          <button className="btn-primary" onClick={publish} disabled={busy || !statusVerified || status.running || !status.pending}>{publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}</button>
         </div>
       </div>
       {error && !history && !deleted && <p role="alert">{error}</p>}
