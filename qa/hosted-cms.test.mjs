@@ -142,6 +142,12 @@ test('publication records a pinned request, dispatches separately and ignores me
   assert.notEqual(request.fingerprint,original)
   assert.notEqual(request.contentCommit,snapshot.commit)
   assert.equal(f.calls.find(call=>call.path.endsWith('/dispatches')).body.inputs.content_commit,request.contentCommit)
+  f.state.runs=[{display_title:'Publish beta '+request.id,status:'in_progress',conclusion:null}]
+  assert.equal((await publisher.status()).running,true)
+  f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'success'}]
+  const completed=await publisher.status()
+  assert.equal(completed.running,false)
+  assert.equal(completed.lastError,null)
   f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'failure'}]
   assert.match((await publisher.status()).lastError,/tidigare/)
   const after=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:request.fingerprint,PUBLISHED_CONTENT_COMMIT:request.contentCommit})

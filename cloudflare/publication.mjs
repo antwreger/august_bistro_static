@@ -7,7 +7,9 @@ export class HostedPublisher {
     const request = (await this.git.readJson(snapshot, 'publication/request.json'))?.value
     let running = false, lastError = null
     if (pending && request) {
-      const runs = await this.git.api('/actions/workflows/publish-beta.yml/runs?event=workflow_dispatch&per_page=20')
+      // Match the request title directly: GitHub's event-filtered list can omit
+      // recent dispatches even when their individual run is already complete.
+      const runs = await this.git.api('/actions/workflows/publish-beta.yml/runs?per_page=20')
       const run = runs.workflow_runs.find(run => run.display_title === 'Publish beta ' + request.id)
       running = run ? run.status !== 'completed' : Date.now() - Date.parse(request.requestedAt) < 120000
       if (run?.status === 'completed' && run.conclusion !== 'success') lastError = 'Publiceringen misslyckades. Den tidigare publicerade sidan behålls.'

@@ -47,7 +47,7 @@ export function fixture() {
     }
     if (path.includes('/actions/workflows/')) {
       if (path.endsWith('/dispatches')) return new Response(null,{status:204})
-      return json({workflow_runs:state.runs})
+      return json({workflow_runs:path.includes('event=') ? [] : state.runs})
     }
     if (!path) return json({ private: state.private, full_name: 'example/august-content-beta' })
     if (path === '/git/ref/heads/main') return json({ object: { sha: state.head } })
