@@ -15,6 +15,8 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [checkingStatus, setCheckingStatus] = useState(true)
   const [statusUnavailable, setStatusUnavailable] = useState(false)
   const statusRequest = useRef(0)
+  const requestedCommit = useRef(null)
+  const [publicationConfirmed, setPublicationConfirmed] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [publishing, setPublishing] = useState(false)
@@ -32,7 +34,14 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     try {
       const current = await localCmsRequest('/publication')
       if (typeof current?.pending !== 'boolean') throw new Error('Ogiltig publiceringsstatus.')
-      if (request === statusRequest.current) setStatus(current)
+      if (request !== statusRequest.current) return
+      setStatus(current)
+      if (requestedCommit.current && current.publishedCommit === requestedCommit.current) {
+        requestedCommit.current = null
+        setPublicationConfirmed(true)
+      } else if (current.lastError) {
+        requestedCommit.current = null
+      }
     } catch {
       if (request === statusRequest.current) setStatusUnavailable(true)
     } finally {
@@ -74,9 +83,15 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   }
   async function publish() {
     setError(''); setBusy(true); setPublishing(true)
+    setPublicationConfirmed(false)
+    requestedCommit.current = null
     try {
       const result = await localCmsRequest('/publish', { method: 'POST', body: {} })
       ++statusRequest.current
+      if (result.running) requestedCommit.current = result.savedCommit
+      else if (result.publishedCommit && result.publishedCommit === result.savedCommit && !result.lastError) {
+        setPublicationConfirmed(true)
+      }
       setStatus(result)
       setCheckingStatus(false)
       setStatusUnavailable(false)
@@ -172,6 +187,10 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
           {page === 'bottles' ? <button className="btn-secondary" onClick={showDeleted} disabled={busy}>Borttagna flaskor</button> : <button className="btn-secondary" onClick={showDocumentHistory} disabled={busy}>Historik</button>}
           <button className="btn-primary" onClick={publish} disabled={busy || !statusVerified || status.running || !status.pending}>{publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}</button>
         </div>
+      </div>
+      <div className={publicationConfirmed ? 'cms-publication-notice manager-card' : undefined}>
+        <p role="status">{publicationConfirmed && 'Publiceringen är klar. Den publicerade sidan har uppdaterats.'}</p>
+        {publicationConfirmed && <button type="button" className="btn-secondary" onClick={() => setPublicationConfirmed(false)}>Stäng</button>}
       </div>
       {error && !history && !deleted && <p role="alert">{error}</p>}
       {page === 'bottles' && <BottleManager key={version} onSaved={refresh} onHistory={showHistory} />}

@@ -1448,3 +1448,21 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 .bottle-editor-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .bottle-public-preview { background: #0d0d0d; color: #fff; padding: 16px; border-radius: 8px; }
+
+.cms-publication-notice {
+  position: fixed;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(440px, calc(100% - 32px));
+  margin: 0;
+  padding: 16px;
+}
+
+.cms-publication-notice p {
+  margin: 0;
+  color: #fff;
+}
