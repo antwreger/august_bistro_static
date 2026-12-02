@@ -20,11 +20,14 @@ globalThis.catalogue = { whiskey: [bottle('a', 'Alpha'), bottle('b', 'Beta')], r
 globalThis.saveCalls = []
 globalThis.failRead = false
 globalThis.failSave = false
+globalThis.deleteCalls = []
+globalThis.failDelete = false
+dom.window.confirm = () => true
 try {
   await build({ stdin: { contents: `export { default as React, act } from 'react'; export { createRoot } from 'react-dom/client'; export { BrowserRouter } from 'react-router-dom'; export { default as Catalogue } from './src/pages/Dryck.jsx'; export { default as Manager } from './src/components/admin/BottleManager.jsx';`, resolveDir: process.cwd(), loader: 'jsx' }, banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" }, outfile: output, bundle: true, platform: 'node', format: 'esm', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, loader: { '.css': 'empty' }, plugins: [{ name: 'local-fixtures', setup(build) {
     build.onResolve({ filter: /^(react|react-dom|react-router-dom)(\/.*)?$/ }, args => ({ path: require.resolve(args.path), external: true }))
     build.onResolve({ filter: /dataProvider$/ }, () => ({ path: 'data', namespace: 'fixture' }))
-    build.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: `export async function getBottles() { if(globalThis.failRead) throw Error('load failed'); return globalThis.catalogue }; export async function saveBottle(item) { globalThis.saveCalls.push(item); if(globalThis.failSave) throw Error('Test save failure'); return {...item, revision:'saved'} }; export async function deleteTenantItem() {};` }))
+    build.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: `export async function getBottles() { if(globalThis.failRead) throw Error('load failed'); return globalThis.catalogue }; export async function saveBottle(item) { globalThis.saveCalls.push(item); if(globalThis.failSave) throw Error('Test save failure'); return {...item, revision:'saved'} }; export async function deleteTenantItem(id, revision) { globalThis.deleteCalls.push({id, revision}); if(globalThis.failDelete) throw Error("Test delete failure") };` }))
     build.onResolve({ filter: /\/(Header|Footer|Seo|useFadeOnScroll|useFadeNearHeader|useScrollToMiddle)$/ }, () => ({ path: 'empty', namespace: 'empty' }))
     build.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: 'export default function Empty() { return null }' }))
   } }] })
@@ -35,7 +38,7 @@ try {
     root = createRoot(document.getElementById('root'))
     await act(async () => { root.render(React.createElement(BrowserRouter, null, React.createElement(Component))); await Promise.resolve() })
   }
-  async function click(element) { assert.ok(element); await act(() => element.click()) }
+  async function click(element) { assert.ok(element); await act(async () => { element.click() }) }
   await mount(Catalogue)
   assert.equal(document.querySelectorAll('.dryck-item').length, 2)
   await click([...document.querySelectorAll('.filter-tag')].find(x => x.textContent === 'Alpha'))
@@ -64,6 +67,18 @@ try {
   assert.equal(globalThis.saveCalls[0].id, 'a')
   assert.equal(globalThis.saveCalls[0].revision, 'initial')
   console.log('PASS failed loads block editing; failed saves retain editor; retry saves one stable ID')
+  globalThis.failDelete = true
+  await click(document.querySelector('[aria-label="Ta bort"]'))
+  assert.match(document.querySelector('[role="alert"]').textContent, /Test delete failure/)
+  assert.equal(document.querySelectorAll('.bottle-summary').length, 2)
+  globalThis.failDelete = false
+  globalThis.failRead = true
+  await click(document.querySelector('[aria-label="Ta bort"]'))
+  assert.deepEqual(globalThis.deleteCalls.at(-1), { id: 'a', revision: 'saved' })
+  assert.deepEqual([...document.querySelectorAll('.bottle-summary h2')].map(heading => heading.textContent), ['Beta'])
+  assert.match(document.querySelector('.tab-btn.active').textContent, /Whiskey \(1\)/)
+  assert.equal(document.querySelector('[role="alert"]'), null)
+  console.log('PASS confirmed deletion updates the list without a reload; failed deletion retains the bottle')
   await act(() => root.unmount())
 } finally {
   stop()

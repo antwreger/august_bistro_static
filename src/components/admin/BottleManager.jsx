@@ -91,6 +91,8 @@ export default function BottleManager({ onHistory, onSaved }) {
   // UI State
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
 
   // View State
   const [expandedId, setExpandedId] = useState(null)
@@ -164,19 +166,24 @@ export default function BottleManager({ onHistory, onSaved }) {
   })
 
   // CRUD Operations
-  const handleDelete = async (e, id) => {
-    e?.preventDefault?.()
-    e?.stopPropagation?.()
-    if (!window.confirm('Är du säker på att du vill ta bort denna flaska?'))
-      return
+  const handleDelete = async (event, item) => {
+    event.stopPropagation()
+    if (deletingId !== null || !window.confirm(`Vill du ta bort ${item.namn}?`)) return
 
+    setDeletingId(item.id)
+    setDeleteError('')
     try {
-      await deleteTenantItem(id, currentItems.find(item => item.id === id)?.revision)
+      await deleteTenantItem(item.id, item.revision)
+      setData(previous => ({
+        ...previous,
+        [activeTab]: previous[activeTab].filter(bottle => bottle.id !== item.id),
+      }))
+      setExpandedId(previous => previous === item.id ? null : previous)
       onSaved?.()
-      await loadData()
-    } catch (err) {
-      console.error('Failed to delete bottle', err)
-      window.alert(err.message || 'Kunde inte ta bort flaskan.')
+    } catch (error) {
+      setDeleteError(error.message || 'Kunde inte ta bort flaskan.')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -311,6 +318,7 @@ export default function BottleManager({ onHistory, onSaved }) {
         </button>
       </div>
 
+      {deleteError && <p role="alert">{deleteError}</p>}
       <div className="manager-grid list-view">
         {filteredItems.map((item) => {
           const isExpanded = expandedId === item.id
@@ -364,6 +372,7 @@ export default function BottleManager({ onHistory, onSaved }) {
                 <button aria-label="Redigera"
                   type="button"
                   className="btn-icon"
+                  disabled={deletingId === item.id}
                   onClick={(e) => openEditModal(e, item)}
                   title="Redigera"
                 >
@@ -374,7 +383,9 @@ export default function BottleManager({ onHistory, onSaved }) {
                 <button aria-label="Ta bort"
                   type="button"
                   className="btn-icon text-alert"
-                  onClick={(e) => handleDelete(e, item.id)}
+                  disabled={deletingId !== null}
+                  aria-busy={deletingId === item.id}
+                  onClick={(e) => handleDelete(e, item)}
                   title="Ta bort"
                 >
                   <Trash2 size={18} />
