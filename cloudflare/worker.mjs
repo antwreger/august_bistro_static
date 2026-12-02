@@ -52,14 +52,13 @@ export function createWorker({ auth = authenticate, gitFactory = env => new Gith
       if (path === '/session' && request.method === 'DELETE') return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0) })
       const git = gitFactory(env), store = storeFactory(git), publisher = new HostedPublisher(git, env)
       if (path === '/publish' && request.method === 'POST') { await body(request); return json(await publisher.publish(), 202) }
-      const snapshot = await git.snapshot()
-      if (path === '/publication' && request.method === 'GET') return json(await publisher.status(snapshot))
-      if (path === '/items' && request.method === 'GET') return json(await store.list(snapshot))
-      if (path === '/items/deleted' && request.method === 'GET') return json((await git.readJson(snapshot, 'deleted.json'))?.value.items || [])
+      if (path === '/publication' && request.method === 'GET') return json(await publisher.status())
+      if (path === '/items' && request.method === 'GET') return json(await store.list(await git.snapshot()))
+      if (path === '/items/deleted' && request.method === 'GET') return json((await git.readJson(await git.snapshot(), 'deleted.json'))?.value.items || [])
       if (path === '/media' && request.method === 'POST') return json(await store.saveMedia(await readBytes(request, 1024 * 1024), request.headers.get('Content-Type')))
       const media = path.match(/^\/media\/([a-f0-9]{64}\.(?:png|webp|jpg))$/)
       if (media && request.method === 'GET') {
-        const entry = await git.read(snapshot, 'media/' + media[1])
+        const entry = await git.read(await git.snapshot(), 'media/' + media[1])
         if (!entry) throw fail(404, 'Bilden finns inte.')
         return new Response(entry.bytes, { headers: { ...commonHeaders, 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'", 'Content-Type': media[1].endsWith('.jpg') ? 'image/jpeg' : media[1].endsWith('.png') ? 'image/png' : 'image/webp' } })
       }
@@ -67,12 +66,15 @@ export function createWorker({ auth = authenticate, gitFactory = env => new Gith
       if (document) {
         const [, key, action] = document, file = `content/${key}.json`
         if (!action && request.method === 'GET') {
-          const entry = await git.readJson(snapshot, file)
+          const entry = await git.readJson(await git.snapshot(), file)
           if (!entry) throw fail(404, 'Innehållet finns inte.')
           return json(entry)
         }
         if (!action && request.method === 'PUT') return json(await store.saveDocument(key, await body(request)))
-        if (action === 'history' && request.method === 'GET') return json(await store.history(file))
+        if (action === 'history' && request.method === 'GET') {
+          await git.snapshot()
+          return json(await store.history(file))
+        }
         if (action === 'restore' && request.method === 'POST') { const data = await body(request); return json(await store.restoreDocument(key, data.commit, data.revision)) }
         throw fail(405, 'Metoden stöds inte.')
       }
@@ -81,7 +83,10 @@ export function createWorker({ auth = authenticate, gitFactory = env => new Gith
         const [, id, action] = item, file = store.path(id)
         if (!action && request.method === 'PUT') return json(await store.save(id, await body(request)))
         if (!action && request.method === 'DELETE') return json(await store.remove(id, request.headers.get('If-Match')))
-        if (action === 'history' && request.method === 'GET') return json(await store.history(file))
+        if (action === 'history' && request.method === 'GET') {
+          await git.snapshot()
+          return json(await store.history(file))
+        }
         if (action === 'restore' && request.method === 'POST') { const data = await body(request); return json(await store.restore(id, data.commit, data.revision)) }
         throw fail(405, 'Metoden stöds inte.')
       }

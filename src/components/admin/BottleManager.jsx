@@ -82,7 +82,7 @@ function buildFormData(item = {}) {
   }
 }
 
-export default function BottleManager({ onHistory, onSaved }) {
+export default function BottleManager({ onHistory, onSaved, onDeletingChange }) {
   const [loadState, setLoadState] = useState('loading')
   const [data, setData] = useState({ whiskey: [], rums: [] })
   const [activeTab, setActiveTab] = useState('whiskey')
@@ -93,6 +93,7 @@ export default function BottleManager({ onHistory, onSaved }) {
   const [editingId, setEditingId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
   const [deleteError, setDeleteError] = useState('')
+  const [deleteMessage, setDeleteMessage] = useState('')
 
   // View State
   const [expandedId, setExpandedId] = useState(null)
@@ -170,20 +171,30 @@ export default function BottleManager({ onHistory, onSaved }) {
     event.stopPropagation()
     if (deletingId !== null || !window.confirm(`Vill du ta bort ${item.namn}?`)) return
 
+    const previousIndex = currentItems.findIndex(bottle => bottle.id === item.id)
     setDeletingId(item.id)
+    onDeletingChange?.(true)
     setDeleteError('')
+    setDeleteMessage(`Tar bort ${item.namn}…`)
+    setData(previous => ({
+      ...previous,
+      [activeTab]: previous[activeTab].filter(bottle => bottle.id !== item.id),
+    }))
     try {
       await deleteTenantItem(item.id, item.revision)
-      setData(previous => ({
-        ...previous,
-        [activeTab]: previous[activeTab].filter(bottle => bottle.id !== item.id),
-      }))
       setExpandedId(previous => previous === item.id ? null : previous)
+      setDeleteMessage(`${item.namn} har tagits bort i dashboarden.`)
       onSaved?.()
     } catch (error) {
+      setData(previous => ({
+        ...previous,
+        [activeTab]: [...previous[activeTab].slice(0, previousIndex), item, ...previous[activeTab].slice(previousIndex)],
+      }))
+      setDeleteMessage('')
       setDeleteError(error.message || 'Kunde inte ta bort flaskan.')
     } finally {
       setDeletingId(null)
+      onDeletingChange?.(false)
     }
   }
 
@@ -318,6 +329,7 @@ export default function BottleManager({ onHistory, onSaved }) {
         </button>
       </div>
 
+      <div role="status">{deleteMessage}</div>
       {deleteError && <p role="alert">{deleteError}</p>}
       <div className="manager-grid list-view">
         {filteredItems.map((item) => {
@@ -372,7 +384,6 @@ export default function BottleManager({ onHistory, onSaved }) {
                 <button aria-label="Redigera"
                   type="button"
                   className="btn-icon"
-                  disabled={deletingId === item.id}
                   onClick={(e) => openEditModal(e, item)}
                   title="Redigera"
                 >
@@ -384,7 +395,6 @@ export default function BottleManager({ onHistory, onSaved }) {
                   type="button"
                   className="btn-icon text-alert"
                   disabled={deletingId !== null}
-                  aria-busy={deletingId === item.id}
                   onClick={(e) => handleDelete(e, item)}
                   title="Ta bort"
                 >

@@ -51,14 +51,17 @@ export class HostedStore {
       return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g,'')), c => c.charCodeAt(0))))
     } catch (error) { if (error.upstreamStatus === 404) return null; throw error }
   }
+  historyEntries(path) {
+    return this.git.api(`/commits?sha=main&path=${encodeURIComponent(path)}&per_page=20`)
+  }
   async history(path) {
-    const entries = await this.git.api(`/commits?sha=main&path=${encodeURIComponent(path)}&per_page=20`)
+    const entries = await this.historyEntries(path)
     return Promise.all(entries.map(async entry => ({ commit: entry.sha, date: entry.commit.committer.date, restorable: !!await this.readAt(path, entry.sha) })))
   }
   async restore(id, commit, revision) {
     const path = this.path(id), snapshot = await this.git.snapshot()
     const tombstones = (await this.git.readJson(snapshot, 'deleted.json'))?.value.items || []
-    if (!tombstones.some(row => row.id === id && row.restoreCommit === commit) && !(await this.history(path)).some(entry => entry.commit === commit && entry.restorable)) throw fail(400, 'Versionen tillhör inte denna flaska.')
+    if (!tombstones.some(row => row.id === id && row.restoreCommit === commit) && !(await this.historyEntries(path)).some(entry => entry.sha === commit)) throw fail(400, 'Versionen tillhör inte denna flaska.')
     const item = await this.readAt(path, commit)
     if (!item || item.id !== id) throw fail(400, 'Versionen innehåller ingen flaska att återställa.')
     return this.save(id, { item, revision })
@@ -76,7 +79,7 @@ export class HostedStore {
   }
   async restoreDocument(key, commit, revision) {
     const path = `content/${key}.json`
-    if (!(await this.history(path)).some(entry => entry.commit === commit && entry.restorable)) throw fail(400, 'Ogiltig historikversion.')
+    if (!(await this.historyEntries(path)).some(entry => entry.sha === commit)) throw fail(400, 'Ogiltig historikversion.')
     return this.saveDocument(key, { value: await this.readAt(path, commit), revision })
   }
   async saveMedia(bytes, type) {
