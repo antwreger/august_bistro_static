@@ -102,12 +102,13 @@
   padding-bottom: 2.4rem;
 }
 
-/* Pagination footer for news grid */
+/* Shared list footer for Aktuellt and Provningar. */
 .news-grid-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 3rem;
+  padding-bottom: 1rem;
   gap: 12px;
 }
 
