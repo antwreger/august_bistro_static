@@ -72,8 +72,9 @@ const TASTING_EDITOR_FORMATS = [
   'link',
 ]
 
-export default function TastingManager({ onSaved }) {
+export default function TastingManager({ onSaved, onDeletingChange }) {
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
+  const [removing, setRemoving] = useState(false)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
   const uploads = useRef(0)
   const [uploading, setUploading] = useState(false)
@@ -120,12 +121,27 @@ export default function TastingManager({ onSaved }) {
     }
   }
 
-  const handleDelete = async (e, id) => {
-    e.stopPropagation()
-    if (!window.confirm('Ta bort denna provning?')) return
+  const handleDelete = async (event, item) => {
+    event.stopPropagation()
     if (pending.current || uploads.current) return
+    if (!window.confirm(`Vill du ta bort ”${item.title}”?`)) return
     pending.current = true; setSaving(true); setSaveError('')
-    try { await handleSave(items.filter((i) => i.id !== id)) } finally { pending.current = false; setSaving(false) }
+    setRemoving(true)
+    onDeletingChange?.(true)
+    const updated = items.filter(tasting => tasting.id !== item.id)
+    setItems(updated)
+    setExpandedId(null)
+    try {
+      if (!(await handleSave(updated))) {
+        setItems(items)
+        setExpandedId(expandedId)
+      }
+    } finally {
+      pending.current = false
+      setSaving(false)
+      setRemoving(false)
+      onDeletingChange?.(false)
+    }
   }
 
   // --- Add Handling ---
@@ -446,6 +462,7 @@ export default function TastingManager({ onSaved }) {
         </button>
       </div>
 
+      <div role="status">{removing && 'Tar bort provningen…'}</div>
       {saveError && !hasEditingId && !isAddModalOpen && <p role="alert">{saveError}</p>}
       <div className="manager-grid tasting-manager-grid">
         {items.map((item, index) => {
@@ -491,7 +508,7 @@ export default function TastingManager({ onSaved }) {
               key={itemKey}
               className={`manager-card ${isExpanded ? 'card-active full-width-card' : 'cursor-pointer'}`}
               onClick={
-                isExpanded ? undefined : () => toggleExpand(itemKey)
+                saving || isExpanded ? undefined : () => toggleExpand(itemKey)
               }
             >
               <div className="layout-row-between margin-bottom-xl">
@@ -582,7 +599,7 @@ export default function TastingManager({ onSaved }) {
                   </button>
                   <button disabled={saving || uploading} aria-label="Ta bort"
                     className="btn-icon text-alert"
-                    onClick={(e) => handleDelete(e, item.id)}
+                    onClick={(e) => handleDelete(e, item)}
                   >
                     <Trash2 size={18} />
                   </button>

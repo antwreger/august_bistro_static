@@ -9,9 +9,10 @@ import {
   X,
 } from 'lucide-react'
 
-export default function FoodMenuManager({ onSaved }) {
+export default function FoodMenuManager({ onSaved, onDeletingChange }) {
   const revision = useRef(null)
   const [saveError, setSaveError] = useState('')
+  const [removalMessage, setRemovalMessage] = useState('')
   const [sections, setSections] = useState([])
   const [loadState, setLoadState] = useState('loading')
   const [retry, setRetry] = useState(0)
@@ -39,10 +40,15 @@ export default function FoodMenuManager({ onSaved }) {
     }
   }, [retry])
 
-  async function saveAndExit(newSections) {
+  async function saveAndExit(newSections, removal = '') {
     if (loadState !== 'ready' || savingRef.current) return false
     savingRef.current = true
     setSaving(true)
+    if (removal) {
+      setRemovalMessage(removal)
+      onDeletingChange?.(true)
+      setSections(newSections)
+    }
     try {
       setSaveError('')
       const saved = await saveMenu(newSections, { revision: revision.current })
@@ -55,11 +61,16 @@ export default function FoodMenuManager({ onSaved }) {
       return true
     } catch (err) {
       console.error('Failed to save menu', err)
+      if (removal) setSections(sections)
       setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
       return false
     } finally {
       savingRef.current = false
       setSaving(false)
+      if (removal) {
+        setRemovalMessage('')
+        onDeletingChange?.(false)
+      }
     }
   }
 
@@ -78,14 +89,10 @@ export default function FoodMenuManager({ onSaved }) {
   }
 
   function deleteSection(index) {
-    if (
-      !confirm(
-        'Är du säker på att du vill ta bort hela sektionen och alla rätter i den?'
-      )
-    )
-      return
-    const updated = sections.filter((_, i) => i !== index)
-    void saveAndExit(updated)
+    if (savingRef.current) return
+    if (!window.confirm(`Vill du ta bort sektionen ”${sections[index].title}” och alla rätter i den?`)) return
+    const updated = sections.filter((_, sectionIndex) => sectionIndex !== index)
+    void saveAndExit(updated, 'Tar bort sektionen…')
   }
 
   function moveSection(index, direction) {
@@ -122,10 +129,12 @@ export default function FoodMenuManager({ onSaved }) {
   }
 
   function deleteItem(sectionIndex, itemIndex) {
-    if (!confirm('Ta bort rätt?')) return
+    if (savingRef.current) return
+    const item = sections[sectionIndex].items[itemIndex]
+    if (!window.confirm(`Vill du ta bort ”${item.name}”?`)) return
     const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     updated[sectionIndex].items.splice(itemIndex, 1)
-    void saveAndExit(updated)
+    void saveAndExit(updated, 'Tar bort rätten…')
   }
 
   function openEditItem(sectionIndex, itemIndex, item = null) {
@@ -192,14 +201,15 @@ export default function FoodMenuManager({ onSaved }) {
         </p>
       </div>
 
+      <div role="status">{removalMessage}</div>
       {saveError && <p role="alert">{saveError}</p>}
       {sections.map((section, secIdx) => (
         <div
-          key={secIdx}
+          key={section.id ?? secIdx}
           className="manager-card margin-bottom-xxl padding-none overflow-clip"
         >
           <div className="section-header layout-row-between">
-            {editingSectionIndex === secIdx ? (
+            {!removalMessage && editingSectionIndex === secIdx ? (
               <div className="layout-row-center gap-medium-small">
                 <input
                   value={editingSectionTitle}
@@ -269,7 +279,7 @@ export default function FoodMenuManager({ onSaved }) {
 
           <div className="padding-large">
             {section.items.map((item, itemIdx) => (
-              <div key={itemIdx} className="menu-item-row">
+              <div key={item.id ?? itemIdx} className="menu-item-row">
                 <div className="flex-grow-1">
                   <div className="menu-item-name">
                     <span className="text-color-white">{item.name}</span>{' '}

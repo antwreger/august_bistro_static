@@ -50,10 +50,12 @@ export default function HoursManager({ onSaved }) {
     setData({ ...data, extraLines: [...(data.extraLines || []), ''] })
   }
 
-  const removeExtraLine = (index) => {
+  const removeExtraLine = (event, index) => {
+    if (pending.current || event.detail > 1) return
     const newLines = [...(data.extraLines || [])]
     newLines.splice(index, 1)
     setData({ ...data, extraLines: newLines })
+    setMsg('Raden är borttagen i formuläret. Spara ändringarna för att behålla det.')
   }
 
   const handleSave = (e) => {
@@ -140,7 +142,7 @@ export default function HoursManager({ onSaved }) {
                     />
                     <button disabled={saving} aria-label="Ta bort rad"
                       type="button"
-                      onClick={() => removeExtraLine(idx)}
+                      onClick={event => removeExtraLine(event, idx)}
                       className="btn-icon text-alert"
                       title="Ta bort rad"
                     >

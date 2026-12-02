@@ -24,12 +24,13 @@ const toolbarOptions = [
   ['clean'],
 ]
 
-export default function NewsManager({ onSaved }) {
+export default function NewsManager({ onSaved, onDeletingChange }) {
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
   const uploads = useRef(0)
   const [uploading, setUploading] = useState(false)
   const [news, setNews] = useState([])
+  const [removing, setRemoving] = useState(false)
   const [loadState, setLoadState] = useState('loading')
   const [isEditing, setIsEditing] = useState(false)
   const [previewItem, setPreviewItem] = useState(null)
@@ -194,18 +195,26 @@ export default function NewsManager({ onSaved }) {
     }
   }, [isEditing])
 
-  async function handleDelete(id) {
-    if (!confirm('Är du säker på att du vill ta bort denna nyhet?')) return
+  async function handleDelete(item) {
     if (pending.current || uploads.current) return
+    if (!window.confirm(`Vill du ta bort ”${item.title}”?`)) return
     pending.current = true; setSaving(true); setSaveError('')
-    const updated = news.filter((n) => n.id !== id)
+    setRemoving(true)
+    onDeletingChange?.(true)
+    const updated = news.filter(article => article.id !== item.id)
+    setNews(updated)
     try {
       const savedNews = await saveNews(updated, { revision: revision.current })
       revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
     } catch (err) {
-      console.error('Failed to delete news item', err)
-      setSaveError(err.message || 'Kunde inte spara ändringen.')
-    } finally { pending.current = false; setSaving(false) }
+      setNews(news)
+      setSaveError(err.message || 'Kunde inte ta bort nyheten.')
+    } finally {
+      pending.current = false
+      setSaving(false)
+      setRemoving(false)
+      onDeletingChange?.(false)
+    }
   }
 
   async function handleSave(e) {
@@ -372,13 +381,14 @@ export default function NewsManager({ onSaved }) {
         </button>
       </div>
 
+      <div role="status">{removing && 'Tar bort nyheten…'}</div>
       {saveError && <p role="alert">{saveError}</p>}
       <div className="manager-grid">
         {news.map((item) => (
           <div
             key={item.id}
             className="manager-card event-card cursor-pointer"
-            onClick={() => setPreviewItem(item)}
+            onClick={saving ? undefined : () => setPreviewItem(item)}
           >
             <div className="layout-row-between margin-bottom-small">
               <h2 className="news-item-title margin-none">{item.title}</h2>
@@ -413,7 +423,7 @@ export default function NewsManager({ onSaved }) {
               <button disabled={saving || uploading} aria-label="Ta bort"
                 onClick={(e) => {
                   e.stopPropagation()
-                  handleDelete(item.id)
+                  handleDelete(item)
                 }}
                 className="btn-icon text-alert"
                 title="Ta bort"
