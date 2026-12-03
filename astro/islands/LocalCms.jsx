@@ -276,9 +276,9 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   }
   if (!session) return <main className="admin-login-wrapper cms-admin">
     <div className="login-box">
-      <h1>{hosted ? 'Innehållsredigering – beta' : 'Lokal innehållsredigering'}</h1>
+      <h1>{hosted ? 'Innehållsredigering' : 'Lokal innehållsredigering'}</h1>
       {checkingSession ? <p role="status">Kontrollerar redigeringssessionen…</p> : <>
-        <p>{hosted ? 'Redigera och publicera i den skyddade testmiljön.' : 'Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.'}</p>
+        <p>{hosted ? 'Redigera och publicera webbplatsens innehåll.' : 'Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.'}</p>
         <p>{hosted ? 'Sparade ändringar publiceras först när du väljer Publicera.' : 'Detta är ett lokalt testläge, inte en inloggning för extern åtkomst.'}</p>
         <button className="btn-gold" onClick={open} disabled={busy}>{hosted ? 'Öppna redigering' : 'Öppna lokal redigering'}</button>
         {error && <p role="alert">{error}</p>}

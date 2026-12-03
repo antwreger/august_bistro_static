@@ -57,3 +57,40 @@ test('validate-only and publication use the same deployed baseline', async () =>
     assert.deepEqual(JSON.parse(await readFile(BETA_BASELINE_FILE, 'utf8')), baseline)
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
+
+test('a code push pins the deployed CMS content and rejects a different release before deploy', async () => {
+  const { mkdtemp, readFile, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { checkBetaPublication } = await import('../scripts/beta-publication-check.mjs')
+  const directory = await mkdtemp(join(tmpdir(), 'august-code-deploy-'))
+  const commit = 'a'.repeat(40), fingerprint = 'b'.repeat(64)
+  const baseline = { bottles: 182, menu: 15, news: 2, tastings: 2 }
+  const initial = {
+    CODE_ONLY: 'true', BETA_CONTENT_BRANCH: 'dashboard-test',
+    BETA_BASELINE_FILE: join(directory, 'baseline.json'),
+    GITHUB_ENV: join(directory, 'env'), GITHUB_OUTPUT: join(directory, 'output'),
+  }
+  let liveFingerprint = fingerprint
+  const fetcher = async url => {
+    if (url.startsWith('https://api.cloudflare.com/')) return Response.json({ success: true, result: { bindings: [
+      { name: 'BETA_CONTENT_BRANCH', text: 'dashboard-test' },
+      { name: 'PUBLISHED_CONTENT_COMMIT', text: commit },
+      { name: 'PUBLISHED_CONTENT_FINGERPRINT', text: liveFingerprint },
+      { name: 'PUBLISHED_MAIN_BASELINE', text: JSON.stringify(baseline) },
+    ] } })
+    assert.ok(!url.includes('/contents/'), 'Code deployment must ignore the pending CMS request')
+    return Response.json({ private: true })
+  }
+  try {
+    await checkBetaPublication(initial, fetcher)
+    assert.equal(await readFile(initial.GITHUB_OUTPUT, 'utf8'), `content_commit=${commit}\n`)
+    assert.equal(await readFile(initial.GITHUB_ENV, 'utf8'), `CONTENT_COMMIT=${commit}\nCONTENT_FINGERPRINT=${fingerprint}\n`)
+    assert.deepEqual(JSON.parse(await readFile(initial.BETA_BASELINE_FILE, 'utf8')), baseline)
+    const beforeDeploy = { ...initial, BETA_BASELINE_FILE: '', CONTENT_COMMIT: commit, CONTENT_FINGERPRINT: fingerprint }
+    await checkBetaPublication(beforeDeploy, fetcher)
+    liveFingerprint = 'c'.repeat(64)
+    await assert.rejects(checkBetaPublication(beforeDeploy, fetcher), /content changed/)
+    await assert.rejects(checkBetaPublication({ ...initial, BETA_CONTENT_BRANCH: 'main' }, fetcher), /Only dashboard-test/)
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})

@@ -19,6 +19,12 @@ Kodrepot har endast `main`. Alla frontend- och designändringar görs där. Work
 
 Senast verifierade publicering vid genomgången 2026-12-03 var [47096829963](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47096829963), med kod `00016c4` och innehåll `5f1e732`.
 
+## Automatisk kodpublicering till Cloudflare
+
+En push till kodrepots `main` startar Cloudflare-workflowet när `CLOUDFLARE_AUTODEPLOY` är `true`. GitHub Actions testar koden, bygger Astro och driftsätter den till den befintliga Worker-adressen med CMS-versionen som redan är publicerad. Kod- och innehållspublicering delar kö. CMS-knappen **Publicera ändringar** publicerar sparade innehållsändringar.
+
+Använd en fine-grained GitHub-token med **Actions: Read and write** för endast `august_bistro_beta_content`. Lägg den som Actions-hemligheten `CLOUDFLARE_WORKFLOW_TOKEN` i kodrepot och sätt kodrepots Actions-variabel `CLOUDFLARE_AUTODEPLOY` till `true`. Den uppdaterade workflowmallen installeras på `dashboard-test` i innehållsrepot. **Run workflow** i kodrepots Cloudflare-workflow kan användas för att verifiera kopplingen före nästa push.
+
 ## Återställning
 
 - **En post eller ett dokument.** Använd CMS-historiken, kontrollera jämförelsen och publicera separat. En flaska återställs individuellt. Meny, nyheter och provningar återställs som hela dokument.

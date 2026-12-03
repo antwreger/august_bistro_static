@@ -1,0 +1,33 @@
+name: Deploy to Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.CLOUDFLARE_AUTODEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.CLOUDFLARE_WORKFLOW_TOKEN }}
+    steps:
+      - name: Deploy from the private content repository
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?Configure the CLOUDFLARE_WORKFLOW_TOKEN Actions secret.}"
+          repository=antwreger/august_bistro_beta_content
+          body="$(jq -nc --arg commit "$GITHUB_SHA" '{ref:"dashboard-test", inputs:{code_only:true, code_commit:$commit}}')"
+          result="$(gh api "repos/$repository/actions/workflows/publish-beta.yml/dispatches" \
+            --method POST -H 'X-GitHub-Api-Version: 2026-03-10' --input - <<< "$body")"
+          jq -er '.html_url' <<< "$result"
+          run_id="$(jq -er '.workflow_run_id' <<< "$result")"
+          while true; do
+            run="$(gh api "repos/$repository/actions/runs/$run_id")"
+            if [[ "$(jq -r '.status' <<< "$run")" == 'completed' ]]; then
+              jq -er '.conclusion' <<< "$run"
+              [[ "$(jq -r '.conclusion' <<< "$run")" == 'success' ]]
+              break
+            fi
+            sleep 5
+          done

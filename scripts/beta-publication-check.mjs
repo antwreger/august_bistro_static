@@ -8,8 +8,13 @@ export async function checkBetaPublication(env, fetcher = fetch) {
   const { GITHUB_TOKEN, CONTENT_COMMIT, CONTENT_FINGERPRINT, REQUEST_ID, CLOUDFLARE_API_TOKEN, BETA_BASELINE_FILE } = env
   const branch = assertContentBranch(env.BETA_CONTENT_BRANCH)
   const validateOnly = env.VALIDATE_ONLY === 'true'
+  const codeOnly = env.CODE_ONLY === 'true'
+  const pinDeployedContent = codeOnly && !!BETA_BASELINE_FILE
+  const validContent = (commit, fingerprint) => /^[a-f0-9]{40}$/.test(commit || '') && /^[a-f0-9]{64}$/.test(fingerprint || '')
+  if (codeOnly && validateOnly) throw Error('Code deployment cannot be combined with validate-only mode.')
   if (!validateOnly && branch !== DASHBOARD_TEST_BRANCH) throw Error('Only dashboard-test can deploy to the current beta.')
-  if (!/^[a-f0-9]{40}$/.test(CONTENT_COMMIT || '') || !/^[a-f0-9]{64}$/.test(CONTENT_FINGERPRINT || '') || (!validateOnly && !/^[a-f0-9-]{36}$/.test(REQUEST_ID || ''))) {
+  if ((!pinDeployedContent && !validContent(CONTENT_COMMIT, CONTENT_FINGERPRINT)) ||
+      (!codeOnly && !validateOnly && !/^[a-f0-9-]{36}$/.test(REQUEST_ID || ''))) {
     throw Error('Invalid workflow inputs.')
   }
 
@@ -19,7 +24,7 @@ export async function checkBetaPublication(env, fetcher = fetch) {
   if (!repository.ok) throw Error('Cannot verify private content repository.')
   if (!(await repository.json()).private) throw Error('Content repository must remain private.')
 
-  if (!validateOnly) {
+  if (!validateOnly && !codeOnly) {
     const response = await fetcher(base + '/contents/publication/request.json?ref=' + branch, { headers, redirect: 'error' })
     if (!response.ok) throw Error('Publication request is missing.')
     const file = await response.json()
@@ -29,7 +34,7 @@ export async function checkBetaPublication(env, fetcher = fetch) {
     }
   }
 
-  if (BETA_BASELINE_FILE) {
+  if (BETA_BASELINE_FILE || codeOnly) {
     const response = await fetcher('https://api.cloudflare.com/client/v4/accounts/ff2059543dc99f502013308f85bf1e21/workers/scripts/august-bistro-beta/settings', {
       headers: { Authorization: 'Bearer ' + CLOUDFLARE_API_TOKEN }, redirect: 'error',
     })
@@ -38,10 +43,23 @@ export async function checkBetaPublication(env, fetcher = fetch) {
     if (!settings.success) throw Error('Cannot verify currently deployed baseline.')
     const bindings = new Map(settings.result.bindings.map(binding => [binding.name, binding.text]))
     const activeBranch = assertContentBranch(bindings.get('BETA_CONTENT_BRANCH'))
-    const baseline = bindings.get(activeBranch === DASHBOARD_TEST_BRANCH ? 'PUBLISHED_MAIN_BASELINE' : 'PUBLISHED_BASELINE')
-    if (activeBranch === DASHBOARD_TEST_BRANCH && !baseline) throw Error('Cannot recover the regular beta baseline.')
-    if (baseline) await writeFile(BETA_BASELINE_FILE, baseline)
-    else if (env.GITHUB_ENV) await appendFile(env.GITHUB_ENV, 'BETA_BASELINE_FILE=\n')
+    if (codeOnly) {
+      const commit = bindings.get('PUBLISHED_CONTENT_COMMIT'), fingerprint = bindings.get('PUBLISHED_CONTENT_FINGERPRINT')
+      if (activeBranch !== branch || !validContent(commit, fingerprint)) throw Error('Cannot pin the content currently deployed to Cloudflare.')
+      if (pinDeployedContent) {
+        if (!env.GITHUB_ENV || !env.GITHUB_OUTPUT) throw Error('Missing workflow output paths.')
+        await appendFile(env.GITHUB_ENV, `CONTENT_COMMIT=${commit}\nCONTENT_FINGERPRINT=${fingerprint}\n`)
+        await appendFile(env.GITHUB_OUTPUT, `content_commit=${commit}\n`)
+      } else if (commit !== CONTENT_COMMIT || fingerprint !== CONTENT_FINGERPRINT) {
+        throw Error('Cloudflare content changed while building the code deployment.')
+      }
+    }
+    if (BETA_BASELINE_FILE) {
+      const baseline = bindings.get(activeBranch === DASHBOARD_TEST_BRANCH ? 'PUBLISHED_MAIN_BASELINE' : 'PUBLISHED_BASELINE')
+      if (activeBranch === DASHBOARD_TEST_BRANCH && !baseline) throw Error('Cannot recover the regular beta baseline.')
+      if (baseline) await writeFile(BETA_BASELINE_FILE, baseline)
+      else if (env.GITHUB_ENV) await appendFile(env.GITHUB_ENV, 'BETA_BASELINE_FILE=\n')
+    }
   }
 }
 

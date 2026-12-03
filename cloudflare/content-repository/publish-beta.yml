@@ -1,16 +1,23 @@
-name: Publish August Bistro beta
-run-name: ${{ inputs.validate_only && 'Validate beta' || 'Publish beta' }} ${{ inputs.request_id }}
+name: Deploy August Bistro to Cloudflare
+run-name: ${{ inputs.code_only && format('Deploy code {0}', inputs.code_commit) || format('{0} {1}', inputs.validate_only && 'Validate beta' || 'Publish beta', inputs.request_id) }}
 on:
   workflow_dispatch:
     inputs:
       request_id:
-        required: true
+        required: false
         type: string
       content_commit:
-        required: true
+        required: false
         type: string
       content_fingerprint:
-        required: true
+        required: false
+        type: string
+      code_only:
+        description: Deploy code with the already published CMS content
+        type: boolean
+        default: false
+      code_commit:
+        description: Commit pushed to the code repository main branch
         type: string
       approved_news_reduction:
         description: Explicitly approved news counts, for example 5->2
@@ -25,7 +32,7 @@ permissions:
   contents: read
 concurrency:
   group: august-bistro-beta-publication
-  cancel-in-progress: false
+  queue: max
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -39,6 +46,8 @@ jobs:
       WRANGLER_SEND_METRICS: 'false'
       BETA_BASELINE_FILE: ''
       VALIDATE_ONLY: ${{ inputs.validate_only }}
+      CODE_ONLY: ${{ inputs.code_only }}
+      PUSHED_CODE_REF: ${{ inputs.code_commit }}
     steps:
       - name: Set publication baseline path
         run: echo "BETA_BASELINE_FILE=$RUNNER_TEMP/beta-baseline.json" >> "$GITHUB_ENV"
@@ -48,21 +57,24 @@ jobs:
           set -euo pipefail
           CODE_REF="$(git ls-remote https://github.com/antwreger/august_bistro_static.git refs/heads/main | cut -f1)"
           [[ "$CODE_REF" =~ ^[a-f0-9]{40}$ ]] || exit 1
-          [[ "$CONTENT_COMMIT" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          if [[ "$CODE_ONLY" == 'true' ]]; then
+            [[ "$PUSHED_CODE_REF" =~ ^[a-f0-9]{40}$ ]] || exit 1
+            if [[ "$PUSHED_CODE_REF" != "$CODE_REF" ]]; then
+              echo 'A newer push is already on main.'
+              exit 0
+            fi
+          fi
           echo "code_ref=$CODE_REF" >> "$GITHUB_OUTPUT"
           echo "Building code from main: $CODE_REF"
       - uses: actions/checkout@v4
+        if: steps.code-source.outputs.code_ref != ''
         with:
           repository: antwreger/august_bistro_static
           ref: ${{ steps.code-source.outputs.code_ref }}
           path: app
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.content_commit }}
-          path: private-content
-          persist-credentials: false
       - uses: actions/setup-node@v4
+        if: steps.code-source.outputs.code_ref != ''
         with:
           node-version: '24'
           cache: npm
@@ -70,6 +82,7 @@ jobs:
             app/package-lock.json
             ${{ !inputs.validate_only && 'app/cloudflare/deploy-tools/package-lock.json' || '' }}
       - name: Install build dependencies
+        if: steps.code-source.outputs.code_ref != ''
         working-directory: app
         run: |
           if [[ "$VALIDATE_ONLY" == 'true' ]]; then
@@ -87,23 +100,49 @@ jobs:
           wait "$wrangler_install_pid" || install_status=1
           exit "$install_status"
       - name: Verify source and read deployed baseline
+        if: steps.code-source.outputs.code_ref != ''
+        id: content-source
         working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
         run: node scripts/beta-publication-check.mjs
+      - uses: actions/checkout@v4
+        if: steps.code-source.outputs.code_ref != ''
+        with:
+          ref: ${{ steps.content-source.outputs.content_commit || inputs.content_commit }}
+          path: private-content
+          persist-credentials: false
+      - name: Check code pushed to main
+        if: inputs.code_only && steps.code-source.outputs.code_ref != ''
+        working-directory: app
+        run: npm test
       - name: Validate and build complete static site
+        if: steps.code-source.outputs.code_ref != ''
         working-directory: app
         env:
           APPROVED_NEWS_REDUCTION: ${{ inputs.approved_news_reduction }}
         run: node scripts/build-beta.mjs "$GITHUB_WORKSPACE/private-content" "$RUNNER_TEMP/august-beta-build"
-      - name: Reject superseded request before deploy
-        if: ${{ !inputs.validate_only }}
+      - name: Check that the release is still current
+        if: ${{ !inputs.validate_only && steps.code-source.outputs.code_ref != '' }}
+        id: release
         working-directory: app
         env:
           BETA_BASELINE_FILE: ''
-        run: node scripts/beta-publication-check.mjs
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$CODE_ONLY" == 'true' ]]; then
+            CODE_REF="$(git ls-remote https://github.com/antwreger/august_bistro_static.git refs/heads/main | cut -f1)"
+            [[ "$CODE_REF" =~ ^[a-f0-9]{40}$ ]] || exit 1
+            if [[ "$PUSHED_CODE_REF" != "$CODE_REF" ]]; then
+              echo 'A newer push is already on main.'
+              exit 0
+            fi
+          fi
+          node scripts/beta-publication-check.mjs
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
       - name: Atomically deploy tested Worker and static assets
-        if: ${{ !inputs.validate_only }}
+        if: steps.release.outputs.deploy == 'true'
         working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
