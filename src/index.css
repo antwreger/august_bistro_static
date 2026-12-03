@@ -913,10 +913,6 @@ footer p {
     font-size: var(--CTA_Font-Size);
   }
 
-  .hero-section {
-    height: 100dvh;
-  }
-
   /* Hero content scales down */
   .hero-content {
     padding: 20px;
@@ -1036,25 +1032,6 @@ footer p {
     display: none;
   }
 
-}
-
-@media (max-width: 1150px) and (max-height: 480px) and (orientation: landscape) {
-  .hero-content {
-    top: calc(50% + var(--site-header-height) / 2);
-    width: min(100%, 560px);
-    padding: 0 16px;
-  }
-
-  .hero-logo {
-    max-width: 210px;
-    margin-bottom: 8px;
-  }
-
-  .hero-cta-group {
-    flex-direction: row;
-    margin-top: 16px;
-    gap: 12px;
-  }
 }
 
 @media (max-width: 380px) {
