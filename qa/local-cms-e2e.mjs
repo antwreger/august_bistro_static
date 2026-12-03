@@ -132,9 +132,13 @@ try {
   assert.ok(!(await readFile(join(project, 'dist-astro/dryck/index.html'), 'utf8')).includes(created.name))
   results.checks.push('Create and hide through existing form; real publication excludes the hidden bottle and its private stock')
   await page.setViewportSize({ width: 390, height: 844 })
+  const deletionSaved = page.waitForResponse(response =>
+    response.request().method() === 'DELETE' && new URL(response.url()).pathname === `/_cms/items/${created.id}`
+  )
   page.once('dialog', dialog => dialog.accept())
   await addedCard.getByRole('button', { name: 'Ta bort', exact: true }).click()
   await addedCard.waitFor({ state: 'detached' })
+  assert.ok((await deletionSaved).ok())
   assert.equal(await store.read(created.id), null)
   await page.getByRole('button', { name: 'Borttagna flaskor', exact: true }).click()
   await page.getByRole('heading', { name: 'Borttagna flaskor', exact: true }).waitFor()
@@ -186,6 +190,7 @@ try {
   }
   const schema = JSON.parse(publicHomeHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
   assert.equal(schema.address.streetAddress, 'QA-gatan 1')
+  await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('button', { name: 'Historik', exact: true }).click()
   await page.getByRole('button', { name: 'Återställ denna version', exact: true }).last().click()
   await page.getByRole('heading', { name: /^Historik/ }).waitFor({ state: 'detached' })
