@@ -270,7 +270,8 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     publicationMessage = publicationProblem
     supportingMessage = saveMessage || (!statusUnavailable && status?.pending ? pendingMessage : '')
   } else if (publicationInProgress) {
-    publicationMessage = 'Publicerar…'
+    publicationTone = 'publishing'
+    publicationMessage = 'Publicerar'
     supportingMessage = 'Redigeringen är pausad.'
   } else if (saveMessage) {
     publicationMessage = saveMessage
@@ -388,7 +389,9 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
           <p ref={publicationStatus} tabIndex={-1} id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
             {publicationTone === 'published' ? <span className="cms-publication-confirmed">
               <CircleCheck size={16} aria-hidden="true" /> {publicationMessage}
-            </span> : publicationMessage}
+            </span> : publicationTone === 'publishing'
+              ? <>{publicationMessage}<span className="cms-publication-dots">…</span></>
+              : publicationMessage}
           </p>
           {supportingMessage && <p className="cms-publication-note">{supportingMessage}</p>}
         </div>

@@ -136,6 +136,17 @@
 .cms-admin .cms-publication-state { color: var(--cms-text); font-size: 1rem; font-weight: 600; }
 .cms-admin .cms-publication-state[data-state="published"] { color: var(--cms-success); }
 .cms-admin .cms-publication-state[data-state="error"] { color: var(--cms-danger); }
+@media (prefers-reduced-motion: no-preference) {
+  .cms-admin .cms-publication-dots {
+    display: inline-block;
+    animation: cms-publication-dots 1.4s step-end infinite;
+  }
+}
+@keyframes cms-publication-dots {
+  0% { clip-path: inset(0 66% 0 0); }
+  25% { clip-path: inset(0 33% 0 0); }
+  50%, 100% { clip-path: inset(0); }
+}
 .cms-admin :is(.cms-public-link, .cms-context-button, .cms-back-button) {
   display: inline-flex;
   align-items: center;
