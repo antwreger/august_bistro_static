@@ -28,7 +28,7 @@ async function readBytes(request, max) {
 
 // Dependency injection supports signed-token and HTTP tests; production uses
 // the real Access verifier and GitHub client, with no development bypass.
-export function createWorker({ auth = authenticate, gitFactory = env => new GithubContent({ owner: env.CONTENT_OWNER, repository: env.CONTENT_REPOSITORY, token: env.GITHUB_CONTENT_TOKEN, branch: env.BETA_CONTENT_BRANCH }), storeFactory = git => new HostedStore(git) } = {}) {
+export function createWorker({ auth = authenticate, gitFactory = env => new GithubContent({ owner: env.CONTENT_OWNER, repository: env.CONTENT_REPOSITORY, token: env.GITHUB_CONTENT_TOKEN, branch: env.BETA_CONTENT_BRANCH }), storeFactory = (git, options) => new HostedStore(git, options) } = {}) {
   return { async fetch(request, env) {
     try {
       const identity = await auth(request, env), url = new URL(request.url)
@@ -50,7 +50,8 @@ export function createWorker({ auth = authenticate, gitFactory = env => new Gith
       const session = await verifySession(request, identity, env, unsafe)
       if (path === '/session' && request.method === 'GET') return json(session)
       if (path === '/session' && request.method === 'DELETE') return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0) })
-      const git = gitFactory(env), store = storeFactory(git), publisher = new HostedPublisher(git, env)
+      const git = gitFactory(env), publisher = new HostedPublisher(git, env)
+      const store = storeFactory(git, { assertEditable: snapshot => publisher.assertEditable(snapshot) })
       if (path === '/publish' && request.method === 'POST') { await body(request); return json(await publisher.publish(), 202) }
       if (path === '/publication' && request.method === 'GET') return json(await publisher.status())
       if (path === '/items' && request.method === 'GET') return json(await store.list(await git.snapshot()))

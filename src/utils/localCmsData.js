@@ -1,4 +1,10 @@
 let csrfToken = ''
+export const cmsPublicationLockEvent = 'cms-publication-locked'
+
+function requestError(response, message) {
+  if (response.status === 423) globalThis.window?.dispatchEvent(new Event(cmsPublicationLockEvent))
+  return Object.assign(new Error(message), { status: response.status })
+}
 export function editorItems(result) {
   return Object.assign(result.value.items.map(item => {
     const row = { ...item }
@@ -10,7 +16,7 @@ export function editorItems(result) {
 export async function uploadLocalCmsImage(blob) {
   const response = await fetch('/_cms/media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': blob.type, 'X-CMS-CSRF': csrfToken }, body: blob })
   const result = await response.json()
-  if (!response.ok) throw Object.assign(new Error(result.error || 'Kunde inte spara bilden lokalt.'), { status: response.status })
+  if (!response.ok) throw requestError(response, result.error || 'Kunde inte spara bilden lokalt.')
   return result.url
 }
 export async function localCmsRequest(path, { method = 'GET', body, revision } = {}) {
@@ -27,7 +33,7 @@ export async function localCmsRequest(path, { method = 'GET', body, revision } =
     throw new Error(method === 'GET' ? 'Anslutningen bröts. Försök igen.' : 'Anslutningen bröts innan åtgärden kunde bekräftas. Försök igen.')
   }
   const value = await response.json().catch(() => null)
-  if (!response.ok) throw Object.assign(new Error(value?.error || 'CMS:et kunde inte nås. Ladda om sidan och kontrollera inloggningen.'), { status: response.status })
+  if (!response.ok) throw requestError(response, value?.error || 'CMS:et kunde inte nås. Ladda om sidan och kontrollera inloggningen.')
   if (!value || typeof value !== 'object') throw new Error('Åtgärden kunde inte bekräftas. Kontrollera innehållet och försök igen.')
   if (value.csrfToken) csrfToken = value.csrfToken
   return value

@@ -2,7 +2,16 @@ import { DASHBOARD_TEST_BRANCH } from './github-content.mjs'
 import { fail, uuid, encode, blobSha, bottleValue, documentValue, imageExtension, hex } from './validation.mjs'
 
 export class HostedStore {
-  constructor(git, { cleanHtml } = {}) { this.git = git; this.cleanHtml = cleanHtml }
+  constructor(git, { cleanHtml, assertEditable } = {}) {
+    this.git = git; this.cleanHtml = cleanHtml; this.assertEditable = assertEditable
+  }
+  commit(prepare, message) {
+    return this.git.commit(async snapshot => {
+      // A ref conflict reruns this check on the new snapshot before writing.
+      await this.assertEditable?.(snapshot)
+      return prepare(snapshot)
+    }, message)
+  }
   get testMode() { return this.git.branch === DASHBOARD_TEST_BRANCH }
   path(id) { if (!uuid.test(id)) throw fail(400, 'Ogiltigt flask-ID.'); return `bottles/${id}.json` }
   change(snapshot, path, value) { return { path, expected: snapshot.files.get(path) || null, bytes: value === null ? null : encode(value) } }
@@ -19,7 +28,7 @@ export class HostedStore {
   }
   async save(id, { item, revision } = {}) {
     const path = this.path(id); let resultRow
-    const result = await this.git.commit(async snapshot => {
+    const result = await this.commit(async snapshot => {
       const rows = await this.list(snapshot), old = rows.find(row => row.id === id)
       const row = bottleValue(id, item, old), bytes = encode(row), nextRevision = await blobSha(bytes)
       resultRow = { ...row, revision: nextRevision }
@@ -39,7 +48,7 @@ export class HostedStore {
   }
   async remove(id, revision) {
     const path = this.path(id)
-    return this.git.commit(async snapshot => {
+    return this.commit(async snapshot => {
       const rows = await this.list(snapshot), row = rows.find(row => row.id === id)
       if (!row) throw fail(404, 'Flaskan finns inte.')
       if (!revision || revision !== row.revision) throw fail(409, 'Flaskan har ändrats. Ladda om innan borttagning.')
@@ -80,7 +89,7 @@ export class HostedStore {
   }
   async saveDocument(key, { value, revision } = {}) {
     const clean = await documentValue(key, value, this.cleanHtml, { allowEmpty: this.testMode }), bytes = encode(clean), nextRevision = await blobSha(bytes)
-    const result = await this.git.commit(snapshot => {
+    const result = await this.commit(snapshot => {
       const path = `content/${key}.json`, actual = snapshot.files.get(path)
       if (!actual) throw fail(404, 'Innehållet finns inte.')
       if (actual === nextRevision) return []
@@ -96,7 +105,7 @@ export class HostedStore {
   }
   async saveMedia(bytes, type) {
     const extension = imageExtension(bytes, type), name = hex(await crypto.subtle.digest('SHA-256', bytes)) + '.' + extension, path = 'media/' + name
-    await this.git.commit(snapshot => snapshot.files.has(path) ? [] : [{ path, expected: null, bytes }], 'Add beta image ' + name)
+    await this.commit(snapshot => snapshot.files.has(path) ? [] : [{ path, expected: null, bytes }], 'Add beta image ' + name)
     return { url: '/_cms/media/' + name }
   }
 }

@@ -215,3 +215,64 @@ test('the isolated dashboard starts empty and can save, publish and delete its l
   assert.ok(refUpdates.length > 0)
   assert.ok(refUpdates.every(call => call.path === '/git/refs/heads/' + branch))
 })
+
+test('publication pauses writes in other sessions and editing resumes after the publish attempt', async () => {
+  const f = await setup('dashboard-test'), jwt = await token()
+  const original = await f.client.snapshot()
+  const config = {
+    ...env, BETA_CONTENT_BRANCH: 'dashboard-test',
+    PUBLISHED_CONTENT_FINGERPRINT: await fingerprint(original), PUBLISHED_CONTENT_COMMIT: original.commit,
+  }
+  const app = createWorker({ auth: (request, config) => authenticate(request, config, resolver), gitFactory: () => f.client })
+  const commonHeaders = { Origin: env.BETA_ORIGIN, 'Content-Type': 'application/json', 'Cf-Access-Jwt-Assertion': jwt }
+  const send = (method, path, session = {}, data) => app.fetch(new Request(env.BETA_ORIGIN + '/_cms' + path, {
+    method, headers: { ...commonHeaders, ...session }, body: data === undefined ? undefined : JSON.stringify(data),
+  }), config)
+  const openSession = async () => {
+    const response = await send('POST', '/session', {}, {})
+    assert.equal(response.status, 200)
+    const { csrfToken } = await response.json()
+    return { Cookie: response.headers.get('Set-Cookie').split(';')[0], 'X-CMS-CSRF': csrfToken }
+  }
+  const publisherSession = await openSession(), otherSession = await openSession()
+  const current = await f.client.readJson(original, 'content/contact.json')
+  const change = { value: { ...current.value, city: 'Ändrat i andra fliken' }, revision: current.revision }
+  f.state.setFile('content/hours.json', { line1: 'Sparat innan publicering' })
+  assert.equal((await send('POST', '/publish', publisherSession, {})).status, 202)
+  const request = f.value('publication/request.json'), reservedHead = f.state.head
+  assert.equal((await send('PUT', '/content/contact', otherSession, change)).status, 423)
+  assert.equal((await send('GET', '/items', otherSession)).status, 200)
+  f.state.runs = [{ display_title: 'Publish beta ' + request.id, status: 'completed', conclusion: 'success', updated_at: new Date().toISOString() }]
+  assert.equal((await send('PUT', '/content/contact', otherSession, change)).status, 423)
+  assert.equal(f.state.head, reservedHead)
+  Object.assign(config, { PUBLISHED_CONTENT_FINGERPRINT: request.fingerprint, PUBLISHED_CONTENT_COMMIT: request.contentCommit })
+  assert.equal((await send('PUT', '/content/contact', otherSession, change)).status, 200)
+
+  assert.equal((await send('POST', '/publish', publisherSession, {})).status, 202)
+  const retry = f.value('publication/request.json')
+  f.state.runs = [{ display_title: 'Publish beta ' + retry.id, status: 'completed', conclusion: 'failure' }]
+  const currentRows = await f.store.list(await f.client.snapshot())
+  const target = currentRows.find(item => item.id === id)
+  const deletionHeaders = { ...otherSession, 'If-Match': target.revision }
+  assert.equal((await send('DELETE', '/items/' + id, deletionHeaders)).status, 200)
+})
+
+test('an edit racing with the publication commit rechecks the publication lock', async () => {
+  const f = await setup('dashboard-test')
+  const original = await f.client.snapshot()
+  const publisher = new HostedPublisher(f.client, { PUBLISHED_CONTENT_FINGERPRINT: await fingerprint(original) })
+  f.state.setFile('content/hours.json', { line1: 'Ändrade öppettider' })
+  const toPublish = await f.client.snapshot()
+  const reservedFingerprint = await fingerprint(toPublish)
+  const store = new HostedStore(f.client, { assertEditable: snapshot => publisher.assertEditable(snapshot) })
+  f.state.race = () => f.state.setFile('publication/request.json', {
+    id: '00000000-0000-4000-8000-000000000001', contentCommit: toPublish.commit,
+    fingerprint: reservedFingerprint, requestedAt: new Date().toISOString(),
+  })
+  const target = (await f.store.list(toPublish)).find(item => item.id === id)
+  await assert.rejects(store.save(id, {
+    item: { ...target, name: 'Får sparas efter publiceringen' }, revision: target.revision,
+  }), error => error.status === 423)
+  assert.equal(f.value('bottles/' + id + '.json').name, target.name)
+  assert.equal(f.value('publication/request.json').contentCommit, toPublish.commit)
+})

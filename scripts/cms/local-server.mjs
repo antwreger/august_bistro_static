@@ -7,6 +7,11 @@ const loopback = host => ['127.0.0.1', 'localhost', '[::1]'].includes(host)
 export function createLocalCmsServer({ store, publisher, origins = ['http://127.0.0.1:4321', 'http://localhost:4321'] }) {
   if (origins.some(origin => { const url = new URL(origin); return !loopback(url.hostname) || url.protocol !== 'http:' })) throw new Error('Only local HTTP origins are permitted.')
   const sessions = new Map()
+  let publishing = null
+  const write = operation => {
+    if (publishing) throw cmsError(423, 'Publicering pågår. Redigeringen öppnas när den är klar.')
+    return operation()
+  }
   const media = new LocalMedia(store)
   const send = (res, status, value, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers })
@@ -46,7 +51,7 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
       if (path === '/media' && req.method === 'POST') {
         const chunks = []; let size = 0
         for await (const chunk of req) { size += chunk.length; if (size > 1024 * 1024) throw cmsError(413, 'Bilden får vara högst 1 MB.'); chunks.push(chunk) }
-        return send(res, 200, await media.save(Buffer.concat(chunks), req.headers['content-type']))
+        return send(res, 200, await write(() => media.save(Buffer.concat(chunks), req.headers['content-type'])))
       }
       if (path.startsWith('/media/') && req.method === 'GET') {
         const name = path.slice('/media/'.length), bytes = await store.serial(() => media.read(name))
@@ -55,10 +60,19 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
       }
       if (path === '/items' && req.method === 'GET') return send(res, 200, await store.serial(() => store.list()))
       if (path === '/items/deleted' && req.method === 'GET') return send(res, 200, await store.serial(() => store.deleted()))
-      if (path === '/publication' && req.method === 'GET') return send(res, 200, await store.serial(() => publisher.status()))
+      if (path === '/publication' && req.method === 'GET') {
+        const status = publishing ? { ...await publishing, running: true } : await store.serial(() => publisher.status())
+        return send(res, 200, status)
+      }
       if (path === '/publish' && req.method === 'POST') {
         await readBody(req)
-        try { return send(res, 200, await publisher.publish()) } catch { throw cmsError(503, 'Publiceringen misslyckades.') }
+        if (publishing) throw cmsError(423, 'Publicering pågår. Redigeringen öppnas när den är klar.')
+        publishing = store.serial(() => publisher.status())
+        try {
+          await publishing
+          return send(res, 200, await publisher.publish())
+        } catch { throw cmsError(503, 'Publiceringen misslyckades.') }
+        finally { publishing = null }
       }
       const document = path.match(/^\/content\/(menu|hours|contact|news|tastings)(?:\/(history|restore))?$/)
       if (document) {
@@ -68,7 +82,10 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
           if (!result) throw cmsError(404, 'Innehållet finns inte.')
           return { value: result.value, revision: result.revision }
         }))
-        if (!action && req.method === 'PUT') return send(res, 200, await store.saveDocument(key, await readBody(req)))
+        if (!action && req.method === 'PUT') {
+          const value = await readBody(req)
+          return send(res, 200, await write(() => store.saveDocument(key, value)))
+        }
         if (action === 'history' && req.method === 'GET') {
           const version = url.searchParams.get('version')
           return send(res, 200, await store.serial(() => version === null
@@ -76,15 +93,18 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
         }
         if (action === 'restore' && req.method === 'POST') {
           const body = await readBody(req)
-          return send(res, 200, await store.restoreDocument(key, body.commit, body.revision))
+          return send(res, 200, await write(() => store.restoreDocument(key, body.commit, body.revision)))
         }
         throw cmsError(405, 'Metoden stöds inte.')
       }
       const match = path.match(/^\/items\/([^/]+)(?:\/(history|restore))?$/)
       if (!match) throw cmsError(404, 'Funktionen finns inte.')
       const [, id, action] = match
-      if (!action && req.method === 'PUT') return send(res, 200, await store.save(id, await readBody(req)))
-      if (!action && req.method === 'DELETE') return send(res, 200, await store.remove(id, req.headers['if-match']))
+      if (!action && req.method === 'PUT') {
+        const value = await readBody(req)
+        return send(res, 200, await write(() => store.save(id, value)))
+      }
+      if (!action && req.method === 'DELETE') return send(res, 200, await write(() => store.remove(id, req.headers['if-match'])))
       if (action === 'history' && req.method === 'GET') {
         const version = url.searchParams.get('version')
         return send(res, 200, await store.serial(() => version === null
@@ -92,7 +112,7 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
       }
       if (action === 'restore' && req.method === 'POST') {
         const body = await readBody(req)
-        return send(res, 200, await store.restore(id, body.commit, body.revision))
+        return send(res, 200, await write(() => store.restore(id, body.commit, body.revision)))
       }
       throw cmsError(405, 'Metoden stöds inte.')
     } catch (error) {

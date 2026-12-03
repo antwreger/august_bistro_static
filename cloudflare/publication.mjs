@@ -30,7 +30,12 @@ export class HostedPublisher {
     } catch { return null }
   }
 
-  async statusForSnapshot(snapshot, savedFingerprint) {
+  async assertEditable(snapshot) {
+    const { running } = await this.requestState(snapshot)
+    if (running) throw fail(423, 'Publicering pågår. Redigeringen öppnas när den är klar.')
+  }
+
+  async requestState(snapshot) {
     const request = (await this.git.readJson(snapshot, 'publication/request.json'))?.value
     const publishedFingerprint = this.env.PUBLISHED_CONTENT_FINGERPRINT
     let running = false, lastError = null
@@ -52,11 +57,16 @@ export class HostedPublisher {
       }
     }
 
+    return { request, running, lastError }
+  }
+
+  async statusForSnapshot(snapshot, savedFingerprint) {
+    const { request, running, lastError } = await this.requestState(snapshot)
     return {
       savedCommit: snapshot.commit,
       publishedCommit: this.env.PUBLISHED_CONTENT_COMMIT || null,
       requestedCommit: request?.contentCommit || null,
-      pending: savedFingerprint !== publishedFingerprint,
+      pending: savedFingerprint !== this.env.PUBLISHED_CONTENT_FINGERPRINT,
       changesAfterRequest: !!request && savedFingerprint !== request.fingerprint,
       running, lastError,
     }

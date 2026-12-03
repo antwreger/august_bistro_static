@@ -24,7 +24,7 @@ function HistoryChanges({ changes }) {
   </ul>
 }
 
-export default function CmsHistoryDialog({ history, opener, busy, onClose, onRestore }) {
+export default function CmsHistoryDialog({ history, opener, busy, paused, onClose, onRestore }) {
   const [selected, setSelected] = useState(null)
   const [comparison, setComparison] = useState(null)
   const [error, setError] = useState('')
@@ -67,7 +67,7 @@ export default function CmsHistoryDialog({ history, opener, busy, onClose, onRes
     if (message) setError(message)
   }
 
-  return <CmsDialog titleId="history-title" opener={opener} busy={busy} onClose={onClose}>
+  return <CmsDialog titleId="history-title" opener={opener} busy={busy} paused={paused} onClose={onClose}>
     <div className="manager-card modal-content cms-history-panel">
       <h2 id="history-title">Historik – {history.item.namn}</h2>
       <section hidden={!!selected}>

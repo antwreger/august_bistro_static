@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 
-export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions }) {
+export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions, paused }) {
   const revision = useRef(null)
   const [saveError, setSaveError] = useState('')
   const [removalMessage, setRemovalMessage] = useState('')
@@ -410,7 +410,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
       })}
 
       {addingSection && <CmsDialog titleId="new-section-title" opener={sectionTrigger.current}
-        onClose={closeSection} busy={saving}>
+        onClose={closeSection} busy={saving} paused={paused}>
         <form className="manager-card modal-content cms-editor-card cms-dish-editor" onSubmit={addSection}>
           <h2 id="new-section-title">Lägg till sektion</h2>
           <label className="form-label" htmlFor="new-section-name">Sektionsrubrik</label>
@@ -426,7 +426,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
 
       {editingItem && (
         <CmsDialog titleId="dish-editor-title" onClose={closeItem}
-          opener={itemTrigger.current} busy={saving}>
+          opener={itemTrigger.current} busy={saving} paused={paused}>
           <div className="manager-card modal-content cms-editor-card cms-dish-editor">
             <div className="layout-row-between editor-header cms-editor-header">
               <h2 id="dish-editor-title" className="margin-none">

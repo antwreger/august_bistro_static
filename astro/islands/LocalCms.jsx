@@ -6,7 +6,7 @@ import ContactManager from './ContactManager'
 import CmsHistoryDialog from '../../src/components/admin/CmsHistoryDialog'
 import { confirmDiscardChanges } from '../../src/hooks/useCmsUnsavedChanges'
 import BottleManager from '../../src/components/admin/BottleManager'
-import { localCmsRequest } from '../../src/utils/localCmsData'
+import { cmsPublicationLockEvent, localCmsRequest } from '../../src/utils/localCmsData'
 
 const NewsManager = lazy(() => import('../../src/components/admin/NewsManager'))
 const TastingManager = lazy(() => import('../../src/components/admin/TastingManager'))
@@ -26,6 +26,8 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const [statusUnavailable, setStatusUnavailable] = useState(false)
   const statusRequest = useRef(0)
   const refreshTimer = useRef(null)
+  const publicationChannel = useRef(null)
+  const publicationStatus = useRef(null)
   const [publicationError, setPublicationError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,6 +46,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const historyTrigger = useRef(null)
   const deletedDialog = useRef(null)
   const deletedTrigger = useRef(null)
+  const publicationInProgress = publishing || !!status?.running
   const refresh = useCallback(async () => {
     clearTimeout(refreshTimer.current)
     const request = ++statusRequest.current
@@ -97,16 +100,45 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
 
   useEffect(() => {
     if (!session) return
+    function markPublishing() {
+      ++statusRequest.current
+      clearTimeout(refreshTimer.current)
+      setCheckingStatus(false)
+      setStatus(current => ({ ...current, running: true }))
+    }
+    const onBlocked = () => { markPublishing(); void refresh() }
     const onVisible = () => { if (!document.hidden) void refresh() }
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('august-cms-publication') : null
+    if (channel) {
+      channel.onmessage = event => {
+        if (event.data === 'starting') markPublishing()
+        if (event.data === 'check') void refresh()
+      }
+      publicationChannel.current = channel
+    }
+    window.addEventListener(cmsPublicationLockEvent, onBlocked)
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    return () => {
+      publicationChannel.current = null
+      channel?.close()
+      window.removeEventListener(cmsPublicationLockEvent, onBlocked)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [session, refresh])
 
   useEffect(() => {
-    if (!hosted || !session || !status?.running || publishing || checkingStatus) return
+    if (!session || !status?.running || publishing || checkingStatus) return
     const timer = setTimeout(() => { if (!document.hidden) void refresh() }, 5000)
     return () => clearTimeout(timer)
-  }, [hosted, session, status?.running, publishing, checkingStatus, refresh])
+  }, [session, status?.running, publishing, checkingStatus, refresh])
+
+  useEffect(() => {
+    if (!publicationInProgress) return
+    const focused = document.activeElement
+    if (focused === document.body || focused?.closest('.cms-workspace-scroll, .cms-publish-button')) {
+      publicationStatus.current?.focus({ preventScroll: true })
+    }
+  }, [publicationInProgress])
 
   useEffect(() => {
     if (!session || !window.visualViewport) return
@@ -124,12 +156,12 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   }, [session])
   const deletedDialogOpen = deleted !== null
   useEffect(() => {
-    if (!deletedDialogOpen) return
+    if (!deletedDialogOpen || publicationInProgress) return
     const modal = deletedDialog.current
     const opener = deletedTrigger.current
     modal.showModal()
     return () => { modal.close(); opener?.focus() }
-  }, [deletedDialogOpen])
+  }, [deletedDialogOpen, publicationInProgress])
   async function open() {
     setError(''); setBusy(true)
     try { await localCmsRequest('/session', { method: 'POST', body: {} }); setSession(true); void refresh() }
@@ -137,7 +169,8 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     finally { setBusy(false) }
   }
   async function publish() {
-    if (busy || savingContent || deletingContent || publishing) return
+    if (busy || savingContent || deletingContent || hasUnsavedChanges || publicationInProgress) return
+    publicationChannel.current?.postMessage('starting')
     setPublicationError(''); setPublishing(true)
     const previousRequest = statusRequest.current
     try {
@@ -153,7 +186,10 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
         ? 'Publiceringen kunde inte bekräftas.'
         : 'Publiceringen misslyckades.')
       await refresh()
-    } finally { setPublishing(false) }
+    } finally {
+      setPublishing(false)
+      publicationChannel.current?.postMessage('check')
+    }
   }
   async function showHistory(item, opener) {
     if (deletingContent) return
@@ -221,7 +257,6 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     </div>
   </main>
   const writeInProgress = savingContent || deletingContent || busy
-  const publicationInProgress = publishing || status?.running
   const publicationProblem = statusUnavailable ? 'Kunde inte kontrollera status.' : status?.lastError || publicationError
   const count = status?.pendingCount
   const pendingMessage = count === 1 ? '1 sparad ändring väntar på publicering.'
@@ -236,7 +271,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     supportingMessage = saveMessage || (!statusUnavailable && status?.pending ? pendingMessage : '')
   } else if (publicationInProgress) {
     publicationMessage = 'Publicerar…'
-    supportingMessage = saveMessage || (status?.changesAfterRequest ? 'Nyare ändringar väntar på nästa publicering.' : '')
+    supportingMessage = 'Redigeringen är pausad.'
   } else if (saveMessage) {
     publicationMessage = saveMessage
     if (!writeInProgress && status?.pending) supportingMessage = pendingMessage
@@ -264,7 +299,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
           onClick={showDocumentHistory} disabled={busy || savingContent || deletingContent}>Historik</button>}
   </div>
 
-  return <div className="admin-layout cms-admin" data-keyboard-open={keyboardOpen || undefined}>
+  return <div className="admin-layout cms-admin" data-keyboard-open={keyboardOpen || undefined} data-publication-lock={publicationInProgress || undefined}>
     <aside className="admin-sidebar" onKeyDown={event => {
       if (event.key === 'Escape' && navOpen) {
         setNavOpen(false)
@@ -297,13 +332,13 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
       </div>
     </aside>
     <main className="admin-content-area">
-      <div className="cms-workspace-scroll">
+      <div className="cms-workspace-scroll" inert={publicationInProgress || (!status && checkingStatus)}>
         {testMode && <p className="cms-content-feedback">Testläge · Du redigerar en separat testkopia.</p>}
         {error && !history && !deleted && <p role="alert">{error}</p>}
         <p className="cms-content-feedback" role="status">{restoreStatus}</p>
         {page === 'bottles' && <BottleManager key={version} workspace pageActions={pageActions}
           onSaved={refreshAfterSave} onSavingChange={setSavingContent} onHistory={showHistory} onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
-        {page === 'menu' && <FoodMenuManager key={version} pageActions={pageActions} onSaved={refreshAfterSave} onSavingChange={setSavingContent}
+        {page === 'menu' && <FoodMenuManager key={version} paused={publicationInProgress} pageActions={pageActions} onSaved={refreshAfterSave} onSavingChange={setSavingContent}
           onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
         {page === 'hours' && <HoursManager key={version} pageActions={pageActions} onSaved={refreshAfterSave} onSavingChange={setSavingContent} onDirtyChange={setHasUnsavedChanges} />}
         {page === 'contact' && <ContactManager key={version} pageActions={pageActions} onSaved={refreshAfterSave} onSavingChange={setSavingContent} onDirtyChange={setHasUnsavedChanges} />}
@@ -313,7 +348,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
           {page === 'tastings' && <TastingManager key={version} pageActions={pageActions} onSaved={refreshAfterSave} onSavingChange={setSavingContent}
             onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
         </Suspense>
-        {history && <CmsHistoryDialog history={history} opener={historyTrigger.current} busy={busy}
+        {history && <CmsHistoryDialog paused={publicationInProgress} history={history} opener={historyTrigger.current} busy={busy}
           onClose={() => setHistory(null)} onRestore={restore} />}
         {deleted && <dialog ref={deletedDialog} className="bottle-editor-dialog deleted-bottles-dialog"
           onCancel={event => { event.preventDefault(); if (!busy) setDeleted(null) }}
@@ -350,7 +385,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
       </div>
       <footer className="cms-publication-bar" aria-label="Publicering">
         <div className="cms-publication-details" id="cms-publication-details" role="status" aria-atomic="true">
-          <p id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
+          <p ref={publicationStatus} tabIndex={-1} id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
             {publicationTone === 'published' ? <span className="cms-publication-confirmed">
               <CircleCheck size={16} aria-hidden="true" /> {publicationMessage}
             </span> : publicationMessage}
@@ -359,7 +394,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
         </div>
         <button type="button" className="btn-primary cms-publish-button"
           onClick={statusUnavailable ? refresh : publish} aria-describedby="cms-publication-details"
-          disabled={writeInProgress || (statusUnavailable ? checkingStatus : publicationInProgress || !status?.pending)}>
+          disabled={writeInProgress || (statusUnavailable ? checkingStatus : publicationInProgress || hasUnsavedChanges || !status?.pending)}>
           {actionLabel}
         </button>
       </footer>

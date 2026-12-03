@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 
-export default function CmsDialog({ children, titleId, onClose, opener, busy, closeOnBackdrop = false }) {
+export default function CmsDialog({ children, titleId, onClose, opener, busy, paused = false, closeOnBackdrop = false }) {
   const dialog = useRef(null)
 
   useEffect(() => {
+    if (paused) return
     const modal = dialog.current
     const previousFocus = opener || document.activeElement
     modal.showModal()
@@ -11,7 +12,7 @@ export default function CmsDialog({ children, titleId, onClose, opener, busy, cl
       modal.close()
       previousFocus?.focus()
     }
-  }, [opener])
+  }, [opener, paused])
 
   return (
     <dialog ref={dialog} className="bottle-editor-dialog cms-editor-dialog" aria-labelledby={titleId}

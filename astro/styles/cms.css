@@ -130,7 +130,7 @@
   font-size: 1rem;
   padding-inline: var(--cms-s4);
 }
-.cms-admin:has(.cms-bottle-editor, .cms-editorial-workspace .cms-editor-card) .cms-publication-bar { display: none; }
+.cms-admin:not([data-publication-lock]):has(.cms-bottle-editor, .cms-editorial-workspace .cms-editor-card) .cms-publication-bar { display: none; }
 .cms-admin:has(dialog[open]) .cms-publication-bar { visibility: hidden; }
 .cms-admin .cms-context-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cms-s3); margin-bottom: var(--cms-s3); }
 .cms-admin .cms-publication-state { color: var(--cms-text); font-size: 1rem; font-weight: 600; }
@@ -595,7 +595,7 @@
     padding-right: max(var(--cms-workspace-padding), env(safe-area-inset-right));
   }
   .cms-admin .cms-workspace-scroll { padding-bottom: max(var(--cms-workspace-padding), env(safe-area-inset-bottom)); }
-  .cms-admin[data-keyboard-open] .cms-publication-bar { display: none; }
+  .cms-admin[data-keyboard-open]:not([data-publication-lock]) .cms-publication-bar { display: none; }
   .cms-admin .sidebar-nav { padding-block: var(--cms-s2); }
   .cms-admin :is(.form-control, .section-title-input-editing, .search-input-field) { font-size: 1rem; }
 }
