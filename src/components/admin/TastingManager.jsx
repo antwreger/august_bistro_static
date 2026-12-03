@@ -465,9 +465,9 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
 
   return <section>
     <CmsPageHeader title="Provningar" titleRef={listTitle} context={pageActions}
-      actions={loadState === 'ready' && <button id="cms-add-tasting" type="button" className="btn-primary"
+      actions={loadState === 'ready' && <button id="cms-add-tasting" type="button" className="btn-secondary cms-list-add"
         disabled={saving || uploading} onClick={openAdd}>
-        <Plus size={18} aria-hidden="true" /> Ny provning
+        <Plus size={16} aria-hidden="true" /> Lägg till provning
       </button>} />
     {loadState === 'error' ? <LoadError /> : loadState === 'loading' ? <p role="status">Laddar provningar…</p> : <>
       <p className="cms-content-feedback" role="status">{removing ? 'Tar bort provningen…' : status}</p>

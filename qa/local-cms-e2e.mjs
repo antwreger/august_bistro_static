@@ -223,6 +223,7 @@ try {
   const schema = JSON.parse(publicHomeHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
   assert.equal(schema.address.streetAddress, 'QA-gatan 1')
   await page.reload({ waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Fler åtgärder för kontaktuppgifter', exact: true }).click()
   await page.getByRole('button', { name: 'Historik', exact: true }).click()
   await page.getByRole('button', { name: 'Jämför version', exact: true }).last().click()
   await page.getByRole('heading', { name: 'Ändringar vid återställning' }).waitFor()

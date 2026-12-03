@@ -132,7 +132,6 @@
 }
 .cms-admin:not([data-publication-lock]):has(.cms-bottle-editor, .cms-editorial-workspace .cms-editor-card) .cms-publication-bar { display: none; }
 .cms-admin:has(dialog[open]) .cms-publication-bar { visibility: hidden; }
-.cms-admin .cms-context-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cms-s3); margin-bottom: var(--cms-s3); }
 .cms-admin .cms-publication-state { color: var(--cms-text); font-size: 0.9375rem; font-weight: 600; }
 .cms-admin .cms-publication-state[data-state="published"] { color: var(--cms-success); }
 .cms-admin .cms-publication-state[data-state="error"] { color: var(--cms-danger); }
@@ -416,17 +415,17 @@
   font-size: 0.75rem;
   font-weight: 600;
 }
-.cms-admin .cms-page-actions { display: flex; flex-wrap: wrap; gap: var(--cms-s2); }
-.cms-admin .cms-bottle-workspace .cms-page-header {
+.cms-admin .cms-page-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--cms-s2); margin-bottom: var(--cms-s1); }
+.cms-admin .cms-section-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 var(--cms-s2);
   margin-bottom: var(--cms-s3);
 }
-.cms-admin .cms-bottle-workspace :is(.cms-page-actions, .cms-bottle-page-actions) { display: contents; }
-.cms-admin .cms-bottle-page-toggle { color: var(--cms-muted); }
-.cms-admin .cms-bottle-page-toggle[aria-expanded="true"] { background: var(--cms-hover); color: var(--cms-text); }
-.cms-admin .cms-bottle-action-panel {
+.cms-admin .cms-section-page-actions { display: contents; }
+.cms-admin .cms-section-page-toggle { color: var(--cms-muted); }
+.cms-admin .cms-section-page-toggle[aria-expanded="true"] { background: var(--cms-hover); color: var(--cms-text); }
+.cms-admin .cms-section-action-panel {
   grid-column: 1 / -1;
   justify-self: end;
   inline-size: min(100%, 12rem);
@@ -436,14 +435,14 @@
   border-radius: var(--cms-radius);
   background: var(--cms-panel);
 }
-.cms-admin .cms-bottle-action-panel :is(a, button) {
+.cms-admin .cms-section-action-panel :is(a, button) {
   width: 100%;
   padding-inline: var(--cms-s2);
   border-radius: 4px;
   color: var(--cms-text);
   text-align: start;
 }
-.cms-admin .cms-bottle-action-panel :is(a, button):hover { background: var(--cms-hover); }
+.cms-admin .cms-section-action-panel :is(a, button):hover { background: var(--cms-hover); }
 .cms-admin .cms-list-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -500,7 +499,7 @@
   gap: 0 var(--cms-s2);
   margin-bottom: var(--cms-s1);
 }
-.cms-admin .cms-bottle-add {
+.cms-admin .cms-list-add {
   border-color: transparent;
   background: transparent;
   color: var(--cms-text);
@@ -593,7 +592,7 @@
   border-radius: var(--cms-radius);
   background: var(--cms-panel);
 }
-.cms-admin .cms-editorial-item { padding: var(--cms-s3) var(--cms-s4); }
+.cms-admin .cms-editorial-item { padding: var(--cms-s2) var(--cms-s3); }
 .cms-admin .cms-editorial-item + .cms-editorial-item { border-top: 1px solid var(--cms-line); }
 .cms-admin .cms-editorial-row {
   display: grid;
@@ -601,7 +600,7 @@
   gap: var(--cms-s2) var(--cms-s4);
   align-items: center;
 }
-.cms-admin .cms-editorial-content h2 { color: var(--cms-text); margin: 0; overflow-wrap: anywhere; }
+.cms-admin .cms-editorial-content h2 { color: var(--cms-text); font-size: 0.9375rem; margin: 0; overflow-wrap: anywhere; }
 .cms-admin .cms-editorial-meta { display: flex; flex-wrap: wrap; gap: var(--cms-s2); color: var(--cms-muted); margin: var(--cms-s1) 0; font-size: 0.8125rem; }
 .cms-admin .cms-editorial-excerpt {
   display: -webkit-box;
@@ -636,12 +635,12 @@
   .cms-admin .cms-bottle-preview-trigger { min-height: 44px; gap: var(--cms-s1); }
   .cms-admin .cms-bottle-name .bottle-summary-meta { margin-inline-start: 20px; }
   .cms-admin .cms-bottle-row .cms-bottle-price { max-inline-size: 9ch; font-size: 0.875rem; }
-  .cms-admin .cms-bottle-row-actions .cms-table-edit { width: var(--cms-control-height); padding: 0; }
+  .cms-admin .cms-table-edit { width: var(--cms-control-height); padding: 0; }
   .cms-admin .cms-table-edit span { display: none; }
   .cms-admin .cms-bottle-row-actions .btn-icon { margin-inline-start: 0; }
   .cms-admin .cms-bottle-details, .cms-admin .cms-bottle-details > td { display: block; }
   .cms-admin .cms-bottle-details > td { padding: var(--cms-s3); }
-  .cms-admin .cms-editorial-row { grid-template-columns: minmax(0, 1fr); }
+  .cms-admin .cms-editorial-row { gap: var(--cms-s1); }
   .cms-admin .cms-dish-actions { align-self: flex-end; }
 }
 

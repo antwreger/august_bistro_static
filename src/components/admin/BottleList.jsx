@@ -22,7 +22,7 @@ export default function BottleList({
   }
 
   return <section hidden={!visible} className="cms-bottle-workspace" aria-labelledby={id + '-title'}>
-    <CmsPageHeader title={<span id={id + '-title'}>Dryckeslista</span>} titleRef={titleRef} actions={pageActions} />
+    <CmsPageHeader title={<span id={id + '-title'}>Dryckeslista</span>} titleRef={titleRef} context={pageActions} />
 
     <div className="cms-list-toolbar">
       <div className="cms-bottle-categories" role="group" aria-label="Dryckeskategori">
@@ -46,7 +46,7 @@ export default function BottleList({
       <p className="cms-result-count" role="status">
         {filtered ? `${items.length} av ${categorySize} flaskor` : `${items.length} ${items.length === 1 ? 'flaska' : 'flaskor'}`}
       </p>
-      <button type="button" className="btn-secondary cms-bottle-add" aria-label="Lägg till flaska" onClick={onAdd} disabled={deleting}>
+      <button type="button" className="btn-secondary cms-list-add" aria-label="Lägg till flaska" onClick={onAdd} disabled={deleting}>
         <Plus size={16} aria-hidden="true" /> Lägg till
       </button>
     </div>

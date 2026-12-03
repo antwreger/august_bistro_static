@@ -10,7 +10,7 @@ export default function CmsPageHeader({ title, titleRef, actions, context, child
   const testMode = useContext(CmsTestMode)
   const badgeId = useId()
   return <>
-    <div className="cms-page-header">
+    <div className={`cms-page-header${context ? ' cms-section-header' : ''}`}>
       <div>
         {children}
         <div className="cms-page-title">
@@ -18,8 +18,8 @@ export default function CmsPageHeader({ title, titleRef, actions, context, child
           {testMode && <span id={badgeId} className="cms-test-badge">Testläge</span>}
         </div>
       </div>
-      {actions && <div className="cms-page-actions">{actions}</div>}
+      {context}
     </div>
-    {context}
+    {actions && <div className="cms-page-actions">{actions}</div>}
   </>
 }

@@ -7,7 +7,7 @@ import { loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
   Edit2,
-  PlusCircle,
+  Plus,
   X,
 } from 'lucide-react'
 
@@ -251,9 +251,9 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
   return (
     <fieldset disabled={saving} className="admin-content-area max-width-container menu-editor">
       <CmsPageHeader title="Matmeny" context={pageActions} actions={
-        <button type="button" className="btn-primary" ref={sectionTrigger}
+        <button type="button" className="btn-secondary cms-list-add" ref={sectionTrigger}
           disabled={editingSectionIndex !== null} onClick={() => { setSaveError(''); setAddingSection(true) }}>
-          <PlusCircle size={16} aria-hidden="true" /> Lägg till sektion
+          <Plus size={16} aria-hidden="true" /> Lägg till sektion
         </button>
       } />
       <p className="cms-content-feedback" role="status">{removalMessage || savedMessage}</p>
@@ -382,7 +382,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
                       className="btn-secondary cms-table-edit"
                       title="Redigera"
                     >
-                      <Edit2 size={16} aria-hidden="true" /> Redigera
+                      <Edit2 size={16} aria-hidden="true" /> <span>Redigera</span>
                     </button>
                     <button aria-label={`Ta bort rätt ${item.name}`}
                       onClick={() => deleteItem(secIdx, itemIdx)}
@@ -399,9 +399,9 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
               <div className="cms-menu-section-footer">
                 <button
                   onClick={event => openEditItem(event, secIdx)}
-                  className="btn-secondary layout-row-center gap-small"
+                  className="btn-secondary cms-list-add"
                 >
-                  <PlusCircle size={16} /> Lägg till rätt
+                  <Plus size={16} aria-hidden="true" /> Lägg till rätt
                 </button>
               </div>
             </div>

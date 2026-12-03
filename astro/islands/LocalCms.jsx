@@ -47,9 +47,9 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const workspace = useRef(null)
   const historyTrigger = useRef(null)
   const deletedDialog = useRef(null)
-  const bottleActionsToggle = useRef(null)
-  const bottleActions = useRef(null)
-  const [bottleActionsOpen, setBottleActionsOpen] = useState(false)
+  const sectionActionsToggle = useRef(null)
+  const sectionActions = useRef(null)
+  const [sectionActionsOpen, setSectionActionsOpen] = useState(false)
   const publicationInProgress = publishing || !!status?.running
   const refresh = useCallback(async () => {
     clearTimeout(refreshTimer.current)
@@ -71,13 +71,13 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     }
   }, [])
   useEffect(() => {
-    if (!bottleActionsOpen) return
+    if (!sectionActionsOpen) return
     const closeOutside = event => {
-      if (!bottleActions.current?.contains(event.target)) setBottleActionsOpen(false)
+      if (!sectionActions.current?.contains(event.target)) setSectionActionsOpen(false)
     }
     document.addEventListener('pointerdown', closeOutside)
     return () => document.removeEventListener('pointerdown', closeOutside)
-  }, [bottleActionsOpen])
+  }, [sectionActionsOpen])
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 900px)')
     let lastFocused = document.activeElement
@@ -178,7 +178,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     modal.showModal()
     return () => {
       modal.close()
-      const opener = bottleActionsToggle.current || workspace.current
+      const opener = sectionActionsToggle.current || workspace.current
       opener?.focus()
     }
   }, [deletedDialogOpen, publicationInProgress])
@@ -218,8 +218,10 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     try { setHistory({ item, entries: await localCmsRequest(`/items/${item.id}/history`) }) }
     catch (err) { setError(err.message) }
   }
-  async function showDocumentHistory(event) {
-    historyTrigger.current = event.currentTarget
+  async function showDocumentHistory() {
+    setSectionActionsOpen(false)
+    historyTrigger.current = sectionActionsToggle.current
+    historyTrigger.current?.focus()
     setError('')
     try {
       const entries = await localCmsRequest(`/content/${page}/history`)
@@ -227,8 +229,8 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     } catch (err) { setError(err.message) }
   }
   async function showDeleted() {
-    setBottleActionsOpen(false)
-    bottleActionsToggle.current?.focus()
+    setSectionActionsOpen(false)
+    sectionActionsToggle.current?.focus()
     setError('')
     try { setDeleted(await localCmsRequest('/items/deleted')) }
     catch (err) { setError(err.message) }
@@ -314,29 +316,28 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const publicLink = <a className="cms-public-link" href={(hosted ? '' : 'http://127.0.0.1:4322') + sections[page].publicUrl} target="_blank" rel="noreferrer">
     {page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'} <ArrowUpRight size={14} aria-hidden="true" />
   </a>
-  const pageActions = page === 'bottles' ? <div ref={bottleActions} className="cms-bottle-page-actions"
+  const pageActions = <div ref={sectionActions} className="cms-section-page-actions"
     onBlur={event => {
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setBottleActionsOpen(false)
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setSectionActionsOpen(false)
     }}
     onKeyDown={event => {
-      if (event.key !== 'Escape' || !bottleActionsOpen) return
-      setBottleActionsOpen(false)
-      bottleActionsToggle.current?.focus()
+      if (event.key !== 'Escape' || !sectionActionsOpen) return
+      setSectionActionsOpen(false)
+      sectionActionsToggle.current?.focus()
     }}>
-    <button type="button" className="btn-icon cms-bottle-page-toggle" ref={bottleActionsToggle}
-      aria-label="Fler åtgärder för dryckeslistan" aria-expanded={bottleActionsOpen} aria-controls="cms-bottle-page-actions"
-      onClick={() => setBottleActionsOpen(value => !value)}>
+    <button type="button" className="btn-icon cms-section-page-toggle" ref={sectionActionsToggle}
+      aria-label={page === 'bottles' ? 'Fler åtgärder för dryckeslistan' : `Fler åtgärder för ${sections[page].label.toLowerCase()}`} aria-expanded={sectionActionsOpen} aria-controls="cms-section-page-actions"
+      onClick={() => setSectionActionsOpen(value => !value)}>
       <Ellipsis size={22} aria-hidden="true" />
     </button>
-    <div id="cms-bottle-page-actions" className="cms-bottle-action-panel" hidden={!bottleActionsOpen}>
+    <div id="cms-section-page-actions" className="cms-section-action-panel" hidden={!sectionActionsOpen}>
       {publicLink}
-      <button type="button" className="cms-context-button" onClick={showDeleted}
-        disabled={busy || savingContent || deletingContent}>Borttagna flaskor</button>
+      {page === 'bottles'
+        ? <button type="button" className="cms-context-button" onClick={showDeleted}
+            disabled={busy || savingContent || deletingContent}>Borttagna flaskor</button>
+        : <button type="button" className="cms-context-button" onClick={showDocumentHistory}
+            disabled={busy || savingContent || deletingContent}>Historik</button>}
     </div>
-  </div> : <div className="cms-context-actions">
-    {publicLink}
-    <button type="button" className="cms-context-button"
-      onClick={showDocumentHistory} disabled={busy || savingContent || deletingContent}>Historik</button>
   </div>
 
   return <CmsPageHeaderEnvironment testMode={testMode}><div className="admin-layout cms-admin" data-keyboard-open={keyboardOpen || undefined} data-publication-lock={publicationInProgress || undefined}>

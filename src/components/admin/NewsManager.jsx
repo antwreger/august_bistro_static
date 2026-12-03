@@ -389,8 +389,8 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
   return <section>
     <CmsPageHeader title="Aktuellt" titleRef={listTitle} context={pageActions}
       actions={loadState === 'ready' && <button id="cms-add-news" type="button" disabled={saving || uploading}
-        className="btn-primary" onClick={handleAddNew}>
-        <Plus size={18} aria-hidden="true" /> Lägg till nyhet
+        className="btn-secondary cms-list-add" onClick={handleAddNew}>
+        <Plus size={16} aria-hidden="true" /> Lägg till nyhet
       </button>} />
     {loadState === 'error' ? <LoadError /> : loadState === 'loading' ? <p role="status">Laddar nyheter…</p> : <>
       <p className="cms-content-feedback" role="status">{removing ? 'Tar bort nyheten…' : status}</p>
