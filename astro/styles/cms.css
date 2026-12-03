@@ -696,7 +696,20 @@
   .cms-admin .cms-workspace-scroll { padding-bottom: max(var(--cms-workspace-padding), env(safe-area-inset-bottom)); }
   .cms-admin[data-keyboard-open]:not([data-publication-lock]) .cms-publication-bar { display: none; }
   .cms-admin .sidebar-nav { padding-block: var(--cms-s2); }
+  .cms-admin .nav-item[aria-current="page"] {
+    background: var(--cms-accent);
+    color: var(--cms-accent-ink);
+    box-shadow: none;
+  }
   .cms-admin :is(.form-control, .section-title-input-editing, .search-input-field) { font-size: 1rem; }
+}
+@media (max-width: 900px) and (forced-colors: active) {
+  .cms-admin .nav-item[aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: Highlight;
+  }
 }
 @media (max-width: 600px) {
   .cms-admin .cms-publication-bar {
