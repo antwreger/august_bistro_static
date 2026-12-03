@@ -246,31 +246,33 @@ export default function BookingModal({ open, onClose, prefill = {}, returnFocusR
               </div>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="booking-guests">Antal personer:</label>
-              <input
-                type="number"
-                min="1" max="100" step="1"
-                id="booking-guests"
-                name="guests"
-                required
-                value={form.guests}
-                onChange={handleChange}
-                placeholder="t.ex. 6 st."
-                onInvalid={handleInvalid}
-              />
-            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="booking-guests">Antal personer:</label>
+                <input
+                  type="number"
+                  min="1" max="100" step="1"
+                  id="booking-guests"
+                  name="guests"
+                  required
+                  value={form.guests}
+                  onChange={handleChange}
+                  placeholder="t.ex. 6 st."
+                  onInvalid={handleInvalid}
+                />
+              </div>
 
-            <div className="form-group">
-              <label htmlFor="booking-special-needs">Övrigt:</label>
-              <textarea
-                id="booking-special-needs"
-                name="special_needs"
-                rows="3"
-                value={form.special_needs}
-                onChange={handleChange}
-                placeholder="Ange övriga kommentarer eller önskemål"
-              />
+              <div className="form-group">
+                <label htmlFor="booking-special-needs">Övrigt:</label>
+                <textarea
+                  id="booking-special-needs"
+                  name="special_needs"
+                  rows="3"
+                  value={form.special_needs}
+                  onChange={handleChange}
+                  placeholder="Ange övriga kommentarer eller önskemål"
+                />
+              </div>
             </div>
 
             <div className="booking-hours-box">
