@@ -11,6 +11,7 @@ Läs [README.md](README.md) för startkommandon och filkarta. Läs [docs/PROJECT
 
 ## Arbetsregler
 
+- Synka alltid frontend- och designändringar till samtliga brancher som innehåller webbplatskod. Anpassa samma ändring till varje branch utan att skriva över branchspecifik funktionalitet eller innehåll. Kontrollera och rapportera vilka brancher som uppdaterats. Regeln gäller även kommande frontend- och designarbete.
 - Håll ändringen liten och använd befintliga lösningar. Nya beroenden, tjänster och lager kräver praktisk nytta.
 - Låt beta vara åtkomstskyddad och oindexerbar. Verifiera den genererade webbplatsen före deployment. Håll riktiga bokningsutskick och personuppgifter borta från testmiljön och Git. Lägg hemligheter i tjänsternas secret storage.
 - Ändra produktion, DNS, originalrepo, driftkonfiguration eller kunddata bara efter uttryckligt godkännande. Skapa commits, pusha eller publicera efter uttrycklig instruktion.
