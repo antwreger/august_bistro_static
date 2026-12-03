@@ -70,7 +70,7 @@ const TASTING_EDITOR_FORMATS = [
   'link',
 ]
 
-export default function TastingManager({ onSaved, onDeletingChange, onDirtyChange, pageActions }) {
+export default function TastingManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions }) {
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [removing, setRemoving] = useState(false)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
@@ -91,6 +91,7 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
   const initialForm = useRef(null)
   const dirty = editing && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
+  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
   const { listTitle, workspaceTitle, openerId } = useCmsWorkspaceFocus(editing || previewItem !== null)
 
   useEffect(() => {

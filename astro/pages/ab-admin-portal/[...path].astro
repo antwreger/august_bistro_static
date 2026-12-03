@@ -8,7 +8,7 @@ export function getStaticPaths() {
   return [undefined, 'bottles', 'menu', 'hours', 'contact', 'news', 'tastings'].map(path => ({ params: { path }, props: { page: path || 'bottles' } }))
 }
 ---
-<PublicLayout title={process.env.CMS_HOSTED === '1' ? 'Administration – beta' : 'Lokal administration'} description="Redigering av August Bistros innehåll i separat testmiljö.">
+<PublicLayout viewportFitCover title={process.env.CMS_HOSTED === '1' ? 'Administration – beta' : 'Lokal administration'} description="Redigering av August Bistros innehåll i separat testmiljö.">
   <!-- Separate stylesheet: CMS rules must never enter the shared public bundle. -->
   <link rel="stylesheet" href={adminStyles} />
   <link rel="stylesheet" href={quillStyles} />

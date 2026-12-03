@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 
-export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChange, pageActions }) {
+export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions }) {
   const revision = useRef(null)
   const [saveError, setSaveError] = useState('')
   const [removalMessage, setRemovalMessage] = useState('')
@@ -36,6 +36,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
   const dirtyTitle = editingSectionIndex !== null && editingSectionTitle !== sections[editingSectionIndex]?.title
   const dirtyItem = editingItem !== null && JSON.stringify(editingItem) !== initialItem.current
   useCmsUnsavedChanges(dirtyTitle || dirtyItem || newSectionTitle.trim() !== '', onDirtyChange)
+  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
 
   function closeItem() {
     if (confirmDiscardChanges(dirtyItem)) setEditingItem(null)

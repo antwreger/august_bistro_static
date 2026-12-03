@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Testbeta och publiceringspanel 2026-12-03
+
+Den skyddade betan använder `dashboard-test`. Det tomma startläget driftsattes och verifierades i [körning 47127692296](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47127692296). Publiceringspanelen ligger längst ned i samtliga sektioner och följer den aktiva versionen. Publiceringskontrollen tillåter en beställning åt gången och spärrar innehållets `main` från betadriftsättning. Ordinarie innehåll har återlästs ur en oberoende lokal Git-kopia och byggts med 182 flaskor, 15 rätter, noll nyheter och två provningar.
+
 ## Gemensamma arbetsvyer i CMS genomförda lokalt 2026-12-03
 
 Matmeny, Öppettider, Kontaktuppgifter, Aktuellt och Provningar följer nu Dryckeslistans sidhuvud och åtgärdshierarki. Matmenyn har sektionsskapande i dialog. Aktuellt och Provningar har kompakta listor, egna redigeringsvyer och tillgänglig svensk riktextkontroll. Öppettider och redaktörsvyer visar förhandsvisningsknappen ovanför formuläret på smal skärm. Historiken visar aktuell version och en jämförelse före återställning. Publicering sker fortfarande separat. Verifierat med isolerade data i Chrome och WebKit samt lokala och driftade CMS-fixturer, utan driftsättning.

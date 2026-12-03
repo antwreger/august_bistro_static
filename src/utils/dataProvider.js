@@ -749,6 +749,7 @@ export async function getBottles(options = {}) {
 export async function saveBottle(item, category) {
   if (LOCAL_CMS) {
     const result = await localCmsRequest(`/items/${encodeURIComponent(item.id)}`, { method: 'PUT', body: { item: bottleUiToApiItem(item, category), revision: item.revision ?? null } })
+    if (!result.revision || result.id !== item.id) throw new Error('Sparningen kunde inte bekräftas. Dina ändringar finns kvar i formuläret.')
     return { ...item, revision: result.revision }
   }
   const result = await putJson(buildAdminTenantApiUrl(`items/${encodeURIComponent(item.id)}`), {

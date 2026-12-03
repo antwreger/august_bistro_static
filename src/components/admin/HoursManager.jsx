@@ -7,7 +7,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { getAdminHours, saveHours } from '../../utils/dataProvider'
 import { Trash2, Plus } from 'lucide-react'
 
-export default function HoursManager({ onSaved, onDirtyChange, pageActions }) {
+export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, pageActions }) {
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [data, setData] = useState({
@@ -21,6 +21,7 @@ export default function HoursManager({ onSaved, onDirtyChange, pageActions }) {
   const [saveError, setSaveError] = useState('')
   const savedData = useRef(null)
   useCmsUnsavedChanges(loadState === 'ready' && JSON.stringify(data) !== savedData.current, onDirtyChange)
+  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
 
   useEffect(() => {
     let active = true

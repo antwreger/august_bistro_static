@@ -16,13 +16,14 @@ const fieldGroups = [
     { field: 'email', label: 'E-post', wide: true },
   ] },
 ]
-export default function ContactManager({ onSaved, onDirtyChange, pageActions }) {
+export default function ContactManager({ onSaved, onDirtyChange, onSavingChange, pageActions }) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [fieldErrors, setFieldErrors] = useState({})
   const pending = useRef(false)
   const savedValue = useRef(null)
   useCmsUnsavedChanges(data !== null && JSON.stringify(data.value) !== savedValue.current, onDirtyChange)
+  useEffect(() => { onSavingChange?.(busy) }, [busy, onSavingChange])
 
   useEffect(() => {
     let active = true

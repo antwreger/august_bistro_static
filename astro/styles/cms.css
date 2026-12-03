@@ -80,30 +80,49 @@
 
 .cms-admin > main.admin-content-area {
   --cms-workspace-padding: clamp(16px, 2.7vw, 36px);
-  container: cms-workspace / inline-size;
+  display: flex;
+  flex-direction: column;
   max-width: 1280px;
   margin-inline: 0 auto;
-  padding: var(--cms-workspace-padding);
+  padding: 0;
   width: 100%;
+  overflow: hidden;
+}
+.cms-admin .cms-workspace-scroll {
+  container: cms-workspace / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  padding: var(--cms-workspace-padding);
+  scroll-padding-block: var(--cms-s4);
 }
 .cms-admin .cms-publication-bar {
   display: grid;
+  flex: none;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--cms-s2) var(--cms-s4);
-  padding-bottom: var(--cms-s3);
-  margin-bottom: var(--cms-s5);
-  border-bottom: 1px solid var(--cms-line);
+  padding: var(--cms-s3) var(--cms-workspace-padding);
+  padding-bottom: max(var(--cms-s3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cms-line);
+  background: var(--cms-panel);
+  text-align: start;
 }
-.cms-admin .cms-publication-message { grid-column: 1 / -1; margin: 0; }
-.cms-admin .cms-publication-message:empty { display: none; }
-.cms-admin .cms-publish-button { justify-self: end; }
+.cms-admin .cms-publication-details { min-block-size: 2.65em; }
+.cms-admin .cms-publication-note { color: var(--cms-success); font-size: 0.8125rem; }
+.cms-admin .cms-publication-bar .cms-publish-button {
+  min-height: 48px;
+  min-width: 185px;
+  padding-inline: var(--cms-s4);
+}
+.cms-admin:has(.cms-bottle-editor, .cms-editorial-workspace .cms-editor-card) .cms-publication-bar { display: none; }
+.cms-admin:has(dialog[open]) .cms-publication-bar { visibility: hidden; }
 .cms-admin .cms-context-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cms-s3); margin-bottom: var(--cms-s3); }
-.cms-admin .cms-publication-state { color: var(--cms-muted); font-size: 0.8125rem; }
+.cms-admin .cms-publication-state { color: var(--cms-text); font-size: 0.875rem; font-weight: 650; }
 .cms-admin .cms-publication-state[data-state="published"] { color: var(--cms-success); }
 .cms-admin .cms-publication-state[data-state="pending"] { color: var(--cms-accent-hover); }
 .cms-admin .cms-publication-state[data-state="error"] { color: var(--cms-danger); }
-.cms-admin .cms-unsaved-note { display: block; color: var(--cms-text); margin-top: var(--cms-s1); }
 .cms-admin :is(.cms-public-link, .cms-context-button, .cms-back-button) {
   display: inline-flex;
   align-items: center;
@@ -542,11 +561,40 @@
 }
 @media (max-width: 900px) {
   .cms-admin { --cms-control-height: 44px; }
-  .cms-admin .admin-sidebar { width: 100%; border-inline-end: 0; border-bottom: 1px solid var(--cms-line); }
+  .admin-layout.cms-admin {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .cms-admin > main.admin-content-area { flex: 1; }
+  .cms-admin .admin-sidebar {
+    width: 100%;
+    max-height: 52dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--cms-line);
+  }
+  .cms-admin :is(.cms-publication-bar, .cms-workspace-scroll) {
+    padding-left: max(var(--cms-workspace-padding), env(safe-area-inset-left));
+    padding-right: max(var(--cms-workspace-padding), env(safe-area-inset-right));
+  }
+  .cms-admin .cms-workspace-scroll { padding-bottom: max(var(--cms-workspace-padding), env(safe-area-inset-bottom)); }
+  .cms-admin[data-keyboard-open] .cms-publication-bar { display: none; }
   .cms-admin .sidebar-nav { padding-block: var(--cms-s2); }
   .cms-admin :is(.form-control, .section-title-input-editing, .search-input-field) { font-size: 1rem; }
 }
 @media (max-width: 600px) {
+  .cms-admin .cms-publication-bar {
+    grid-template-columns: 1fr;
+    padding-block: var(--cms-s2) max(var(--cms-s2), env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .cms-admin .cms-publication-details { min-block-size: 2.4em; line-height: 1.35; }
+  .cms-admin .cms-bottle-categories { width: 100%; }
+  .cms-admin .cms-publication-bar .cms-publish-button { width: 100%; min-width: 0; }
   .cms-admin .manager-card:is(.cms-editor-card, .cms-contact-form) { padding: var(--cms-s4); }
   .cms-admin .cms-form-grid { grid-template-columns: minmax(0, 1fr); }
   .cms-admin input[type="date"].form-control { display: block; appearance: none; }

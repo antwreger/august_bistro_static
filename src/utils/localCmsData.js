@@ -14,15 +14,21 @@ export async function uploadLocalCmsImage(blob) {
   return result.url
 }
 export async function localCmsRequest(path, { method = 'GET', body, revision } = {}) {
-  const response = await fetch('/_cms' + path, {
-    method, credentials: 'same-origin', cache: 'no-store',
-    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(method !== 'GET' ? { 'X-CMS-CSRF': csrfToken } : {}),
-      ...(revision ? { 'If-Match': revision } : {}) },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  })
-  const value = await response.json().catch(() => ({}))
-  if (!response.ok) throw Object.assign(new Error(value.error || 'CMS:et kunde inte nås. Ladda om sidan och kontrollera inloggningen.'), { status: response.status })
+  let response
+  try {
+    response = await fetch('/_cms' + path, {
+      method, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+      headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(method !== 'GET' ? { 'X-CMS-CSRF': csrfToken } : {}),
+        ...(revision ? { 'If-Match': revision } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    })
+  } catch {
+    throw new Error(method === 'GET' ? 'Anslutningen bröts. Försök igen.' : 'Anslutningen bröts innan åtgärden kunde bekräftas. Försök igen.')
+  }
+  const value = await response.json().catch(() => null)
+  if (!response.ok) throw Object.assign(new Error(value?.error || 'CMS:et kunde inte nås. Ladda om sidan och kontrollera inloggningen.'), { status: response.status })
+  if (!value || typeof value !== 'object') throw new Error('Åtgärden kunde inte bekräftas. Kontrollera innehållet och försök igen.')
   if (value.csrfToken) csrfToken = value.csrfToken
   return value
 }

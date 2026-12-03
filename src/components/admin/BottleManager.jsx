@@ -7,6 +7,7 @@ import '../../dryck.css'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import { deleteTenantItem, getBottles, saveBottle } from '../../utils/dataProvider'
+import { compareBottleNames } from '../../utils/bottleData'
 import { Plus, Search, Edit2, Trash2, X, Eye, History, ArrowLeft } from 'lucide-react'
 
 // Constants
@@ -86,7 +87,7 @@ function buildFormData(item = {}) {
   }
 }
 
-export default function BottleManager({ onHistory, onSaved, onDeletingChange, onDirtyChange, workspace = false, pageActions }) {
+export default function BottleManager({ onHistory, onSaved, onDeletingChange, onDirtyChange, onSavingChange, workspace = false, pageActions }) {
   const [loadState, setLoadState] = useState('loading')
   const [data, setData] = useState({ whiskey: [], rums: [] })
   const [activeTab, setActiveTab] = useState('whiskey')
@@ -115,6 +116,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
   const editorOpener = useRef(null)
   const dirty = isEditorOpen && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
+  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
   const hasEditingId = editingId !== null && editingId !== undefined
 
   useEffect(() => {
@@ -147,8 +149,10 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
     }
 
     if (workspace) {
-      editorTitle.current?.focus()
-      return
+      const title = editorTitle.current
+      title?.focus({ preventScroll: true })
+      const frame = requestAnimationFrame(() => title?.scrollIntoView({ block: 'start' }))
+      return () => cancelAnimationFrame(frame)
     }
 
     const dialog = dialogRef.current
@@ -285,9 +289,12 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
     setSaving(true)
     try {
       const saved = await saveBottle(itemToSave, activeTab === 'whiskey' ? 'whiskey' : 'rum')
-      setData(previous => ({ ...previous, [activeTab]: hasEditingId
-        ? previous[activeTab].map(item => item.id === saved.id ? saved : item)
-        : [saved, ...previous[activeTab]] }))
+      setData(previous => {
+        const updated = hasEditingId
+          ? previous[activeTab].map(item => item.id === saved.id ? saved : item)
+          : [saved, ...previous[activeTab]]
+        return { ...previous, [activeTab]: workspace ? updated.sort(compareBottleNames) : updated }
+      })
       setIsEditorOpen(false)
       if (workspace) setMessage(`${saved.namn} sparades.`)
       onSaved?.()

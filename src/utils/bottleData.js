@@ -70,7 +70,7 @@ export function bottleUiToApiItem(item, category, sortOrder) {
   }
 }
 
-function compareBottleNames(left, right) {
+export function compareBottleNames(left, right) {
   return (left?.namn || '').localeCompare(right?.namn || '', 'sv-SE', {
     sensitivity: 'base',
     numeric: true,

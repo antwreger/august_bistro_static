@@ -31,7 +31,7 @@ const toolbarOptions = [
   ['clean'],
 ]
 
-export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, pageActions }) {
+export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions }) {
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
   const uploads = useRef(0)
@@ -48,6 +48,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
   const initialForm = useRef(null)
   const dirty = isEditing && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
+  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
 
   function closeEditor() {
     if (confirmDiscardChanges(dirty)) setIsEditing(false)
