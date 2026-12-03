@@ -3,14 +3,31 @@ import { resolve, join, dirname } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { prepareEditorialPublication } from './editor-publication.mjs'
+import { validatePublicationOutput } from './publication-output.mjs'
 import { createPublicCatalogue } from '../../src/utils/publicCatalogue.js'
 
 const run = promisify(execFile)
+const readJson = async path => JSON.parse(await readFile(path, 'utf8'))
+const menuCount = menu => menu.sections.reduce((sum, section) => sum + section.items.length, 0)
+const editorialKeys = ['news', 'tastings']
+
+async function moveIfPresent(from, to) {
+  try {
+    await rename(from, to)
+    return true
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    return false
+  }
+}
+
 export class LocalPublisher {
   constructor(root, store, build) {
     this.root = resolve(root)
     this.store = store
-    this.stateFile = join(store.directory, 'publication.json')
+    this.published = join(store.directory, 'build-published')
+    this.previous = join(store.directory, 'build-previous')
+    this.output = join(this.published, 'site')
     this.build = build || (async (input, output, siteInput) => {
       await run(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--config', 'astro.config.mjs', '--outDir', output], {
         cwd: this.root, maxBuffer: 2 * 1024 * 1024,
@@ -18,81 +35,80 @@ export class LocalPublisher {
       })
     })
   }
+
+  async publication() {
+    const file = join(this.published, 'publication.json')
+    try {
+      return await readJson(file)
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    // Recover the last complete build if the process stopped between renames.
+    return await moveIfPresent(this.previous, this.published) ? readJson(file) : {}
+  }
+
   async status() {
-    let previous = {}
-    try { previous = JSON.parse(await readFile(this.stateFile, 'utf8')) } catch (error) { if (error.code !== 'ENOENT') throw error }
+    const previous = await this.publication()
     const savedCommit = this.store.head()
     return { ...previous, savedCommit, pending: savedCommit !== previous.publishedCommit }
   }
+
+  async fallbackCounts(docs) {
+    const fixture = key => readJson(join(this.root, 'astro/data', key + '.json'))
+    const counts = { bottles: (await fixture('catalogue')).items.length }
+    if (docs.menu) counts.menu = menuCount(await fixture('menu'))
+    for (const key of editorialKeys) {
+      if (docs[key]) counts[key] = (await fixture(key)).items.length
+    }
+    return counts
+  }
+
   publish() {
     return this.store.serial(async () => {
-      const target = join(this.root, 'astro/data/catalogue.json'), output = join(this.root, 'dist-astro')
       if (this.store.git(['status', '--porcelain', '--', 'bottles', 'content', 'media']).trim()) throw new Error('Uncommitted private content must be reviewed before publishing.')
-      const previousText = await readFile(target, 'utf8')
-      const previous = JSON.parse(previousText)
       const commit = this.store.head()
-      const snapshot = createPublicCatalogue(await this.store.list(), { source: 'local Git ' + commit, previous })
+      const keys = ['menu', 'hours', 'contact', ...editorialKeys]
+      const docs = Object.fromEntries(await Promise.all(keys.map(async key => [key, (await this.store.readDocument(key))?.value])))
+      if (Object.values(docs).some(Boolean) && !['menu', 'hours', 'contact'].every(key => docs[key])) throw new Error('Incomplete site content.')
+      const previous = (await this.publication()).counts || await this.fallbackCounts(docs)
+      const snapshot = createPublicCatalogue(await this.store.list(), { source: 'local Git ' + commit, previous: { items: Array(previous.bottles) } })
+      const counts = { bottles: snapshot.items.length }
+      if (docs.menu) {
+        counts.menu = menuCount(docs.menu)
+        if (counts.menu < previous.menu * .8) throw new Error('Unexpected menu shrinkage.')
+      }
+      for (const key of editorialKeys) {
+        if (!docs[key]) continue
+        counts[key] = docs[key].items.length
+        if (previous[key] - counts[key] > Math.max(1, previous[key] * .2)) throw new Error('Unexpected ' + key + ' shrinkage.')
+      }
+
       const stage = await mkdtemp(join(this.store.directory, 'build-'))
-      const input = join(stage, 'catalogue.json'), candidate = join(stage, 'site'), backup = join(stage, 'previous-site')
-      const updates = [{ target, text: JSON.stringify(snapshot, null, 2) + '\n', previous: previousText }]
-      let movedPrevious = false, movedCandidate = false, hasEditorial = false, installedMedia = false, hadMedia = false
-      const publicMedia = join(this.root, 'astro/public/images/cms'), previousMedia = join(stage, 'previous-media')
-      const replaced = []
+      const input = join(stage, 'catalogue.json')
+      const siteInput = docs.menu ? join(stage, 'site-content.json') : undefined
+      const candidate = join(stage, 'candidate')
+      const output = join(candidate, 'site')
+      const state = { publishedCommit: commit, publishedAt: new Date().toISOString(), lastError: null, counts }
       try {
-        await writeFile(input, JSON.stringify(snapshot, null, 2) + '\n')
-        const docs = Object.fromEntries(await Promise.all(['menu', 'hours', 'contact', 'news', 'tastings'].map(async key => [key, await this.store.readDocument(key)])))
-        if (Object.values(docs).some(Boolean)) {
-          if (!['menu', 'hours', 'contact'].every(key => docs[key])) throw new Error('Incomplete site content.')
-          const publicMenu = JSON.parse(await readFile(join(this.root, 'astro/data/menu.json'), 'utf8'))
-          const beforeCount = publicMenu.sections.reduce((sum, section) => sum + section.items.length, 0)
-          const afterCount = docs.menu.value.sections.reduce((sum, section) => sum + section.items.length, 0)
-          if (beforeCount && afterCount < beforeCount * .8) throw new Error('Unexpected menu shrinkage.')
-          hasEditorial = await prepareEditorialPublication(this.root, this.store, stage, docs, updates, commit)
-          await writeFile(join(stage, 'site-content.json'), JSON.stringify(Object.fromEntries(Object.entries(docs).filter(([, doc]) => doc).map(([key, doc]) => [key, doc.value]))))
-          for (const [file, value] of [['menu', { ...publicMenu, ...docs.menu.value, localCmsCommit: commit }], ['home', { ...JSON.parse(await readFile(join(this.root, 'astro/data/home.json'), 'utf8')), hours: docs.hours.value, localCmsCommit: commit }], ['contact', docs.contact.value]]) {
-            const path = join(this.root, 'astro/data/' + file + '.json')
-            updates.push({ target: path, text: JSON.stringify(value, null, 2) + '\n', previous: await readFile(path, 'utf8') })
-          }
+        await writeFile(input, JSON.stringify(snapshot))
+        if (siteInput) {
+          await prepareEditorialPublication(this.root, this.store, stage, docs)
+          await writeFile(siteInput, JSON.stringify(docs))
         }
-        await this.build(input, candidate, docs.menu ? join(stage, 'site-content.json') : undefined)
-        // A successful process must actually have generated a complete public catalogue.
-        const built = await readFile(join(candidate, 'dryck/index.html'), 'utf8')
-        if ((built.match(/data-bottle-id=/g) || []).length !== snapshot.items.length) throw new Error('Built catalogue does not match the saved bottles.')
-        if (docs.menu) {
-          const menuHtml = await readFile(join(candidate, 'meny/index.html'), 'utf8')
-          const expected = docs.menu.value.sections.reduce((sum, section) => sum + section.items.length, 0)
-          if ((menuHtml.match(/class="dyn-item__title"/g) || []).length !== expected) throw new Error('Built menu does not match saved content.')
-          const homeHtml = await readFile(join(candidate, 'index.html'), 'utf8')
-          const schema = JSON.parse(homeHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] || '{}')
-          if (schema.telephone !== docs.contact.value.telephone || schema.address?.streetAddress !== docs.contact.value.street) throw new Error('Built contact metadata does not match saved content.')
+        await mkdir(candidate)
+        await this.build(input, output, siteInput)
+        await validatePublicationOutput(output, counts, docs)
+        await writeFile(join(candidate, 'publication.json'), JSON.stringify(state, null, 2) + '\n')
+
+        await rm(this.previous, { recursive: true, force: true })
+        const hadPrevious = await moveIfPresent(this.published, this.previous)
+        try {
+          await rename(candidate, this.published)
+        } catch (error) {
+          if (hadPrevious) await rename(this.previous, this.published)
+          throw error
         }
-        if (hasEditorial) {
-          for (const key of ['news', 'tastings']) if (docs[key]) for (const item of docs[key].value.items) {
-            await readFile(join(candidate, key === 'news' ? 'news' : 'tasting', item.id, 'index.html'))
-          }
-        }
-        try { await rename(output, backup); movedPrevious = true } catch (error) { if (error.code !== 'ENOENT') throw error }
-        await rename(candidate, output); movedCandidate = true
-        if (hasEditorial) {
-          await mkdir(join(this.root, 'astro/public/images'), { recursive: true })
-          try { await rename(publicMedia, previousMedia); hadMedia = true } catch (error) { if (error.code !== 'ENOENT') throw error }
-          await rename(join(stage, 'public/images/cms'), publicMedia); installedMedia = true
-        }
-        for (const update of updates) {
-          await writeFile(update.target + '.tmp', update.text)
-          await rename(update.target + '.tmp', update.target); replaced.push(update)
-        }
-        const state = { publishedCommit: commit, publishedAt: new Date().toISOString(), lastError: null }
-        await writeFile(this.stateFile + '.tmp', JSON.stringify(state, null, 2) + '\n')
-        await rename(this.stateFile + '.tmp', this.stateFile)
-        return { ...state, savedCommit: commit, pending: false, count: snapshot.items.length }
-      } catch (error) {
-        if (installedMedia) await rm(publicMedia, { recursive: true, force: true })
-        if (hadMedia) await rename(previousMedia, publicMedia)
-        if (movedCandidate) await rm(output, { recursive: true, force: true })
-        if (movedPrevious) await rename(backup, output)
-        for (const update of replaced.reverse()) await writeFile(update.target, update.previous)
-        throw error
+        return { ...state, savedCommit: commit, pending: false, count: counts.bottles }
       } finally {
         await rm(stage, { recursive: true, force: true })
       }

@@ -72,14 +72,14 @@ test('a failed Git commit restores the original file and revision', async () => 
 
 test('failed publication preserves both public JSON and last working build', async () => fixture(async (store, root) => {
   await mkdir(join(root, 'astro/data'), { recursive: true })
-  await mkdir(join(root, 'dist-astro'), { recursive: true })
+  await mkdir(join(store.directory, 'build-published/site'), { recursive: true })
   const snapshot = JSON.stringify(createPublicCatalogue(seed))
   await writeFile(join(root, 'astro/data/catalogue.json'), snapshot)
-  await writeFile(join(root, 'dist-astro/index.html'), 'last-working-version')
+  await writeFile(join(store.directory, 'build-published/site/index.html'), 'last-working-version')
   const publisher = new LocalPublisher(root, store, async () => { throw new Error('Simulated build failure') })
   await assert.rejects(publisher.publish(), /Simulated/)
   assert.equal(await readFile(join(root, 'astro/data/catalogue.json'), 'utf8'), snapshot)
-  assert.equal(await readFile(join(root, 'dist-astro/index.html'), 'utf8'), 'last-working-version')
+  assert.equal(await readFile(join(store.directory, 'build-published/site/index.html'), 'utf8'), 'last-working-version')
 }))
 
 test('successful publication exposes only active public fields and records published Git commit', async () => fixture(async (store, root) => {

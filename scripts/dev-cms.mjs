@@ -23,6 +23,6 @@ const publisher = new LocalPublisher(root, store)
 const server = createLocalCmsServer({ store, publisher, ...(process.env.CMS_ORIGIN ? { origins: [process.env.CMS_ORIGIN] } : {}) })
 server.listen(Number(process.env.CMS_PORT || 8787), '127.0.0.1', () => {
   console.log('Local Git/JSON CMS: http://127.0.0.1:' + server.address().port)
-  console.log('Open the Astro preview at /ab-admin-portal. Local-only session; not production authentication.')
+  console.log('Open /ab-admin-portal in Astro dev. Use npm run preview:cms to view the published build.')
   console.log('Private local content: ' + store.directory + ' (no Git remote)')
 })

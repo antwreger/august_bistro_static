@@ -1,4 +1,8 @@
-# Local quality-audit harness
+# Quality checks
+
+Run `npm test` and `npm run build` from the repository root for current Astro and CMS checks. The notes below document the legacy browser audit.
+
+## Legacy quality-audit harness
 
 Current results: **`qa/design/`**, on `design-revision`. See [DESIGN_REVISION_FIXES.md](DESIGN_REVISION_FIXES.md) for fixes, final checks and limitations. Root-level results and `qa/after/` are historical and superseded.
 
@@ -20,7 +24,7 @@ PLAYWRIGHT_BROWSERS_PATH=/private/tmp/august-qa-browsers /private/tmp/august-qa-
 Start the app in a separate terminal. The exact API URL matters because the harness intercepts it:
 
 ```sh
-VITE_API_URL=https://qa-api.august.invalid VITE_TENANT_SLUG=a3d_dev npm run dev -- --host 127.0.0.1 --port 5173
+VITE_API_URL=https://qa-api.august.invalid VITE_TENANT_SLUG=a3d_dev npm run dev:legacy -- --host 127.0.0.1 --port 5173
 ```
 
 ## Run
@@ -32,7 +36,7 @@ PLAYWRIGHT_BROWSERS_PATH=/private/tmp/august-qa-browsers node qa/edge-audit.mjs
 PLAYWRIGHT_BROWSERS_PATH=/private/tmp/august-qa-browsers node qa/content-audit.mjs
 node qa/api-audit.mjs
 node qa/static-audit.mjs
-npm run build -- --outDir /private/tmp/august-qa-build
+npm run build:legacy -- --outDir /private/tmp/august-qa-build
 npm run lint
 npx tsc -b --pretty false
 npm audit --json
@@ -76,7 +80,7 @@ The regression scripts assert the corrected behavior. The older observational `e
 Non-Pages builds require explicit production configuration. For a local-only release check:
 
 ```sh
-VITE_API_URL=https://api.augustbistro.se VITE_TENANT_SLUG=a3d_dev npm run build -- --outDir /private/tmp/august-release-check
+VITE_API_URL=https://api.augustbistro.se VITE_TENANT_SLUG=a3d_dev npm run build:legacy -- --outDir /private/tmp/august-release-check
 ```
 
 See [release readiness](../RELEASE_READINESS.md) for live read evidence and remaining server verification. `live-content-check.mjs` expects that build served locally on port 5174 and renders public GET snapshots in Chromium/WebKit. It does not test production writes or new backend compatibility.

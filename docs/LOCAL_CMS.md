@@ -8,7 +8,7 @@ Från repositoryts rot, i två terminaler:
 
 ```sh
 npm run dev:cms
-npm run dev:astro
+npm run dev
 ```
 
 Öppna `http://127.0.0.1:4321/ab-admin-portal` och välj **Öppna lokal redigering**. CMS-API:et lyssnar endast på `127.0.0.1:8787`; Astro-utvecklingsservern skickar `/_cms` dit. Använd utvecklingsservern, inte en vanlig statisk filserver, när CMS testas. Om annan Astro-port används behöver motsvarande lokala origin anges med `CMS_ORIGIN` för CMS-servern.
@@ -16,12 +16,12 @@ npm run dev:astro
 ## Arbetsflöde
 
 - **Spara flaska:** sparar enbart `bottles/<uuid>.json` och skapar en commit i den separata lokala innehållshistoriken. Den publika katalogen ändras inte ännu.
-- **Publicera lokalt:** tar en konsekvent version av de sparade filerna, filtrerar bort administrativa fält och dolda flaskor, validerar innehållet och kör en riktig Astro-build med separat cache/output. Först efter lyckad build ersätts den publika JSON-filen och `dist-astro/`. Ett misslyckande behåller den fungerande lokala versionen.
+- **Publicera lokalt:** bygger en konsekvent version av det sparade innehållet och filtrerar bort administrativa fält och dolda flaskor. Förhandsvisningen och dess metadata byts först när bygget har validerats. Vid fel behålls den senaste fungerande versionen.
 - **Historik:** historikknappen på en flaska visar aktuell och tidigare versioner. Välj **Jämför version** för att se vilka fält en återställning påverkar. Återställningen skapar en ny lokal commit och publiceras separat. Borttagningsversioner markeras och kan inte väljas som innehåll.
 - **Borttagna flaskor:** öppna listan ovanför flaskhanteraren och välj **Återställ flaska**. Det senast sparade innehållet före borttagningen återkommer med samma ID, synlighet och lagerantal. En dold flaska förblir dold. Klicka därefter **Publicera lokalt** om ändringen ska publiceras. Om någon redan har återställt flaskan avvisas det gamla försöket utan att skriva över den.
 - Skapande, redigering, synlighet och radering använder stabila ID:n. Versionsidentifieraren bygger på Git-innehållet. En gammal redigeringssession får inte skriva över en nyare version; formulärets data bevaras vid konflikt.
 
-`Publicera lokalt` kan ändra `astro/data/catalogue.json` i kodrepots arbetskopia, men gör aldrig någon commit/push där. En senare kod-/innehållspush kräver separat instruktion. Ingen extern deployment görs.
+När den första lokala publiceringen är klar, starta `npm run preview:cms` i en egen terminal. CMS-länken till publicerad sida öppnar `http://127.0.0.1:4322`. Resultatet ligger i `.local-cms/build-published/site/`. Standardbygget `npm run build` använder exempeldata från `astro/data/` och skriver till `dist-astro/`.
 
 ## Matmeny, öppettider och kontakt
 
@@ -31,7 +31,7 @@ Välj **Matmeny**, **Öppettider** eller **Kontaktuppgifter** i sidomenyn. Befin
 
 Första starten av den uppdaterade servern lägger till `content/menu.json`, `content/hours.json` och `content/contact.json` i det befintliga privata innehållsrepot, utan att ersätta flaskorna. Kopiorna utgår från redan lokala publika uppgifter. Kontaktvärdena är samma som tidigare visades på sidan; detta är ingen ny kontroll mot livesidan. Aktuellt och provningar redigeras enligt avsnittet nedan.
 
-En lokal publicering uppdaterar `astro/data/catalogue.json`, `menu.json`, `home.json`, `contact.json` och `dist-astro/`. Den committar/pushar aldrig kodrepot och gör ingen deployment. Vanlig `build:astro` bygger endast senast publicerade JSON-filer; opublicerade privata utkast läses inte.
+Lokala publiceringar uppdaterar förhandsvisningen i innehållskatalogen. Exempeldata, källbilder och kodrepots arbetskatalog kan behållas som de är.
 
 ## Aktuellt, provningar och lokala bilder
 
@@ -41,7 +41,7 @@ Välj **Aktuellt** eller **Provningar** i sidomenyn. Befintliga riktextredigerar
 
 Aktuellt laddar upp infogade bilder via verktygsfältet, inklistring eller drag/släpp. Provningar har befintligt fält för omslagsbild. Webbläsarens befintliga bildoptimering återanvänds. API:et accepterar PNG/JPEG/WebP med matchande filsignatur och högst 1 MB, inte SVG/HTML. Ingen serveromkodning eller extern bildtjänst används. Bilder lagras med SHA-256-namn i privat `media/` och versionshanteras. Utkastbilder kräver lokal session och visas via `/_cms/media/`; externa/data-URL-bilder måste först laddas upp lokalt. Radering av en post raderar inte den privata bildhistoriken.
 
-Vid **Publicera lokalt** valideras referenser och den nya webbversionen byggs med aktuella inlägg, provningar och endast deras refererade bilder. Publika adresser är `/images/cms/<hash>.<format>`. HTML, metadata och bilder fungerar sedan utan CMS/API/JavaScript. Föregående JSON, bildkatalog och HTML återställs vid hanterade publiceringsfel. Vanlig `build:astro` använder bara senast publicerade JSON/bilder. Säkerhetskopiera hela privata katalogen inklusive `media/` och `.git`. Utkastbilder som aldrig används kan ligga kvar privat; automatisk gallring har inte införts.
+Vid **Publicera lokalt** valideras referenser och den nya webbversionen byggs med aktuella inlägg, provningar och endast deras refererade bilder. Publika adresser är `/images/cms/<hash>.<format>`. HTML, metadata och bilder fungerar sedan utan CMS/API/JavaScript. Senaste fungerande förhandsvisning behålls vid publiceringsfel. Säkerhetskopiera hela privata katalogen inklusive `media/` och `.git`. Utkastbilder som aldrig används kan ligga kvar privat; automatisk gallring har inte införts.
 
 Bokningar är fortsatt testläge. Fullbokad-markeringar och passerade datum ändras inte automatiskt. De fem märkta lorem ipsum-artiklarna finns kvar tills de uttryckligen ersätts/raderas. Inga exempelposter från testsviten skrivs till riktiga innehållsfiler.
 
@@ -76,16 +76,15 @@ CMS_RESTORE_DIR="$HOME/AugustCMS-restored-$(date +%Y%m%d-%H%M%S)"
 (umask 077; mkdir "$CMS_RESTORE_DIR" && cp -R "$CMS_BACKUP_DIR/content/." "$CMS_RESTORE_DIR/")
 git -C "$CMS_RESTORE_DIR" fsck --full
 git -C "$CMS_RESTORE_DIR" status --porcelain -- bottles content
-rm -f "$CMS_RESTORE_DIR/publication.json"
 CMS_DATA_DIR="$CMS_RESTORE_DIR" npm run dev:cms
 ```
 
-Fortsätt endast om Git-kontrollen lyckas och innehållsfilerna är rena. Borttagningen ovan gäller enbart publiceringsmarkören i den **nya kopian**, så att CMS:et kräver ny publicering; den återställer inte en gammal byggd webbplats. Starta Astro i en annan terminal, öppna CMS:et, kontrollera flaskor och historik och välj **Publicera lokalt**. Behåll `CMS_DATA_DIR` inställt vid följande starter om den återställda katalogen ska användas. Originalkatalogen finns kvar för felsökning. Återgång till en enskild flaskversion görs via CMS-historiken, följt av separat publicering.
+Kontrollera att Git-filerna är rena innan CMS öppnas. Starta Astro med `npm run dev` i en annan terminal, öppna CMS och granska katalogen och historiken. Om säkerhetskopian redan innehåller en förhandsvisning visar CMS dess publiceringsstatus. Bygg på nytt via **Publicera lokalt** när sparat innehåll väntar på publicering. För en annan innehållskatalog startas förhandsvisningen med `npm run preview -- --outDir "$CMS_RESTORE_DIR/build-published/site" --host 127.0.0.1 --port 4322 --ignore-lock`. Återställ enskilda flaskversioner via CMS-historiken och publicera separat.
 
 Återställningsförfarandet testas med en isolerad kopia: originalet tas bort, innehållsrepo öppnas från kopian och både aktuell data och en borttagen flaska återställs. Det innebär inte att en faktisk extern säkerhetskopia av dina lokala uppgifter redan har skapats.
 
 ## Avgränsning
 
-Sessionen avser datorns lokala redigerare och har HttpOnly-cookie, CSRF-/origin-kontroll samt server-side-validering. Detta är inte extern personalautentisering. Servern ska inte exponeras eller portvidarebefordras. En separat Cloudflare-anpassning med privat Git-lagring är nu implementerad och testad lokalt på användarens begäran; aktivering och kvarvarande credentials beskrivs i [CLOUDFLARE_BETA.md](CLOUDFLARE_BETA.md). Den lokala tjänsten och dess Git förblir separata och fungerar som tidigare.
+Sessionen avser datorns lokala redigerare och har HttpOnly-cookie, CSRF-/origin-kontroll samt server-side-validering. Detta är inte extern personalautentisering. Servern ska inte exponeras eller portvidarebefordras. Den skyddade Cloudflare-betan har ett separat privat innehållsrepo. Se [CLOUDFLARE_BETA.md](CLOUDFLARE_BETA.md) för driftflödet.
 
-Den gamla backendkoden finns kvar som referens för Vite-appen men används inte av detta Astro-CMS. Bokningsbackend har inte migrerats; extern autentisering/publicering återstår. Inga databaser används i det nya lokala flödet.
+Den gamla backendkoden finns kvar som referens för Vite-appen men används inte av detta Astro-CMS. Bokningsdialogen kör i testläge. Inga databaser används i det nya lokala flödet.

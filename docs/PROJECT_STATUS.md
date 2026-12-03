@@ -31,12 +31,13 @@ Avgränsning: ingen ny fullständig visuell mobil-/no-JavaScript-kontroll, separ
 
 Nästa rekommenderade steg: användartest av testmiljön och en avgränsad kompletterande livekontroll av bilder/redaktionellt CMS. Produktion, DNS, originalrepo och databas är orörda. Inga riktiga bokningsutskick aktiveras. Ingen UX-overhaul eller ny migrationsfas har påbörjats.
 
-## Prioritet och beslut
+## Fas 1 förberedd lokalt
 
-- Whiskey-/romkatalogen är produktens högsta prioritet.
-- Nya Astro-versionen och dess CMS ska vara helt databasfria. Befintligt CMS betyder återanvänt gränssnitt/arbetsflöde, inte gammal backendlagring.
-- Användaren har skjutit upp privata GitHub-repon och externa CMS-tjänster tills produkten är färdig. Nu används endast lokal JSON/Git utan remote; inga nya betaltjänster eller externa repos har skapats.
-- En större UX-genomgång väntar. Nu har endast kategorinamnens kontrast rättats och den redundanta ”Alla”-knappen tagits bort. Whiskey/Rom avgränsar; nytt klick på vald kategori visar båda.
+Astro är standard för utveckling och bygge. Lokala CMS-publiceringar skriver till innehållskatalogens förhandsvisning. Kodrepot har en PR-kontroll, och workflowmallen för beta läser den driftsatta jämförelsebasen även vid validering. Ändringarna är verifierade lokalt. Det installerade betaworkflowet uppdateras separat vid godkänd driftsättning.
+
+## Historiska migrationsanteckningar
+
+Nedanstående beskriver tidigare etapper. Aktuella startkommandon och dataflöden beskrivs i [README](../README.md) och [driftguiden](CLOUDFLARE_BETA.md).
 
 ## Genomfört
 
@@ -59,22 +60,6 @@ Nästa rekommenderade steg: användartest av testmiljön och en avgränsad kompl
 
 Befintlig CSS-importordning, bilder och fonter återanvänds. Statisk SEO finns i layouten; samtliga Astro-lägen har noindex. Full sitemap/omdirigeringar återstår. Båda byggverktygen skyddar `docs/`; output är `dist-astro/`, `dist-vite/` och `dist-pages/`.
 
-## Lokala kommandon
-
-Node ≥22.23.4 krävs. Starta från repositoryroten:
-
-```sh
-npm run dev:cms
-npm run dev:astro
-npm run build:astro
-npm run dev
-npm run build
-```
-
-CMS-API: `127.0.0.1:8787`, Astro: `127.0.0.1:4321`. Detaljer om lokal session, sparning, publicering och privata filer finns i [LOCAL_CMS.md](LOCAL_CMS.md). `.local-cms/` har egen Git-historik, ingen remote och ignoreras/blockeras i kodrepot/devservern. Verkliga lagerantal och dolda poster har inte importerats; sådana uppgifter gissas inte. Säkerhetskopiera lokal innehållskatalog separat.
-
-Vites vanliga testbuild använder `VITE_API_URL=https://qa-api.august.invalid VITE_TENANT_SLUG=poc`; inga API-anrop görs av builden. Astro behöver inga databas-/API-variabler. `import:catalogue` är en uttrycklig engångsimport från lokal fil, inte en synk mot gammal backend.
-
 ## Verifiering
 
 - Astro- och Vite-build godkända; projektdokumentationen bevarades byte-för-byte vid byggkontrollerna.
@@ -90,20 +75,9 @@ Vites vanliga testbuild använder `VITE_API_URL=https://qa-api.august.invalid VI
 
 - Aktuellt/bilder/provningar: 6 nya tester (35 totalt) täcker bevarat befintligt privat innehåll, bildsignatur/storlek, deduplicering, ID:n, konflikter, radering/återställning och gemensam rollback av bilder/JSON/HTML. Isolerat Chrome-test verifierar skapa → ladda upp bild → sparfel och retry → publicera → radera → återställa för Aktuellt samt mobil skapa/redigera/radera/återställ för provningar. Statiska artiklar, bilder, metadata och fallback-alt fungerar utan JavaScript/CMS. Externa och privata bildreferenser förekommer inte i publicerad HTML. Alla tester arbetar på kopior, inte användarens data.
 
-## Kvarvarande arbete
+## Kvar före produktionssättning
 
-Serverless-CMS är implementerat och verifierat lokalt men **inte driftsatt**. `cloudflare/worker.mjs` kopplar samma redigerare till privat GitHub-lagring med individuell revisionskontroll, historik/återställning och privat bildlagring. Access-JWT valideras även framför statiska filer; signerad session, origin/CSRF och native riktextsanering skyddar CMS. Enda nya projektberoendet är **jose 6.2.19**. Workflow-mallen bygger en låst innehållscommit, stoppar inaktuella publiceringsbegäranden och deployar först efter validerad Astro-build. Senast publicerat innehåll identifieras med fingerprint; nya sparningar förblir opublicerade.
-
-Privata `antwreger/august_bistro_beta_content` är skapat efter uttryckligt godkännande. 183 flaskor/fem dokument verifierades mot första `main`-commiten `ec6f1dc`. Indexmigration `ab8876154d699ac3c73fedc7e0ac79d81b45182a` lägger till filrevisioner; samtliga flask- och dokumentblobs är oförändrade. Riktig GitHub-API-transaktion/listning passerar. Ursprungligt lokalt CMS/Git är oförändrat. Kod och publiceringsworkflow är pushade efter separat godkännande. Workflow-commit i privata repot: `8703ecbf2068b69c87b667ff7274650f14a22fc9`. Repo-variabeln `BETA_CODE_COMMIT` låser verifierad kodversion `52c92dacab2ff0c21ca1104eda1d727be188134f`; senare dokumentationskvitton ändrar inte denna byggkod.
-
-Verifiering: **57 enhetstester passerar**. Cloudflares workerd/Miniflare verifierar signerad Access, CSRF, native HTMLRewriter, media och separat publicering med isolerat GitHub-testlager. Chrome på desktop/mobil verifierar flaskformulär/reload, riktext/bilduppladdning, kontakt och publiceringsstatus; inga oväntade externa anrop, JavaScript- eller hydrationsfel. 183 statiska katalogposter och metadata fungerar utan JavaScript. Astro och Vite byggs utan fel, `docs/` är oförändrad byte-för-byte, och Wrangler dry-run passerar. Resultat i `../hosted-cms-checks/`.
-
-GitHub Actions-build **46734530140** passerar med verklig checkout av låst kod/innehåll, npm ci och Astro-build. `validate_only=true` hoppar uttryckligen över predeploy/deployment; inga tjänstenycklar behövdes eller användes. GitHub-specifikt contextfel vid första workflow-registreringen rättades och **actionlint 1.7.12** passerar. Full publicering med riktiga credentials är fortfarande inte verifierad.
-
-Testadressen `https://august-bistro-beta.antwreger.workers.dev` kör fortfarande enbart den låsta kontrollsidan. Access All traffic/kontomedlemmar och Safari-inloggning är verifierade. Preview-adresser är avstängda. `ACCESS_AUD`, `BETA_ADMIN_EMAIL`, slumpmässig `CMS_SESSION_SECRET` samt användarens `GITHUB_CONTENT_TOKEN` finns registrerade som server-side-secrets; tokenvärden har inte lästs ut. Sista credential-steget är separat Cloudflare-token (Workers Editor, endast beta-Workern) som Actions-secret. Ingen bred lokal gh/OAuth-token har kopierats till externa tjänster. Verklig GitHub-tokenbehörighet, full CMS/Actions-publicering och Workers fria gränser vid större uppladdningar återstår att verifiera. Se `docs/CLOUDFLARE_BETA.md` för konkreta steg och kommandon.
-
-Automatisk gallring av utkastbilder, oberoende backup och driftsåterställning återstår. Lokalt återställningsflöde är testat med isolerade data. Aktuellt använder fortsatt tydligt märkt testinnehåll. Bokningsbackend har inte migrerats; inga riktiga utskick görs.
-
-Full tillgänglighetsgranskning, Safari/Firefox, verkliga mobiler och Core Web Vitals återstår. Befintligt beroendeträd har 15 rapporterade säkerhetsadvisories som inte detaljgranskats. Skillnaden mellan livesidans och kodbasens e-postadress behöver avgöras före lansering.
-
-Nästa uppgift är att aktivera och live-verifiera det beställda hela CMS-flödet enligt `docs/CLOUDFLARE_BETA.md`. Fortsätt inte till bokningsbackend eller UX-overhaul utan separat instruktion. Originalrepo, produktion, DNS och databas är orörda.
+- Publikt produktionsläge och separata produktionsbehörigheter.
+- Bokningar hela vägen till restaurangens inkorg.
+- Godkänd innehållsmigrering, oberoende backup och övad återställning.
+- Kundtest av Access/CMS, verifiering av media och en kort kontroll av verkliga mobiler och SEO.

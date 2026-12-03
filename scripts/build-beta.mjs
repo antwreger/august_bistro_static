@@ -7,6 +7,7 @@ import { imageExtension } from './cms/local-media.mjs'
 import { fileURLToPath } from 'node:url'
 import { LocalCatalogueStore } from './cms/local-store.mjs'
 import { documentKeys, validateCmsDocument, imageSources } from './cms/editor-content.mjs'
+import { validatePublicationOutput } from './cms/publication-output.mjs'
 import { createPublicCatalogue } from '../src/utils/publicCatalogue.js'
 import { fingerprint } from '../cloudflare/validation.mjs'
 const run = promisify(execFile)
@@ -48,8 +49,10 @@ export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommi
     if (!entry) throw Error('Incomplete private content: ' + key)
     return [key, validateCmsDocument(key, entry.value)]
   })))
-  const defaults = Object.fromEntries(await Promise.all(['catalogue','menu','news','tastings'].map(async key => [key, await json(join(projectRoot, 'astro/data', key + '.json'))])))
-  baseline ||= { bottles: defaults.catalogue.items.length, menu: defaults.menu.sections.reduce((sum, section) => sum + section.items.length, 0), news: defaults.news.items.length, tastings: defaults.tastings.items.length }
+  if (!baseline) {
+    const defaults = Object.fromEntries(await Promise.all(['catalogue','menu','news','tastings'].map(async key => [key, await json(join(projectRoot, 'astro/data', key + '.json'))])))
+    baseline = { bottles: defaults.catalogue.items.length, menu: defaults.menu.sections.reduce((sum, section) => sum + section.items.length, 0), news: defaults.news.items.length, tastings: defaults.tastings.items.length }
+  }
   for (const name of ['bottles','menu','news','tastings']) if (!Number.isInteger(baseline[name]) || baseline[name] < 0 || baseline[name] > 100000) throw Error('Invalid publication baseline.')
   const snapshot = createPublicCatalogue(rows, { source: 'Private beta Git ' + commit, previous: { items: Array(baseline.bottles) } })
   const counts = { bottles: snapshot.items.length, menu: docs.menu.sections.reduce((sum, section) => sum + section.items.length, 0), news: docs.news.items.length, tastings: docs.tastings.items.length }
@@ -76,12 +79,8 @@ export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommi
   const env = { ...process.env, CMS_HOSTED: '1', ASTRO_TELEMETRY_DISABLED: '1', CMS_CATALOGUE_SNAPSHOT: cataloguePath, CMS_SITE_SNAPSHOT: sitePath, CMS_PUBLIC_DIR: publicDir, CMS_BUILD_CACHE_DIR: join(stage,'cache') }
   const buildOperation = build || (async () => run(process.execPath,['node_modules/astro/bin/astro.mjs','build','--config','astro.config.mjs','--outDir',output], { cwd: projectRoot, env, maxBuffer: 4 * 1024 * 1024 }))
   await buildOperation({ output, env, snapshot, docs })
-  const catalogueHtml = await readFile(join(output,'dryck/index.html'),'utf8'), menuHtml = await readFile(join(output,'meny/index.html'),'utf8'), homeHtml = await readFile(join(output,'index.html'),'utf8')
-  if ((catalogueHtml.match(/data-bottle-id=/g) || []).length !== counts.bottles || (menuHtml.match(/class="dyn-item__title"/g) || []).length !== counts.menu) throw Error('Static HTML does not match saved content counts.')
-  const schema = JSON.parse(homeHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] || '{}')
-  if (schema.telephone !== docs.contact.telephone || schema.address?.streetAddress !== docs.contact.street) throw Error('Contact metadata does not match saved content.')
+  const homeHtml = await validatePublicationOutput(output, counts, docs)
   if (!homeHtml.includes('noindex') || !homeHtml.includes('<title>')) throw Error('Missing beta SEO protection.')
-  for (const key of ['news','tastings']) for (const item of docs[key].items) await readFile(join(output,key === 'news' ? 'news' : 'tasting',item.id,'index.html'))
   const config = await json(join(projectRoot,'wrangler.beta.jsonc'))
   config.main = join(projectRoot,'cloudflare/worker.mjs')
   config.assets.directory = output
