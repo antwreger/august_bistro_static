@@ -2,7 +2,7 @@
 
 ## Kompakt dashboard för testbetan 2026-12-03
 
-Dryckeslistan har en kompakt mobilmeny, en testlägesmarkering vid rubriken, tätare flaskrader och en mindre publiceringspanel. Ändringen är verifierad i Chrome och WebKit samt med isolerad sparning, återställning och publicering. Betareleasen använder den redan publicerade innehållsversionen från `dashboard-test`.
+Dryckeslistan har en kompakt mobilmeny, en testlägesmarkering vid rubriken, tätare flaskrader och en mindre publiceringspanel. Whiskey och Rom har varsin knapp med helt guldfärgad bakgrund för den valda kategorin. Layouten är verifierad i Chrome och WebKit samt med isolerad sparning, återställning och publicering. Betareleasen använder den redan publicerade innehållsversionen från `dashboard-test`.
 
 ## Testbeta och publiceringspanel 2026-12-03
 

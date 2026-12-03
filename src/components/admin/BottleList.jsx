@@ -25,9 +25,9 @@ export default function BottleList({
     <CmsPageHeader title={<span id={id + '-title'}>Dryckeslista</span>} titleRef={titleRef} actions={pageActions} />
 
     <div className="cms-list-toolbar">
-      <div className="tab-group cms-bottle-categories" role="group" aria-label="Dryckeskategori">
+      <div className="cms-bottle-categories" role="group" aria-label="Dryckeskategori">
         {categories.map(([key, text]) => <button key={key} type="button"
-          className={`tab-btn${activeTab === key ? ' active' : ''}`}
+          className="btn-secondary"
           aria-pressed={activeTab === key} onClick={() => { onCategoryChange(key); setActionId(null) }}>
           {text}
         </button>)}
