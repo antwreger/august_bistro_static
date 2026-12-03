@@ -68,7 +68,12 @@ try {
   const page = await context.newPage()
   diagnosticPage = page
   page.setDefaultTimeout(10000)
-  page.on('console', msg => { if (msg.type() === 'error' && !(msg.location().url.endsWith('/_cms/session') && msg.text().includes('401'))) results.errors.push(msg.location().url + ' ' + msg.text()) })
+  page.on('console', msg => {
+    const url = msg.location().url
+    const expectedError = (url.endsWith('/_cms/session') && msg.text().includes('401')) ||
+      (url.endsWith('/_cms/publish') && msg.text().includes('503'))
+    if (msg.type() === 'error' && !expectedError) results.errors.push(url + ' ' + msg.text())
+  })
   page.on('pageerror', error => results.errors.push(error.message))
   await page.goto('http://127.0.0.1:4324/ab-admin-portal', { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: 'Öppna lokal redigering' }).click()
@@ -94,8 +99,11 @@ try {
   assert.equal((await store.read(first.id)).row.metadata.lagerantal, 7)
   assert.equal(await readFile(join(project, 'astro/data/catalogue.json'), 'utf8'), original)
   results.checks.push('Existing bottle form saves one JSON file with Git history; published snapshot unchanged before publish')
+  const publicationSplash = page.getByRole('dialog', { name: 'Publicerar ändringar', exact: true })
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
+  await publicationSplash.waitFor()
   await page.getByText('Den lokala förhandsvisningen är uppdaterad.').waitFor({ timeout: 30000 })
+  await publicationSplash.waitFor({ state: 'hidden' })
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Flaskor', level: 1 }).waitFor()
   assert.equal(await readFile(join(project, 'astro/data/catalogue.json'), 'utf8'), original)
@@ -238,8 +246,28 @@ try {
   await page.getByRole('button', { name: 'Spara', exact: true }).click()
   await page.getByText('Kontaktuppgifterna sparades.', { exact: true }).waitFor()
   await page.screenshot({ path: join(out, 'contact-mobile.png'), fullPage: false })
-  await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
+  const pendingResponse = Promise.withResolvers()
+  await page.route('**/_cms/publish', async route => {
+    await pendingResponse.promise
+    await route.fulfill({ status: 503, json: { error: 'Avsiktligt publiceringsfel' } })
+  }, { times: 1 })
+  try {
+    await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
+    await publicationSplash.waitFor()
+    assert.deepEqual(await publicationSplash.boundingBox(), { x: 0, y: 0, width: 390, height: 844 })
+    assert.ok(await publicationSplash.evaluate(dialog => dialog.matches(':modal') && dialog.contains(document.activeElement)))
+    assert.equal(await publicationSplash.locator('svg').evaluate(icon => getComputedStyle(icon).animationName), 'none')
+    await page.keyboard.press('Escape')
+    assert.ok(await publicationSplash.isVisible())
+    await page.screenshot({ path: join(out, 'publishing-mobile.png'), fullPage: false })
+  } finally { pendingResponse.resolve() }
+  await publicationSplash.waitFor({ state: 'hidden' })
+  const publicationStatus = page.locator('#cms-publication-state')
+  await publicationStatus.getByText('Publiceringen misslyckades.', { exact: true }).waitFor()
+  assert.ok(await publicationStatus.evaluate(element => element === document.activeElement))
+  await page.getByRole('button', { name: 'Försök igen', exact: true }).click()
   await page.getByText('Den lokala förhandsvisningen är uppdaterad.').waitFor({ timeout: 30000 })
+  results.checks.push('Publication splash covers the mobile viewport, retains focus and closes on failure and successful retry')
   const publicMenuHtml = await readFile(join(publisher.output, 'meny/index.html'), 'utf8')
   const publicHomeHtml = await readFile(join(publisher.output, 'index.html'), 'utf8')
   assert.ok(publicMenuHtml.includes('QA-menyrätt') && publicMenuHtml.includes('199kr'))

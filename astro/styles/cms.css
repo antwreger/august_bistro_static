@@ -146,6 +146,32 @@ body:has(.admin-layout.cms-admin) {
 }
 .cms-admin:not([data-publication-lock]):has(.cms-bottle-editor, .cms-editorial-workspace .cms-editor-card) .cms-publication-bar { display: none; }
 .cms-admin:has(dialog[open]) .cms-publication-bar { visibility: hidden; }
+.cms-admin .cms-publication-splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  outline: none;
+  padding: max(var(--cms-s5), env(safe-area-inset-top)) max(var(--cms-s5), env(safe-area-inset-right))
+    max(var(--cms-s5), env(safe-area-inset-bottom)) max(var(--cms-s5), env(safe-area-inset-left));
+  background: var(--cms-canvas);
+  color: var(--cms-text);
+  text-align: center;
+}
+.cms-admin .cms-publication-splash[open] { display: grid; place-items: center; }
+.cms-admin .cms-publication-splash::backdrop { background: var(--cms-canvas); }
+.cms-admin .cms-publication-splash-content { display: grid; justify-items: center; gap: var(--cms-s3); }
+.cms-admin .cms-publication-splash h2 { font-size: clamp(1.5rem, 5vw, 2rem); }
+.cms-admin .cms-publication-splash p { color: var(--cms-muted); }
+.cms-admin .cms-publication-spinner { color: var(--cms-accent); margin-block-end: var(--cms-s1); }
+@media (prefers-reduced-motion: no-preference) {
+  .cms-admin .cms-publication-spinner { animation: cms-publication-spin 1.15s linear infinite; }
+}
+@keyframes cms-publication-spin { to { transform: rotate(360deg); } }
 .cms-admin .cms-publication-state { color: var(--cms-text); font-size: 0.9375rem; font-weight: 600; }
 .cms-admin .cms-publication-state[data-state="published"] { color: var(--cms-success); }
 .cms-admin .cms-publication-state[data-state="error"] { color: var(--cms-danger); }
@@ -447,20 +473,6 @@ body:has(.admin-layout.cms-admin) {
   color: var(--cms-text);
   font-size: clamp(1.5rem, 3vw, 2rem);
   letter-spacing: -0.025em;
-}
-.cms-admin .cms-page-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--cms-s1) var(--cms-s2);
-}
-.cms-admin .cms-test-badge {
-  border: 1px solid var(--cms-line);
-  border-radius: 4px;
-  padding: 2px 6px;
-  color: var(--cms-accent);
-  font-size: 0.75rem;
-  font-weight: 600;
 }
 .cms-admin .cms-page-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--cms-s2); margin-bottom: var(--cms-s1); }
 .cms-admin .cms-section-header {

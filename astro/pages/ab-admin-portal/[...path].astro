@@ -13,5 +13,5 @@ export function getStaticPaths() {
   <link rel="stylesheet" href={adminStyles} />
   <link rel="stylesheet" href={quillStyles} />
   <link rel="stylesheet" href={cmsStyles} />
-  <LocalCms page={Astro.props.page} hosted={process.env.CMS_HOSTED === '1'} testMode={process.env.CMS_DASHBOARD_TEST === '1'} client:only="react" />
+  <LocalCms page={Astro.props.page} hosted={process.env.CMS_HOSTED === '1'} client:only="react" />
 </PublicLayout>

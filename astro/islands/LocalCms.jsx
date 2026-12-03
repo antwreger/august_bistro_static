@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
-import { Wine, Utensils, Clock3, Contact, Newspaper, CalendarDays, LogOut, Menu, Ellipsis, ArrowUpRight, CircleCheck, X } from 'lucide-react'
+import { Wine, Utensils, Clock3, Contact, Newspaper, CalendarDays, LogOut, Menu, Ellipsis, ArrowUpRight, CircleCheck, LoaderCircle, X } from 'lucide-react'
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
 import ContactManager from './ContactManager'
 import CmsHistoryDialog from '../../src/components/admin/CmsHistoryDialog'
-import { CmsPageHeaderEnvironment } from '../../src/components/admin/CmsPageHeader'
 import { confirmDiscardChanges } from '../../src/hooks/useCmsUnsavedChanges'
 import BottleManager from '../../src/components/admin/BottleManager'
 import { cmsPublicationLockEvent, localCmsRequest } from '../../src/utils/localCmsData'
@@ -19,7 +18,7 @@ const sections = {
   news: { label: 'Aktuellt', Icon: Newspaper, publicUrl: '/aktuellt' },
   tastings: { label: 'Provningar', Icon: CalendarDays, publicUrl: '/dryckesprovningar' },
 }
-export default function LocalCms({ page = 'bottles', hosted = false, testMode = false }) {
+export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [session, setSession] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
   const [status, setStatus] = useState(null)
@@ -29,6 +28,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const refreshTimer = useRef(null)
   const publicationChannel = useRef(null)
   const publicationStatus = useRef(null)
+  const publicationSplash = useRef(null)
   const [publicationError, setPublicationError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,6 +51,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const sectionActions = useRef(null)
   const [sectionActionsOpen, setSectionActionsOpen] = useState(false)
   const publicationInProgress = publishing || !!status?.running
+  const showPublicationSplash = !publicationError && (publishing || (!!status?.running && !statusUnavailable && !status.lastError))
   const refresh = useCallback(async () => {
     clearTimeout(refreshTimer.current)
     const request = ++statusRequest.current
@@ -145,12 +146,16 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   }, [session, status?.running, publishing, checkingStatus, refresh])
 
   useEffect(() => {
-    if (!publicationInProgress) return
-    const focused = document.activeElement
-    if (focused === document.body || focused?.closest('.cms-workspace-scroll, .cms-publish-button')) {
-      publicationStatus.current?.focus({ preventScroll: true })
+    if (!session || !showPublicationSplash) return
+    const dialog = publicationSplash.current
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      if (!dialog.parentElement?.querySelector('dialog[open]')) {
+        publicationStatus.current?.focus({ preventScroll: true })
+      }
     }
-  }, [publicationInProgress])
+  }, [session, showPublicationSplash])
 
   useEffect(() => {
     if (!session || !window.visualViewport) return
@@ -340,7 +345,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
     </div>
   </div>
 
-  return <CmsPageHeaderEnvironment testMode={testMode}><div className="admin-layout cms-admin" data-keyboard-open={keyboardOpen || undefined} data-publication-lock={publicationInProgress || undefined}>
+  return <div className="admin-layout cms-admin" data-keyboard-open={keyboardOpen || undefined} data-publication-lock={publicationInProgress || undefined}>
     <aside className="admin-sidebar" onKeyDown={event => {
       if (event.key === 'Escape' && navOpen) {
         setNavOpen(false)
@@ -441,5 +446,14 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
         </button>
       </footer>
     </main>
-  </div></CmsPageHeaderEnvironment>
+    <dialog ref={publicationSplash} className="cms-publication-splash"
+      aria-labelledby="cms-publication-splash-title" aria-describedby="cms-publication-splash-description"
+      onCancel={event => event.preventDefault()}>
+      <div className="cms-publication-splash-content">
+        <LoaderCircle className="cms-publication-spinner" size={40} aria-hidden="true" />
+        <h2 id="cms-publication-splash-title">Publicerar ändringar</h2>
+        <p id="cms-publication-splash-description">Redigeringen är pausad.</p>
+      </div>
+    </dialog>
+  </div>
 }
