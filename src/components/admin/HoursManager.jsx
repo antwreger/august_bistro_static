@@ -1,3 +1,4 @@
+import CmsEditorLayout from './CmsEditorLayout'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import { getAdminHours, saveHours } from '../../utils/dataProvider'
@@ -82,11 +83,30 @@ export default function HoursManager({ onSaved }) {
         <h1>Öppettider</h1>
       </div>
 
-      <div className="hours-grid">
-        {/* Editor Form */}
+      <CmsEditorLayout previewLabel="Så visas öppettiderna" preview={
+          <div className="preview-box">
+            <h2 className="preview-box-title">Öppettider</h2>
+            <p className="preview-box-content">
+              {data.line1 || 'Rad 1...'}
+              <br />
+              {data.line2 || 'Rad 2...'}
+              <br />
+              {data.line3 || 'Rad 3...'}
+            </p>
+            {data.extraLines && data.extraLines.length > 0 && (
+              <div className="margin-top-medium">
+                {data.extraLines.map((l, i) => (
+                  <p key={i} className="preview-box-content text-color-brand">
+                    {l}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+      }>
         <div className="manager-card">
-          <h2>Redigera Tider</h2>
-          <p className="text-color-muted margin-bottom-large">
+          <h2>Ordinarie öppettider</h2>
+          <p className="cms-field-help cms-form-intro">
             Dessa rader visas i "Hitta Oss"-sektionen.
           </p>
 
@@ -122,17 +142,15 @@ export default function HoursManager({ onSaved }) {
             </div>
 
             {/* Extra Info Section */}
-            <div className="margin-top-large border-top-dark padding-top-large">
-              <label className="form-label margin-bottom-medium info">
-                Extra Information (t.ex. Helgdagar)
-              </label>
+            <div className="cms-form-section">
+              <h3 className="cms-field-section">Avvikande öppettider och information</h3>
               {data.extraLines &&
                 data.extraLines.map((line, idx) => (
                   <div
                     key={idx}
                     className="layout-flex gap-small margin-bottom-small extras"
                   >
-                    <input disabled={saving}
+                    <input disabled={saving} aria-label={`Extrarad ${idx + 1}`}
                       value={line}
                       onChange={(e) =>
                         handleExtraLineChange(idx, e.target.value)
@@ -160,43 +178,19 @@ export default function HoursManager({ onSaved }) {
               </button>
             </div>
 
-            <div className="form-actions width-full margin-top-large">
+            <div className="form-actions cms-form-actions">
               <button disabled={saving}
                 type="submit"
-                className="btn-primary width-full btn-flex justify-content-center"
+                className="btn-primary btn-flex"
               >
-                <Save size={18} /> Spara Ändringar
+                <Save size={16} aria-hidden="true" /> {saving ? 'Sparar…' : 'Spara ändringar'}
               </button>
             </div>
 
             {msg && <p role="status">{msg}</p>}
           </form>
         </div>
-
-        {/* Live Preview */}
-        <div className="manager-card preview-card">
-          <h2 className="preview-heading">Förhandsvisning</h2>
-          <div className="preview-box">
-            <h2 className="preview-box-title">Öppettider</h2>
-            <p className="preview-box-content">
-              {data.line1 || 'Rad 1...'}
-              <br />
-              {data.line2 || 'Rad 2...'}
-              <br />
-              {data.line3 || 'Rad 3...'}
-            </p>
-            {data.extraLines && data.extraLines.length > 0 && (
-              <div className="margin-top-medium">
-                {data.extraLines.map((l, i) => (
-                  <p key={i} className="preview-box-content text-color-brand">
-                    {l}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      </CmsEditorLayout>
     </div>
   )
 }

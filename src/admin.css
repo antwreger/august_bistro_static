@@ -1556,3 +1556,8 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   outline: 2px solid var(--CTA_Color);
   outline-offset: 2px;
 }
+
+.cms-preview-toggle,
+.cms-row-action-label {
+  display: none;
+}

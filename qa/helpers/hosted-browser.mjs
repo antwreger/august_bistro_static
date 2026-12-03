@@ -62,7 +62,7 @@ export async function runBrowser({mf,jwt,f,origin}) {
     result.checks.push('Hosted form creates one bottle, retains stock and session after reload')
     await page.screenshot({path:join(out,'cms-desktop.png'),fullPage:false})
     await page.goto(origin+'/ab-admin-portal/news',{waitUntil:'networkidle'})
-    await page.getByRole('button',{name:'Skapa händelse',exact:true}).click()
+    await page.getByRole('button',{name:'Lägg till nyhet',exact:true}).click()
     await page.getByLabel('Rubrik',{exact:true}).fill('Hosted QA artikel')
     await page.getByLabel('Datum',{exact:true}).fill('2026-12-01')
     await page.getByLabel('Kort utdrag (visas i listan)',{exact:true}).fill('Ingress åäö')

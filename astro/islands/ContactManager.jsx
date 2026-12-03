@@ -1,7 +1,18 @@
 import { useEffect, useState, useRef } from 'react'
 import { localCmsRequest } from '../../src/utils/localCmsData'
 
-const labels = { street: 'Gatuadress', postalCode: 'Postnummer', city: 'Ort', telephone: 'Telefon (+landsnummer)', phoneDisplay: 'Telefon (visning)', email: 'E-post' }
+const fieldGroups = [
+  { title: 'Adress', fields: [
+    { field: 'street', label: 'Gatuadress', wide: true },
+    { field: 'postalCode', label: 'Postnummer' },
+    { field: 'city', label: 'Ort' },
+  ] },
+  { title: 'Kontakt', fields: [
+    { field: 'telephone', label: 'Telefon (+landsnummer)', help: 'Används när en besökare trycker på telefonlänken.' },
+    { field: 'phoneDisplay', label: 'Telefon (visning)', help: 'Så skrivs numret på hemsidan.' },
+    { field: 'email', label: 'E-post', wide: true },
+  ] },
+]
 export default function ContactManager({ onSaved }) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false)
   const pending = useRef(false)
@@ -16,15 +27,31 @@ export default function ContactManager({ onSaved }) {
   return <div className="admin-content-area max-width-container">
     <div className="admin-page-header"><h1>Kontaktuppgifter</h1></div>
     {error && <p role="alert">{error}</p>}
-    {data && <form className="manager-card grid-form" onSubmit={save}>
-      <fieldset disabled={busy} className="bottle-editor-fields">
-        {Object.entries(labels).map(([field, label]) => <div className="form-group" key={field}>
-          <label className="form-label" htmlFor={'contact-' + field}>{label}</label>
-          <input required id={'contact-' + field} type={field === 'email' ? 'email' : 'text'} className="form-control" value={data.value[field]} onChange={event => { setData({ ...data, value: { ...data.value, [field]: event.target.value } }); setSaved(false) }} />
-        </div>)}
-        <button className="btn-primary" type="submit">Spara kontaktuppgifter</button>
-        {saved && <p role="status">Kontaktuppgifter sparade. Publicera separat.</p>}
-      </fieldset>
+    {!data && !error && <p role="status">Laddar kontaktuppgifter…</p>}
+    {data && <form className="manager-card cms-contact-form" onSubmit={save}>
+      {fieldGroups.map(({ title, fields }) => (
+        <fieldset key={title} disabled={busy} className="bottle-editor-fields cms-contact-group">
+          <legend className="cms-field-section">{title}</legend>
+          <div className="grid-form-2 cms-form-grid">
+            {fields.map(({ field, label, help, wide }) => (
+              <div className={`form-group${wide ? ' span-2' : ''}`} key={field}>
+                <label className="form-label" htmlFor={`contact-${field}`}>{label}</label>
+                <input required id={`contact-${field}`} type={field === 'email' ? 'email' : 'text'} className="form-control"
+                  aria-describedby={help ? `contact-help-${field}` : undefined}
+                  value={data.value[field]} onChange={event => {
+                    setData({ ...data, value: { ...data.value, [field]: event.target.value } })
+                    setSaved(false)
+                  }} />
+                {help && <p className="cms-field-help" id={`contact-help-${field}`}>{help}</p>}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div className="cms-form-actions">
+        <p role="status">{saved && 'Kontaktuppgifter sparade. Publicera separat.'}</p>
+        <button className="btn-primary" type="submit" disabled={busy}>{busy ? 'Sparar…' : 'Spara kontaktuppgifter'}</button>
+      </div>
     </form>}
   </div>
 }

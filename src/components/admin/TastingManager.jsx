@@ -1,3 +1,5 @@
+import CmsEditorLayout from './CmsEditorLayout'
+import CmsDialog from './CmsDialog'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import ReactQuill from 'react-quill-new'
@@ -83,6 +85,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
 
   // "Add Mode" uses a modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const addTrigger = useRef(null)
 
   // "Edit Mode"
   const [editingId, setEditingId] = useState(null)
@@ -145,7 +148,8 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
   }
 
   // --- Add Handling ---
-  const openAdd = () => {
+  const openAdd = event => {
+    addTrigger.current = event.currentTarget
     newItemId.current = crypto.randomUUID(); setSaveError('')
     setEditingId(null)
     setFormData(INITIAL_FORM)
@@ -265,8 +269,9 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
     }
 
     return (
-      <form onSubmit={handleSubmit} className="grid-form-2">
+      <form onSubmit={handleSubmit} className="grid-form-2 cms-form-grid">
         {saveError && <p role="alert" className="span-2">{saveError}</p>}
+        <h3 className="cms-field-section span-2">Tillfälle</h3>
         <div className="form-group span-2">
           <label className="form-label" htmlFor="tastingmanager-field-1">Titel</label>
           <input disabled={saving} id="tastingmanager-field-1"
@@ -335,34 +340,27 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
           />
         </div>
 
+        <h3 className="cms-field-section span-2">Innehåll</h3>
         <div className="form-group span-2">
-          <label className="form-label">Bild</label>
-          <div className="layout-flex gap-small">
-            <label className="upload-box-label">
-              <Upload size={14} className="mr-8" />
-              {formData.thumbnail ? 'Ändra bild' : 'Ladda upp bild'}
-              <input disabled={saving}
-                type="file"
-                hidden
-                onChange={handleImageUpload}
-                accept="image/*"
-              />
-            </label>
-            {formData.thumbnail && (
-              <button disabled={saving || uploading}
-                type="button"
-                className="btn-secondary danger"
-                onClick={() =>
-                  setFormData((current) => ({
-                    ...current,
-                    thumbnail: '',
-                  }))
-                }
-              >
-                <Trash2 size={14} className="mr-8" />
-                Ta bort bild
-              </button>
-            )}
+          <span className="form-label">Bild</span>
+          <div className="cms-image-field">
+            {formData.thumbnail && <img className="cms-image-thumb" src={formData.thumbnail} alt="" />}
+            <div className="cms-image-actions">
+              <label className="upload-box-label cms-image-select">
+                <Upload size={16} aria-hidden="true" />
+                {formData.thumbnail ? 'Byt bild' : 'Ladda upp bild'}
+                <input type="file" disabled={saving || uploading} onChange={handleImageUpload}
+                  accept="image/*" />
+              </label>
+              {formData.thumbnail && (
+                <button disabled={saving || uploading} type="button" className="btn-secondary danger"
+                  onClick={() => setFormData(current => ({ ...current, thumbnail: '' }))}>
+                  <Trash2 size={16} aria-hidden="true" />
+                  Ta bort bild
+                </button>
+              )}
+              {uploading && <p role="status" className="cms-field-help">Bearbetar bilden…</p>}
+            </div>
           </div>
         </div>
 
@@ -381,10 +379,10 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
         </div>
 
         <div className="form-group span-2">
-          <label className="form-label">Beskrivning</label>
-          <div className="quill-wrapper">
+          <span className="form-label" id="tasting-editor-label">Beskrivning</span>
+          <div className="quill-wrapper" role="group" aria-labelledby="tasting-editor-label">
             <ReactQuill
-                readOnly={saving}
+              readOnly={saving}
               theme="snow"
               modules={TASTING_EDITOR_MODULES}
               formats={TASTING_EDITOR_FORMATS}
@@ -397,16 +395,16 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
           </div>
         </div>
 
-        <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
+        <div className="span-2 cms-form-actions layout-flex gap-medium-small justify-content-end">
           <button disabled={saving || uploading}
             type="button"
-            className="btn-secondary danger"
+            className="btn-secondary"
             onClick={onCancel}
           >
             Avbryt
           </button>
           <button disabled={saving || uploading} type="submit" className="btn-primary">
-            Spara
+            {saving ? 'Sparar…' : 'Spara'}
           </button>
         </div>
       </form>
@@ -415,34 +413,29 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
 
   // Live preview rendering
   const renderLivePreview = () => (
-    <div className="h-100 flex-column">
-      <h2 className="preview-heading">Förhandsvisning</h2>
+    <div className="preview-card-mock">
+      {formData.thumbnail && (
+        <img
+          src={formData.thumbnail}
+          alt=""
+          className="preview-image"
+        />
+      )}
+      <div className="preview-card-body">
+        <h2 className="preview-title">{formData.title || 'Titel'}</h2>
+        <p className="preview-excerpt">
+          {formData.excerpt || 'Kort utdrag...'}
+        </p>
 
-      {/* Mocking the public card style */}
-      <div className="preview-card-mock">
-        {formData.thumbnail && (
-          <img
-            src={formData.thumbnail}
-            alt="preview"
-            className="preview-image"
-          />
-        )}
-        <div className="preview-card-body">
-          <h2 className="preview-title">{formData.title || 'Titel'}</h2>
-          <p className="preview-excerpt">
-            {formData.excerpt || 'Kort utdrag...'}
-          </p>
-
-          <div className="preview-footer">
-            <span className="preview-meta">
-              Datum: {formData.date || 'ÅÅÅÅ-MM-DD'}
-            </span>
-            <span className="preview-meta">
-              Tid: {formData.time || 'TT:MM'}
-            </span>
-            <span className="preview-meta">Pris: {formData.price} kr</span>
-            <span className="preview-meta">Platser: {formData.spots}</span>
-          </div>
+        <div className="preview-footer">
+          <span className="preview-meta">
+            Datum: {formData.date || 'ÅÅÅÅ-MM-DD'}
+          </span>
+          <span className="preview-meta">
+            Tid: {formData.time || 'TT:MM'}
+          </span>
+          <span className="preview-meta">Pris: {formData.price} kr</span>
+          <span className="preview-meta">Platser: {formData.spots}</span>
         </div>
       </div>
     </div>
@@ -458,13 +451,13 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
           className="btn-primary layout-row-center gap-small"
           onClick={openAdd}
         >
-          <Plus size={20} /> Skapa Ny
+          <Plus size={18} aria-hidden="true" /> Ny provning
         </button>
       </div>
 
       <div role="status">{removing && 'Tar bort provningen…'}</div>
       {saveError && !hasEditingId && !isAddModalOpen && <p role="alert">{saveError}</p>}
-      <div className="manager-grid tasting-manager-grid">
+      <div className="manager-grid tasting-manager-grid cms-editorial-grid">
         {items.map((item, index) => {
           const itemKey = `${item.id ?? 'missing-id'}-${index}`
           const isEditing = hasEditingId && editingId === item.id
@@ -480,24 +473,11 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
           // --- EDIT MODE (Two Columns) ---
           if (isEditing) {
             return (
-              <div
-                key={itemKey}
-                className="manager-card full-width-card border-color-brand"
-              >
-                <div className="margin-bottom-xl">
-                  <h2 className="text-color-brand margin-none">
-                    Redigera: {item.title}
-                  </h2>
-                </div>
-
-                <div className="split-layout">
-                  {/* Left: Form */}
-                  <div>
-                    {renderTastingForm(cancelInlineEdit)}
-                  </div>
-                  {/* Right: Preview */}
-                  <div>{renderLivePreview()}</div>
-                </div>
+              <div key={itemKey} className="manager-card full-width-card cms-editor-card">
+                <h2 className="cms-editor-title">Redigera provning</h2>
+                <CmsEditorLayout preview={renderLivePreview()} previewLabel="Så visas provningen">
+                  {renderTastingForm(cancelInlineEdit)}
+                </CmsEditorLayout>
               </div>
             )
           }
@@ -506,7 +486,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
           return (
             <div
               key={itemKey}
-              className={`manager-card ${isExpanded ? 'card-active full-width-card' : 'cursor-pointer'}`}
+              className={`manager-card ${isExpanded ? 'card-active full-width-card' : 'cursor-pointer cms-editorial-item'}`}
               onClick={
                 saving || isExpanded ? undefined : () => toggleExpand(itemKey)
               }
@@ -559,7 +539,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
                   </div>
                   <div className="text-color-muted line-height-relaxed">
                     <div
-                      className="ql-editor tasting-preview-rich-text"
+                      className="ql-editor tasting-preview-rich-text cms-public-preview"
                       dangerouslySetInnerHTML={{
                         __html: sanitizeRichTextHtml(item.details),
                       }}
@@ -592,10 +572,10 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
                     </button>
                   )}
                   <button disabled={saving || uploading} aria-label="Redigera"
-                    className="btn-icon"
+                    className="btn-icon cms-row-edit"
                     onClick={(e) => startInlineEdit(e, item)}
                   >
-                    <Edit2 size={18} />
+                    <Edit2 size={16} aria-hidden="true" /><span className="cms-row-action-label">Redigera</span>
                   </button>
                   <button disabled={saving || uploading} aria-label="Ta bort"
                     className="btn-icon text-alert"
@@ -618,24 +598,21 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
 
       {/* Add Modal */}
       {isAddModalOpen && (
-        <div className="modal-overlay" onClick={() => { if (!saving && !uploading) setIsAddModalOpen(false) }}>
-          <div
-            className="manager-card modal-content large"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="layout-row-between margin-bottom-xl editor-header">
-              <h2 className="margin-none">Ny Provning</h2>
-              <button disabled={saving || uploading} aria-label="Stäng"
-                className="btn-icon text-alert"
-                onClick={() => { if (!saving && !uploading) setIsAddModalOpen(false) }}
-              >
-                <X size={24} />
+        <CmsDialog titleId="new-tasting-title" onClose={() => setIsAddModalOpen(false)}
+          opener={addTrigger.current} busy={saving || uploading} closeOnBackdrop>
+          <div className="manager-card modal-content large cms-editor-card">
+            <div className="layout-row-between editor-header cms-editor-header">
+              <h2 id="new-tasting-title">Ny provning</h2>
+              <button type="button" disabled={saving || uploading} aria-label="Stäng"
+                className="btn-icon" onClick={() => setIsAddModalOpen(false)}>
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
-            {/* For modal add, we might not need split view, keeping standard */}
-            {renderTastingForm(() => setIsAddModalOpen(false))}
+            <CmsEditorLayout preview={renderLivePreview()} previewLabel="Så visas provningen">
+              {renderTastingForm(() => setIsAddModalOpen(false))}
+            </CmsEditorLayout>
           </div>
-        </div>
+        </CmsDialog>
       )}
     </div>
   )

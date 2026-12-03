@@ -1,3 +1,4 @@
+import CmsDialog from './CmsDialog'
 import React, { useState, useEffect, useRef } from 'react'
 import { loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
@@ -18,6 +19,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
   const [retry, setRetry] = useState(0)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  const itemTrigger = useRef(null)
   const [editingItem, setEditingItem] = useState(null)
   const [editingSectionIndex, setEditingSectionIndex] = useState(null)
   const [editingSectionTitle, setEditingSectionTitle] = useState('')
@@ -137,7 +139,8 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
     void saveAndExit(updated, 'Tar bort rätten…')
   }
 
-  function openEditItem(sectionIndex, itemIndex, item = null) {
+  function openEditItem(event, sectionIndex, itemIndex, item = null) {
+    itemTrigger.current = event.currentTarget
     const isNew = item === null
     const initialData = item || {
       name: '',
@@ -206,7 +209,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
       {sections.map((section, secIdx) => (
         <div
           key={section.id ?? secIdx}
-          className="manager-card margin-bottom-xxl padding-none overflow-clip"
+          className="manager-card cms-menu-section margin-bottom-xxl padding-none overflow-clip"
         >
           <div className="section-header layout-row-between">
             {!removalMessage && editingSectionIndex === secIdx ? (
@@ -302,7 +305,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
 
                 <div className="layout-flex gap-small margin-top-tiny">
                   <button aria-label="Redigera"
-                    onClick={() => openEditItem(secIdx, itemIdx, item)}
+                    onClick={event => openEditItem(event, secIdx, itemIdx, item)}
                     className="btn-icon"
                     title="Redigera"
                   >
@@ -321,7 +324,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
 
             <div className="margin-top-large">
               <button
-                onClick={() => openEditItem(secIdx)}
+                onClick={event => openEditItem(event, secIdx)}
                 className="btn-secondary layout-row-center gap-small"
               >
                 <PlusCircle size={16} /> Lägg till rätt
@@ -349,92 +352,92 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
       </div>
 
       {editingItem && (
-        <div className="modal-overlay">
-          <div
-            className="manager-card modal-content"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="layout-row-between margin-bottom-large editor-header">
-              <h2 className="margin-none">
+        <CmsDialog titleId="dish-editor-title" onClose={() => setEditingItem(null)}
+          opener={itemTrigger.current} busy={saving}>
+          <div className="manager-card modal-content cms-editor-card cms-dish-editor">
+            <div className="layout-row-between editor-header cms-editor-header">
+              <h2 id="dish-editor-title" className="margin-none">
                 {editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}
               </h2>
-              <button aria-label="Stäng"
+              <button type="button" aria-label="Stäng" disabled={saving}
                 onClick={() => setEditingItem(null)}
-                className="btn-icon text-alert"
+                className="btn-icon"
               >
                 <X size={24} />
               </button>
             </div>
 
             {saveError && <p role="alert">{saveError}</p>}
-            <div className="grid-gap-regular">
-              <div>
-                <label className="form-label" htmlFor="foodmenumanager-field-1">Maträtt</label>
-                <input id="foodmenumanager-field-1"
-                  value={editingItem.name}
-                  onChange={(e) =>
-                    setEditingItem({ ...editingItem, name: e.target.value })
-                  }
-                  className="form-control"
-                  placeholder="T.ex. Toast Skagen"
-                />
+            <form onSubmit={event => { event.preventDefault(); saveItemEdit() }}>
+              <div className="grid-gap-regular">
+                <div>
+                  <label className="form-label" htmlFor="foodmenumanager-field-1">Maträtt</label>
+                  <input id="foodmenumanager-field-1"
+                    value={editingItem.name}
+                    onChange={(e) =>
+                      setEditingItem({ ...editingItem, name: e.target.value })
+                    }
+                    className="form-control"
+                    placeholder="T.ex. Toast Skagen"
+                  />
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="foodmenumanager-field-2">Pris</label>
+                  <input id="foodmenumanager-field-2"
+                    value={editingItem.price}
+                    onChange={(e) =>
+                      setEditingItem({ ...editingItem, price: e.target.value })
+                    }
+                    className="form-control"
+                    placeholder="T.ex. 145kr"
+                  />
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="foodmenumanager-field-3">Ingredienser / Beskrivning</label>
+                  <textarea id="foodmenumanager-field-3"
+                    value={editingItem.ingredients}
+                    onChange={(e) =>
+                      setEditingItem({
+                        ...editingItem,
+                        ingredients: e.target.value,
+                      })
+                    }
+                    className="form-control"
+                    rows={3}
+                    placeholder="räkor - majjo - dill..."
+                  />
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="foodmenumanager-field-4">Tillval (ett per rad)</label>
+                  <textarea id="foodmenumanager-field-4"
+                    value={editingItem.addonsText}
+                    onChange={(e) =>
+                      setEditingItem({
+                        ...editingItem,
+                        addonsText: e.target.value,
+                      })
+                    }
+                    className="form-control monospace"
+                    rows={3}
+                    placeholder="Extra sås 20kr&#10;Glutenfritt bröd 10kr"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="form-label" htmlFor="foodmenumanager-field-2">Pris</label>
-                <input id="foodmenumanager-field-2"
-                  value={editingItem.price}
-                  onChange={(e) =>
-                    setEditingItem({ ...editingItem, price: e.target.value })
-                  }
-                  className="form-control"
-                  placeholder="T.ex. 145kr"
-                />
-              </div>
-              <div>
-                <label className="form-label" htmlFor="foodmenumanager-field-3">Ingredienser / Beskrivning</label>
-                <textarea id="foodmenumanager-field-3"
-                  value={editingItem.ingredients}
-                  onChange={(e) =>
-                    setEditingItem({
-                      ...editingItem,
-                      ingredients: e.target.value,
-                    })
-                  }
-                  className="form-control"
-                  rows={3}
-                  placeholder="räkor - majjo - dill..."
-                />
-              </div>
-              <div>
-                <label className="form-label" htmlFor="foodmenumanager-field-4">Tillval (ett per rad)</label>
-                <textarea id="foodmenumanager-field-4"
-                  value={editingItem.addonsText}
-                  onChange={(e) =>
-                    setEditingItem({
-                      ...editingItem,
-                      addonsText: e.target.value,
-                    })
-                  }
-                  className="form-control monospace"
-                  rows={3}
-                  placeholder="Extra sås 20kr&#10;Glutenfritt bröd 10kr"
-                />
-              </div>
-            </div>
 
-            <div className="layout-flex gap-medium-small margin-top-large justify-content-end">
-              <button
-                onClick={() => setEditingItem(null)}
-                className="btn-secondary danger"
-              >
-                Avbryt
-              </button>
-              <button className="btn-primary" onClick={saveItemEdit}>
-                Spara
-              </button>
-            </div>
+              <div className="cms-form-actions layout-flex gap-medium-small margin-top-large justify-content-end">
+                <button type="button" disabled={saving}
+                  onClick={() => setEditingItem(null)}
+                  className="btn-secondary"
+                >
+                  Avbryt
+                </button>
+                <button type="submit" className="btn-primary" disabled={saving}>
+                  {saving ? 'Sparar…' : 'Spara'}
+                </button>
+              </div>
+            </form>
           </div>
-        </div>
+        </CmsDialog>
       )}
     </fieldset>
   )

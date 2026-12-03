@@ -309,7 +309,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange }) 
         </div>
       </div>
 
-      <div className="search-bar-row">
+      <div className="search-bar-row" role="search">
         <Search size={20} color="#666" />
         <input
           type="text"
@@ -363,31 +363,31 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange }) 
               </div>
 
               {isExpanded && (
-                <div className="bottle-public-preview" onClick={event => event.stopPropagation()}>
+                <div className="bottle-public-preview cms-public-preview" onClick={event => event.stopPropagation()}>
                   <p>Förhandsvisning av den publika dryckeslistan</p>
                   <ul className="dryck-list"><DrinkCard item={item} defaultExpanded /></ul>
                 </div>
               )}
 
               <div className="card-actions-bottom">
-                <button aria-label="Förhandsgrandska"
+                <button aria-label="Förhandsgranska"
                   type="button"
                   className="btn-icon"
                   onClick={(e) => {
                     e.stopPropagation()
                     toggleExpand(item.id)
                   }}
-                  title="Förhandsgrandska"
+                  title="Förhandsgranska"
                 >
                   <Eye size={18} />
                 </button>
                 <button aria-label="Redigera"
                   type="button"
-                  className="btn-icon"
+                  className="btn-icon cms-row-edit"
                   onClick={(e) => openEditModal(e, item)}
                   title="Redigera"
                 >
-                  <Edit2 size={18} />
+                  <Edit2 size={16} aria-hidden="true" /><span className="cms-row-action-label">Redigera</span>
                 </button>
                 {onHistory && <button type="button" className="btn-icon" aria-label="Historik"
                   onClick={event => { event.stopPropagation(); onHistory(item) }} title="Historik"><History size={18} /></button>}
@@ -415,12 +415,12 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange }) 
       {isModalOpen && (
         <dialog ref={dialogRef} className="bottle-editor-dialog" aria-labelledby="bottle-editor-title" onCancel={(event) => { event.preventDefault(); closeEditor() }}>
           <div
-            className="manager-card modal-content large"
+            className="manager-card modal-content large cms-editor-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="layout-row-between margin-bottom-xl editor-header">
+            <div className="layout-row-between editor-header cms-editor-header">
               <h2 id="bottle-editor-title" className="margin-none">
-                {hasEditingId ? 'Redigera Flaska' : 'Lägg till Flaska'} (
+                {hasEditingId ? 'Redigera flaska' : 'Lägg till flaska'} (
                 {activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})
               </h2>
               <button aria-label="Stäng"
@@ -434,8 +434,8 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange }) 
 
             <form onSubmit={handleSubmit}>
               {saveError && <p role="alert">{saveError}</p>}
-              <fieldset disabled={saving} className="grid-form-2 bottle-editor-fields">
-              <label className="span-2"><input type="checkbox" checked={formData.isActive}
+              <fieldset disabled={saving} className="grid-form-2 bottle-editor-fields cms-form-grid">
+              <label className="span-2 cms-checkbox"><input type="checkbox" checked={formData.isActive}
                 onChange={event => setFormData({ ...formData, isActive: event.target.checked })} /> Visa i den publika dryckeslistan</label>
               <div className="form-group">
                 <label className="form-label" htmlFor="bottlemanager-field-1">Destilleri</label>
@@ -615,10 +615,10 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange }) 
                 />
               </div>
 
-              <div className="span-2 layout-flex gap-medium-small margin-top-medium justify-content-end">
+              <div className="span-2 cms-form-actions layout-flex gap-medium-small justify-content-end">
                 <button
                   type="button"
-                  className="btn-secondary danger"
+                  className="btn-secondary"
                   onClick={closeEditor}
                 >
                   Avbryt

@@ -3,6 +3,7 @@ import PublicLayout from '../../layouts/PublicLayout.astro'
 import LocalCms from '../../islands/LocalCms'
 import quillStyles from 'react-quill-new/dist/quill.snow.css?url'
 import adminStyles from '../../../src/admin.css?url'
+import cmsStyles from '../../styles/cms.css?url'
 export function getStaticPaths() {
   return [undefined, 'bottles', 'menu', 'hours', 'contact', 'news', 'tastings'].map(path => ({ params: { path }, props: { page: path || 'bottles' } }))
 }
@@ -11,5 +12,6 @@ export function getStaticPaths() {
   <!-- Separate stylesheet: CMS rules must never enter the shared public bundle. -->
   <link rel="stylesheet" href={adminStyles} />
   <link rel="stylesheet" href={quillStyles} />
+  <link rel="stylesheet" href={cmsStyles} />
   <LocalCms page={Astro.props.page} hosted={process.env.CMS_HOSTED === '1'} client:only="react" />
 </PublicLayout>

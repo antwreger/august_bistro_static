@@ -1,3 +1,4 @@
+import CmsEditorLayout from './CmsEditorLayout'
 import LoadError from '../LoadError'
 import React, { useEffect, useRef, useState, useMemo } from 'react'
 import ReactQuill from 'react-quill-new'
@@ -264,22 +265,24 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
     return (
       <div className="manager-card position-relative">
         <div className="admin-page-header layout-row-between editor-header">
-          <h2>Förhandsgrandska</h2>
+          <h2>Förhandsgranska nyhet</h2>
           <button disabled={saving || uploading} aria-label="Stäng" className="btn-icon" onClick={() => setPreviewItem(null)}>
             <X size={24} />
           </button>
         </div>
-        <div className="news-preview-header">
-          <h1 className="news-preview-title">{previewItem.title}</h1>
-          <small className="news-meta">{previewItem.date}</small>
-          <p className="news-excerpt">{previewItem.excerpt}</p>
+        <div className="cms-public-preview">
+          <div className="news-preview-header">
+            <h1 className="news-preview-title">{previewItem.title}</h1>
+            <small className="news-meta">{previewItem.date}</small>
+            <p className="news-excerpt">{previewItem.excerpt}</p>
+          </div>
+          <div
+            className="ql-editor"
+            dangerouslySetInnerHTML={{
+              __html: sanitizeRichTextHtml(previewItem.content),
+            }}
+          />
         </div>
-        <div
-          className="ql-editor"
-          dangerouslySetInnerHTML={{
-            __html: sanitizeRichTextHtml(previewItem.content),
-          }}
-        />
       </div>
     )
   }
@@ -289,85 +292,96 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
 
   if (isEditing) {
     return (
-      <div className="manager-card">
-        <div className="admin-page-header layout-row-between editor-header">
-          <h2>{hasItemId(formData.id) ? 'Redigera Nyhet' : 'Skapa Nyhet'}</h2>
-          <button disabled={saving || uploading} aria-label="Stäng"
-            className="btn-icon text-alert"
+      <div className="manager-card cms-editor-card">
+        <div className="layout-row-between editor-header cms-editor-header">
+          <h2>{hasItemId(formData.id) ? 'Redigera nyhet' : 'Nyhet'}</h2>
+          <button type="button" disabled={saving || uploading} aria-label="Stäng"
+            className="btn-icon"
             onClick={() => setIsEditing(false)}
           >
             <X size={24} />
           </button>
         </div>
 
-        <form onSubmit={handleSave}>
-          {saveError && <p role="alert">{saveError}</p>}
-          <div className="form-group">
-            <label className="form-label" htmlFor="newsmanager-field-1">Rubrik</label>
-            <input disabled={saving} id="newsmanager-field-1"
-              required
-              value={formData.title}
-              onChange={(e) =>
-                setFormData({ ...formData, title: e.target.value })
-              }
-              className="form-control"
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="newsmanager-field-2">Datum</label>
-            <input disabled={saving} id="newsmanager-field-2"
-              type="date"
-              required
-              value={formData.date}
-              onChange={(e) =>
-                setFormData({ ...formData, date: e.target.value })
-              }
-              className="form-control"
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="newsmanager-field-3">Kort utdrag (visas i listan)</label>
-            <textarea disabled={saving} id="newsmanager-field-3"
-              required
-              rows={3}
-              value={formData.excerpt}
-              onChange={(e) =>
-                setFormData({ ...formData, excerpt: e.target.value })
-              }
-              className="form-control"
-            />
-          </div>
-
-          <div className="form-group margin-bottom-xl">
-            <label className="form-label">Innehåll</label>
-            <div className="quill-wrapper">
-              <ReactQuill
-                readOnly={saving}
-                ref={quillRef}
-                theme="snow"
-                modules={modules}
-                value={formData.content}
-                onChange={(val) => setFormData({ ...formData, content: val })}
-                className="quill-editor-custom"
+        <CmsEditorLayout previewLabel="Så visas nyheten i listan" preview={
+          <article className="news-card">
+            <div className="news-wrapper">
+              <small className="news-date">{formData.date}</small>
+              <h3 className="news-title">{formData.title || 'Rubrik'}</h3>
+              <p className="news-excerpt">{formData.excerpt || 'Kort utdrag'}</p>
+            </div>
+          </article>
+        }>
+          <form onSubmit={handleSave} className="grid-form-2 cms-form-grid">
+            {saveError && <p role="alert" className="span-2">{saveError}</p>}
+            <div className="form-group span-2">
+              <label className="form-label" htmlFor="newsmanager-field-1">Rubrik</label>
+              <input disabled={saving} id="newsmanager-field-1"
+                required
+                value={formData.title}
+                onChange={(e) =>
+                  setFormData({ ...formData, title: e.target.value })
+                }
+                className="form-control"
               />
             </div>
-          </div>
 
-          <div className="form-actions layout-flex gap-regular">
-            <button disabled={saving || uploading} type="submit" className="btn-primary btn-flex">
-              <Save size={18} /> Spara
-            </button>
-            <button disabled={saving || uploading}
-              type="button"
-              onClick={() => setIsEditing(false)}
-              className="btn-secondary danger"
-            >
-              Avbryt
-            </button>
-          </div>
-        </form>
+            <div className="form-group">
+              <label className="form-label" htmlFor="newsmanager-field-2">Datum</label>
+              <input disabled={saving} id="newsmanager-field-2"
+                type="date"
+                required
+                value={formData.date}
+                onChange={(e) =>
+                  setFormData({ ...formData, date: e.target.value })
+                }
+                className="form-control"
+              />
+            </div>
+
+            <div className="form-group span-2">
+              <label className="form-label" htmlFor="newsmanager-field-3">Kort utdrag (visas i listan)</label>
+              <textarea disabled={saving} id="newsmanager-field-3"
+                required
+                rows={3}
+                value={formData.excerpt}
+                onChange={(e) =>
+                  setFormData({ ...formData, excerpt: e.target.value })
+                }
+                className="form-control"
+              />
+            </div>
+
+            <div className="form-group span-2">
+              <span className="form-label" id="news-editor-label">Innehåll</span>
+              <div className="quill-wrapper" role="group" aria-labelledby="news-editor-label">
+                <ReactQuill
+                  readOnly={saving}
+                  ref={quillRef}
+                  theme="snow"
+                  modules={modules}
+                  value={formData.content}
+                  onChange={(val) => setFormData({ ...formData, content: val })}
+                  className="quill-editor-custom"
+                />
+              </div>
+            </div>
+
+            <div className="span-2 cms-form-actions form-actions layout-flex gap-regular">
+              {uploading && <p role="status" className="cms-field-help">Bearbetar bilden…</p>}
+              <button disabled={saving || uploading}
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="btn-secondary"
+              >
+                Avbryt
+              </button>
+              <button disabled={saving || uploading} type="submit" className="btn-primary btn-flex">
+                <Save size={16} aria-hidden="true" /> {saving ? 'Sparar…' : 'Spara'}
+              </button>
+            </div>
+          </form>
+        </CmsEditorLayout>
       </div>
     )
   }
@@ -377,17 +391,17 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
       <div className="admin-page-header layout-row-between">
         <h1>Aktuellt</h1>
         <button disabled={saving || uploading} className="btn-primary btn-flex" onClick={handleAddNew}>
-          <Plus size={18} /> Skapa händelse
+          <Plus size={18} /> Lägg till nyhet
         </button>
       </div>
 
       <div role="status">{removing && 'Tar bort nyheten…'}</div>
       {saveError && <p role="alert">{saveError}</p>}
-      <div className="manager-grid">
+      <div className="manager-grid cms-editorial-grid">
         {news.map((item) => (
           <div
             key={item.id}
-            className="manager-card event-card cursor-pointer"
+            className="manager-card event-card cursor-pointer cms-editorial-item"
             onClick={saving ? undefined : () => setPreviewItem(item)}
           >
             <div className="layout-row-between margin-bottom-small">
@@ -415,10 +429,10 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
                   e.stopPropagation()
                   handleEdit(item)
                 }}
-                className="btn-icon"
+                className="btn-icon cms-row-edit"
                 title="Redigera"
               >
-                <Edit2 size={18} />
+                <Edit2 size={16} aria-hidden="true" /><span className="cms-row-action-label">Redigera</span>
               </button>
               <button disabled={saving || uploading} aria-label="Ta bort"
                 onClick={(e) => {
