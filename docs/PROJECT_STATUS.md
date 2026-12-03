@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Mobilmenyns placering vid återgång från redigerare 2026-12-03
+
+Fokus återställs utan att webbläsaren rullar hela dokumentet. Endast CMS-arbetsytan rullas för att visa listans öppningsknapp eller redigerarens sidhuvud. Dokumentet hålls stilla medan dashboarden är öppen, så att mobilmenyns safe-area-utrymme inte rullas bort. Astro-bygget och 67 tester passerar, inklusive regression för återställt fokus och begränsning till arbetsytans scroll. Mobilens befintliga flödestest har även fått kontroll av oförändrad menyplacering. Webbläsartest och verifiering på verklig iPhone återstår eftersom den lokala miljön blockerar server och webbläsarstart.
+
 ## Kod samlad på main 2026-12-03
 
 `main` är nu enda kodbranch och avsedd källa för Cloudflare-betan. De tidigare kodbrancherna `empty-dashboard-beta`, `phase-1-beta-release` och `backup/initial-main` har tagits bort. Dashboardens senaste förbättringar från testbranchens kod bevaras på `main`, inklusive gemensamma sektionskontroller, kompakt matmeny, mobilmeny och redigerarens tillbaka-knapp. Ifyllda menyval och fokusmarkering i befintliga fältramar ingår. Det privata innehållsrepots aktiva `dashboard-test` är en separat datakälla och ändras inte vid kodstädningen.

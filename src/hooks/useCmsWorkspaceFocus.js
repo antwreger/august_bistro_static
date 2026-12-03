@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { focusCmsWorkspaceTarget } from '../utils/cmsWorkspaceFocus'
 
 export default function useCmsWorkspaceFocus(workspaceOpen) {
   const listTitle = useRef(null)
@@ -8,7 +9,7 @@ export default function useCmsWorkspaceFocus(workspaceOpen) {
   useEffect(() => {
     if (!workspaceOpen && openerId.current) {
       const opener = document.getElementById(openerId.current) || listTitle.current
-      opener?.focus()
+      focusCmsWorkspaceTarget(opener)
       openerId.current = null
     }
   }, [workspaceOpen])

@@ -7,7 +7,7 @@ export default function CmsWorkspaceHeader({ title, titleRef, onBack, busy }) {
 
   useLayoutEffect(() => {
     titleRef.current?.focus({ preventScroll: true })
-    header.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    header.current?.closest('.cms-workspace-scroll')?.scrollTo({ top: 0, behavior: 'instant' })
   }, [titleRef])
 
   return <div ref={header}>

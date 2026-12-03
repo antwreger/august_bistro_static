@@ -1,4 +1,16 @@
 /* Dashboard tokens live here. The public layout and legacy Admin do not load this sheet. */
+html:has(.admin-layout.cms-admin) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body:has(.admin-layout.cms-admin) {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
 .cms-admin {
   --cms-canvas: #000;
   --cms-panel: #0d0d0d;

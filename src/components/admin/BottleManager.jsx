@@ -1,4 +1,5 @@
 import DrinkCard from '../DrinkCard'
+import { focusCmsWorkspaceTarget } from '../../utils/cmsWorkspaceFocus'
 import CmsSaveButton from './CmsSaveButton'
 import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import BottleList from './BottleList'
@@ -147,7 +148,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
       const opener = editorOpener.current
       if (opener) {
         const target = opener.isConnected && opener.getClientRects().length ? opener : listTitle.current
-        target?.focus()
+        focusCmsWorkspaceTarget(target)
         editorOpener.current = null
       }
       return

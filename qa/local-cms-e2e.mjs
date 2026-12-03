@@ -150,6 +150,7 @@ try {
   const editFromList = addedCard.getByRole('button', { name: `Redigera ${created.name}`, exact: true })
   await editFromList.scrollIntoViewIfNeeded()
   assert.ok(await page.locator('.cms-workspace-scroll').evaluate(el => el.scrollTop > 0))
+  const sidebarTop = await page.locator('.admin-sidebar').evaluate(el => el.getBoundingClientRect().top)
   await editFromList.click()
   const backToList = page.getByRole('button', { name: 'Tillbaka till listan', exact: true })
   const landing = await backToList.evaluate(button => {
@@ -161,6 +162,8 @@ try {
   assert.deepEqual(landing, { visible: true, focusedHeading: true })
   await backToList.click()
   assert.ok(await editFromList.evaluate(button => document.activeElement === button))
+  assert.equal(await page.evaluate(() => window.scrollY), 0)
+  assert.equal(await page.locator('.admin-sidebar').evaluate(el => el.getBoundingClientRect().top), sidebarTop)
   results.checks.push('Back to list is in the viewport when opening a bottle from a scrolled mobile list and restores focus')
   const deletionSaved = page.waitForResponse(response =>
     response.request().method() === 'DELETE' && new URL(response.url()).pathname === `/_cms/items/${created.id}`
