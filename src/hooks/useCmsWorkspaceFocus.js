@@ -6,9 +6,7 @@ export default function useCmsWorkspaceFocus(workspaceOpen) {
   const openerId = useRef(null)
 
   useEffect(() => {
-    if (workspaceOpen) {
-      workspaceTitle.current?.focus()
-    } else if (openerId.current) {
+    if (!workspaceOpen && openerId.current) {
       const opener = document.getElementById(openerId.current) || listTitle.current
       opener?.focus()
       openerId.current = null

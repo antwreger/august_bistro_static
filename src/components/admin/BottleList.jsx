@@ -22,16 +22,12 @@ export default function BottleList({
   }
 
   return <section hidden={!visible} className="cms-bottle-workspace" aria-labelledby={id + '-title'}>
-    <CmsPageHeader title={<span id={id + '-title'}>Dryckeslista</span>} titleRef={titleRef} context={pageActions} actions={
-      <button type="button" className="btn-primary" onClick={onAdd} disabled={deleting}>
-        <Plus size={18} aria-hidden="true" /> Lägg till flaska
-      </button>
-    } />
+    <CmsPageHeader title={<span id={id + '-title'}>Dryckeslista</span>} titleRef={titleRef} context={pageActions} />
 
     <div className="cms-list-toolbar">
-      <div className="tab-group cms-bottle-categories" role="group" aria-label="Dryckeskategori">
+      <div className="cms-bottle-categories" role="group" aria-label="Dryckeskategori">
         {categories.map(([key, text]) => <button key={key} type="button"
-          className={`tab-btn${activeTab === key ? ' active' : ''}`}
+          className="btn-secondary"
           aria-pressed={activeTab === key} onClick={() => { onCategoryChange(key); setActionId(null) }}>
           {text}
         </button>)}
@@ -44,12 +40,17 @@ export default function BottleList({
           <X size={18} aria-hidden="true" />
         </button>}
       </div>
-      <p className="cms-result-count" role="status">
-        {filtered ? `${items.length} av ${categorySize} flaskor` : `${items.length} ${items.length === 1 ? 'flaska' : 'flaskor'}`} · {categoryLabel}
-      </p>
     </div>
 
-    <p className="cms-content-feedback" role="status">{status}</p>
+    <div className="cms-bottle-list-heading">
+      <p className="cms-result-count" role="status">
+        {filtered ? `${items.length} av ${categorySize} flaskor` : `${items.length} ${items.length === 1 ? 'flaska' : 'flaskor'}`}
+      </p>
+      <button type="button" className="btn-secondary cms-list-add" aria-label="Lägg till flaska" onClick={onAdd} disabled={deleting}>
+        <Plus size={16} aria-hidden="true" /> Lägg till
+      </button>
+    </div>
+    <p className="cms-bottle-notice" role="status">{status}</p>
     {deleteError && <p role="alert">{deleteError}</p>}
     {items.length > 0 ? <table className="cms-bottle-table" role="table" aria-label={`Flaskor i ${categoryLabel}`}>
       <thead role="rowgroup">
@@ -90,11 +91,14 @@ export default function BottleList({
               <td role="cell" className="cms-bottle-row-actions">
                 <button type="button" className="btn-secondary cms-table-edit" disabled={deleting}
                   aria-label={`Redigera ${item.namn}`} onClick={event => onEdit(event, item)}>
-                  <Edit2 size={16} aria-hidden="true" /> Redigera
+                  <Edit2 size={16} aria-hidden="true" /> <span>Redigera</span>
                 </button>
                 <button id={buttonId} type="button" className="btn-icon" disabled={deleting}
                   aria-expanded={actionsOpen} aria-controls={actionsOpen ? actionsId : undefined}
                   aria-label={`Fler åtgärder för ${item.namn}`}
+                  onKeyDown={event => {
+                    if (event.key === 'Escape' && actionsOpen) setActionId(null)
+                  }}
                   onClick={() => setActionId(actionsOpen ? null : item.id)}>
                   <Ellipsis size={20} aria-hidden="true" />
                 </button>
@@ -118,7 +122,7 @@ export default function BottleList({
             {expanded && <tr role="row" className="cms-bottle-details">
               <td role="cell" colSpan={3}>
                 <div id={previewId} className="bottle-public-preview cms-public-preview">
-                  <p>Förhandsvisning av den publika dryckeslistan</p>
+                  <p>Förhandsvisning</p>
                   <ul className="dryck-list"><DrinkCard item={item} defaultExpanded /></ul>
                 </div>
               </td>
@@ -128,9 +132,7 @@ export default function BottleList({
       </tbody>
     </table> : <div className="cms-list-empty">
       <p>{filtered ? 'Inga flaskor matchar sökningen.' : `Det finns inga flaskor i kategorin ${categoryLabel}.`}</p>
-      {filtered
-        ? <button type="button" className="btn-secondary" onClick={clearSearch}>Rensa sökning</button>
-        : <button type="button" className="btn-secondary" onClick={onAdd} disabled={deleting}>Lägg till flaska</button>}
+      {filtered && <button type="button" className="btn-secondary" onClick={clearSearch}>Rensa sökning</button>}
     </div>}
   </section>
 }

@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Kod samlad på main 2026-12-03
+
+`main` är nu enda kodbranch och avsedd källa för Cloudflare-betan. De tidigare kodbrancherna `empty-dashboard-beta`, `phase-1-beta-release` och `backup/initial-main` har tagits bort. Dashboardens senaste förbättringar från testbranchens kod bevaras på `main`, inklusive gemensamma sektionskontroller, kompakt matmeny, mobilmeny och redigerarens tillbaka-knapp. Ifyllda menyval och fokusmarkering i befintliga fältramar ingår. Det privata innehållsrepots aktiva `dashboard-test` är en separat datakälla och ändras inte vid kodstädningen.
+
 ## Testbeta och publiceringspanel 2026-12-03
 
 Den skyddade betan använder `dashboard-test`. Det tomma startläget driftsattes och verifierades i [körning 47127692296](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47127692296). Publiceringspanelen ligger längst ned i samtliga sektioner och följer den aktiva versionen. Publiceringskontrollen tillåter en beställning åt gången och spärrar innehållets `main` från betadriftsättning. Ordinarie innehåll har återlästs ur en oberoende lokal Git-kopia och byggts med 182 flaskor, 15 rätter, noll nyheter och två provningar.

@@ -1,6 +1,6 @@
 import DrinkCard from '../DrinkCard'
 import CmsSaveButton from './CmsSaveButton'
-import CmsPageHeader from './CmsPageHeader'
+import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import BottleList from './BottleList'
 import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
 import '../../dryck.css'
@@ -8,7 +8,7 @@ import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import { deleteTenantItem, getBottles, saveBottle } from '../../utils/dataProvider'
 import { compareBottleNames } from '../../utils/bottleData'
-import { Plus, Search, Edit2, Trash2, X, Eye, History, ArrowLeft } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, X, Eye, History } from 'lucide-react'
 
 // Constants
 const INITIAL_FORM_STATE = {
@@ -117,6 +117,11 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
   const dirty = isEditorOpen && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
   useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
+  useEffect(() => {
+    if (!workspace || !message || deletingId !== null) return
+    const timer = setTimeout(() => setMessage(''), 6000)
+    return () => clearTimeout(timer)
+  }, [workspace, message, deletingId])
   const hasEditingId = editingId !== null && editingId !== undefined
 
   useEffect(() => {
@@ -148,12 +153,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
       return
     }
 
-    if (workspace) {
-      const title = editorTitle.current
-      title?.focus({ preventScroll: true })
-      const frame = requestAnimationFrame(() => title?.scrollIntoView({ block: 'start' }))
-      return () => cancelAnimationFrame(frame)
-    }
+    if (workspace) return
 
     const dialog = dialogRef.current
     dialog.showModal()
@@ -182,6 +182,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
     event.stopPropagation()
     if (deletingId !== null || !window.confirm(`Vill du ta bort ${item.namn}?`)) return
 
+    if (workspace) listTitle.current?.focus()
     const previousIndex = currentItems.findIndex(bottle => bottle.id === item.id)
     setDeletingId(item.id)
     onDeletingChange?.(true)
@@ -658,11 +659,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
       </>}
 
       {isEditorOpen && (workspace ? <section className="cms-bottle-editor" aria-label={editorLabel}>
-        <CmsPageHeader title={editorLabel} titleRef={editorTitle}>
-          <button type="button" className="cms-back-button" disabled={saving} onClick={closeEditor}>
-            <ArrowLeft size={16} aria-hidden="true" /> Dryckeslista
-          </button>
-        </CmsPageHeader>
+        <CmsWorkspaceHeader title={editorLabel} titleRef={editorTitle} busy={saving} onBack={closeEditor} />
         <div className="manager-card cms-editor-card">{editorForm}</div>
       </section> : <dialog ref={dialogRef} className="bottle-editor-dialog" aria-labelledby="bottle-editor-title"
         onCancel={event => { event.preventDefault(); closeEditor() }}>

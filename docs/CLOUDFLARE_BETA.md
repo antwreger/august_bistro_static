@@ -4,13 +4,15 @@ Betan finns på [august-bistro-beta.antwreger.workers.dev](https://august-bistro
 
 ## Åtkomst
 
-- **GitHub.** Kodrepot `antwreger/august_bistro_static` och det privata innehållsrepot `antwreger/august_bistro_beta_content`. Förvaltaren behöver kunna granska Actions-loggar och hantera `BETA_CODE_COMMIT` samt workflowet i innehållsrepot.
+- **GitHub.** Kodrepot `antwreger/august_bistro_static` och det privata innehållsrepot `antwreger/august_bistro_beta_content`. Förvaltaren behöver kunna granska Actions-loggar och hantera workflowet i innehållsrepot.
 - **Cloudflare.** Åtkomst till Workern `august-bistro-beta`, Access-konfigurationen och möjlighet att rotera dess hemligheter. Använd en separat behörighet för drift. `BETA_ADMIN_EMAIL` styr i dag vilket Access-konto Workern accepterar.
 - **Hemligheter.** Workern använder `ACCESS_AUD`, `BETA_ADMIN_EMAIL`, `CMS_SESSION_SECRET` och `GITHUB_CONTENT_TOKEN`. GitHub-nyckeln behöver Contents och Actions för det privata innehållsrepot. Actions använder `CLOUDFLARE_BETA_DEPLOY_TOKEN` för att läsa Worker-inställningar och driftsätta betan. Avgränsa driftnyckeln till betans Worker. Bevara värden i tjänsternas secret storage.
 
 ## Publicera och verifiera
 
-1. **Spara** i CMS skapar en revision i det privata repot. **Publicera** registrerar den valda innehållscommiten och dess fingeravtryck och startar Actions. Workflowet läser kodens fullständiga commit-ID från `BETA_CODE_COMMIT`.
+Kodrepot har endast `main`. Alla frontend- och designändringar görs där. Workflowet läser aktuell commit på `main` en gång och använder sedan dess fullständiga commit-ID under hela bygget. Den tidigare variabeln `BETA_CODE_COMMIT` används inte längre. Innehållsgrenen är separat från kodbranchen.
+
+1. **Spara** i CMS skapar en revision i det privata repot. **Publicera** registrerar den valda innehållscommiten och dess fingeravtryck och startar Actions. Workflowet låser kodens fullständiga commit-ID från kodrepots `main`.
 2. Mallens hem är [publish-beta.yml](../cloudflare/content-repository/publish-beta.yml). Den installerade filen ligger på `.github/workflows/publish-beta.yml` i det privata innehållsrepot. Ändringar i mallen behöver införas där innan de påverkar drift.
 3. Båda lägena bygger från låst innehåll. Den uppdaterade mallen läser Worker-versionens aktuella jämförelsetal även vid `validate_only`. Det läget kräver samma driftbehörighet för läsningen och gör ingen deployment. Använd en giltig innehålls-SHA och dess fingeravtryck. En riktig publicering kräver också den aktuella publiceringsbegäran.
 4. Kontrollera CMS-status och relevant publik sida. Vid fel, läs den matchande Actions-körningen. Bygg- och valideringsfel lämnar föregående driftsättning aktiv. Större avsiktlig nyhetsminskning kräver godkännande av de exakta före- och efterantalen.

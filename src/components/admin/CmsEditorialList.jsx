@@ -28,7 +28,7 @@ export default function CmsEditorialList({ entries, emptyLabel, disabled, onEdit
             <button type="button" className="btn-secondary cms-table-edit" id={`cms-edit-${key}`}
               aria-label={`Redigera ${title}`} disabled={disabled}
               onClick={event => onEdit(source, event.currentTarget.id)}>
-              <Edit2 size={16} aria-hidden="true" /> Redigera
+              <Edit2 size={16} aria-hidden="true" /> <span>Redigera</span>
             </button>
             <button type="button" className="btn-icon" id={buttonId} disabled={disabled}
               aria-label={`Fler åtgärder för ${title}`} aria-expanded={actionsOpen}

@@ -42,16 +42,19 @@ jobs:
     steps:
       - name: Set publication baseline path
         run: echo "BETA_BASELINE_FILE=$RUNNER_TEMP/beta-baseline.json" >> "$GITHUB_ENV"
-      - name: Validate immutable source reference
-        env:
-          CODE_REF: ${{ vars.BETA_CODE_COMMIT }}
+      - name: Resolve main to an immutable source reference
+        id: code-source
         run: |
+          set -euo pipefail
+          CODE_REF="$(git ls-remote https://github.com/antwreger/august_bistro_static.git refs/heads/main | cut -f1)"
           [[ "$CODE_REF" =~ ^[a-f0-9]{40}$ ]] || exit 1
           [[ "$CONTENT_COMMIT" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          echo "code_ref=$CODE_REF" >> "$GITHUB_OUTPUT"
+          echo "Building code from main: $CODE_REF"
       - uses: actions/checkout@v4
         with:
           repository: antwreger/august_bistro_static
-          ref: ${{ vars.BETA_CODE_COMMIT }}
+          ref: ${{ steps.code-source.outputs.code_ref }}
           path: app
           persist-credentials: false
       - uses: actions/checkout@v4
