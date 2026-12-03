@@ -108,6 +108,16 @@
   min-height: 44px;
 }
 
+/* iOS buttons for date and time force content-box sizing over the authored CSS. */
+.booking-modal .form-group input:is([type='date'], [type='time']) {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.booking-modal .form-group input:is([type='date'], [type='time'])::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 .booking-modal .form-group input:-webkit-autofill,
 .booking-modal .form-group input:-webkit-autofill:hover,
 .booking-modal .form-group input:-webkit-autofill:focus,

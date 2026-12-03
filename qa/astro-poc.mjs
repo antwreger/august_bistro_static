@@ -94,7 +94,19 @@ try {
     }
     assert.equal(await nav.getByRole('link', { name: 'Meny', exact: true }).getAttribute('href'), '/meny#dynamic-menu')
     await nav.getByRole('button', { name: 'Boka', exact: true }).click()
-    await page.getByRole('dialog').waitFor()
+    const booking = page.getByRole('dialog', { name: 'Boka bord' })
+    await booking.waitFor()
+    if (width < 680) {
+      const fieldBounds = await booking.locator('input, textarea').evaluateAll(fields =>
+        fields.map(field => [field.offsetLeft, field.offsetWidth])
+      )
+      assert.equal(fieldBounds.length, 6)
+      for (const bounds of fieldBounds) assert.deepEqual(bounds, fieldBounds[0])
+      // Desktop emulation does not apply the iOS theme's sizing overrides.
+      for (const type of ['date', 'time']) {
+        assert.equal(await booking.locator(`input[type="${type}"]`).evaluate(field => getComputedStyle(field).appearance), 'none')
+      }
+    }
     await page.locator('#booking-name').fill('POC-test')
     await page.locator('#booking-email').fill('poc@example.invalid')
     const date = new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10)
