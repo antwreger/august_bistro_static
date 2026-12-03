@@ -206,7 +206,7 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   else publicationMessage = hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.'
 
   const pageActions = <div className="cms-context-actions">
-    <a className="cms-public-link" href={sections[page].publicUrl} target="_blank" rel="noreferrer">
+    <a className="cms-public-link" href={(hosted ? '' : 'http://127.0.0.1:4322') + sections[page].publicUrl} target="_blank" rel="noreferrer">
       {page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'} <ArrowUpRight size={14} aria-hidden="true" />
     </a>
     {page === 'bottles'

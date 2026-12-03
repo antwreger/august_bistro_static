@@ -18,10 +18,10 @@ async function fixture(fn) {
   try {
     const store = new LocalCatalogueStore(join(root, 'private'))
     await store.init([bottle]); await store.initDocuments(seed)
-    await mkdir(join(root, 'astro/data'), { recursive: true }); await mkdir(join(root, 'astro/public/images/cms'), { recursive: true }); await mkdir(join(root, 'dist-astro'), { recursive: true })
+    await mkdir(join(root, 'astro/data'), { recursive: true }); await mkdir(join(root, 'astro/public/images/cms'), { recursive: true }); await mkdir(join(store.directory, 'build-published/site'), { recursive: true })
     const files = { catalogue: createPublicCatalogue([bottle]), menu: seed.menu, home: { hours: seed.hours }, contact: seed.contact, news: { schemaVersion: 1, items: seed.news.items }, tastings: { schemaVersion: 1, items: [] } }
     for (const [key, value] of Object.entries(files)) await writeFile(join(root, 'astro/data/' + key + '.json'), JSON.stringify(value))
-    await writeFile(join(root, 'dist-astro/index.html'), 'last-working')
+    await writeFile(join(store.directory, 'build-published/site/index.html'), 'last-working')
     await fn(store, root)
   } finally { await rm(root, { recursive: true, force: true }) }
 }
@@ -83,20 +83,26 @@ async function fakeBuild(input, output, siteInput) {
 test('publication includes referenced local images and complete articles without exposing draft URLs', async () => fixture(async (store, root) => {
   const uploaded = await new LocalMedia(store).save(bytes, 'image/webp'), current = await store.readDocument('news')
   await store.saveDocument('news', { value: { items: [{ ...article, content: `<img src="${uploaded.url}">` }] }, revision: current.revision })
-  await new LocalPublisher(root, store, fakeBuild).publish()
-  const published = await readFile(join(root, 'astro/data/news.json'), 'utf8')
+  const source = await readFile(join(root, 'astro/data/news.json'), 'utf8')
+  const publisher = new LocalPublisher(root, store, fakeBuild)
+  await publisher.publish()
+  const published = await readFile(join(publisher.output, 'news', article.id, 'index.html'), 'utf8')
+  assert.equal(await readFile(join(root, 'astro/data/news.json'), 'utf8'), source)
   assert.ok(published.includes('/images/cms/') && !published.includes('/_cms/'))
-  assert.deepEqual(await readdir(join(root, 'astro/public/images/cms')), [uploaded.url.split('/').at(-1)])
-  assert.deepEqual(await readFile(join(root, 'dist-astro/images/cms', uploaded.url.split('/').at(-1))), bytes)
+  assert.deepEqual(await readdir(join(root, 'astro/public/images/cms')), [])
+  assert.deepEqual(await readFile(join(publisher.output, 'images/cms', uploaded.url.split('/').at(-1))), bytes)
 }))
-test('late publication failure rolls back article JSON, public media and prior HTML together', async () => fixture(async (store, root) => {
+test('a missing built article preserves the source and previous publication', async () => fixture(async (store, root) => {
   const prior = await readFile(join(root, 'astro/data/news.json'), 'utf8')
   await writeFile(join(root, 'astro/public/images/cms/previous.txt'), 'previous-public-directory')
   const uploaded = await new LocalMedia(store).save(bytes, 'image/webp'), current = await store.readDocument('news')
   await store.saveDocument('news', { value: { items: [{ ...article, content: `<img src="${uploaded.url}">` }] }, revision: current.revision })
-  const publisher = new LocalPublisher(root, store, async (...args) => { await fakeBuild(...args); await mkdir(join(store.directory, 'publication.json.tmp')) })
-  await assert.rejects(publisher.publish())
+  const publisher = new LocalPublisher(root, store, async (input, output, siteInput) => {
+    await fakeBuild(input, output, siteInput)
+    await rm(join(output, 'news'), { recursive: true })
+  })
+  await assert.rejects(publisher.publish(), { code: 'ENOENT' })
   assert.equal(await readFile(join(root, 'astro/data/news.json'), 'utf8'), prior)
-  assert.equal(await readFile(join(root, 'dist-astro/index.html'), 'utf8'), 'last-working')
+  assert.equal(await readFile(join(store.directory, 'build-published/site/index.html'), 'utf8'), 'last-working')
   assert.deepEqual(await readdir(join(root, 'astro/public/images/cms')), ['previous.txt'])
 }))

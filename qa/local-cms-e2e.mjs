@@ -68,7 +68,7 @@ try {
   const page = await context.newPage()
   diagnosticPage = page
   page.setDefaultTimeout(10000)
-  page.on('console', msg => { if (msg.type() === 'error' && !(msg.location().url.endsWith('/_cms/session') && msg.text().includes('401'))) results.errors.push(msg.text()) })
+  page.on('console', msg => { if (msg.type() === 'error' && !(msg.location().url.endsWith('/_cms/session') && msg.text().includes('401'))) results.errors.push(msg.location().url + ' ' + msg.text()) })
   page.on('pageerror', error => results.errors.push(error.message))
   await page.goto('http://127.0.0.1:4324/ab-admin-portal', { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: 'Öppna lokal redigering' }).click()
@@ -98,11 +98,9 @@ try {
   await page.getByText('Alla sparade ändringar är publicerade lokalt.').waitFor({ timeout: 30000 })
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Dryckeslista', level: 1 }).waitFor()
-  const published = JSON.parse(await readFile(join(project, 'astro/data/catalogue.json'), 'utf8'))
-  assert.equal(published.items.find(row => row.id === first.id).price_text, String(first.pris + 1))
-  assert.ok(!JSON.stringify(published).includes('lagerantal'))
-  assert.equal(published.items.length, snapshot.items.length)
-  const html = await readFile(join(project, 'dist-astro/dryck/index.html'), 'utf8')
+  assert.equal(await readFile(join(project, 'astro/data/catalogue.json'), 'utf8'), original)
+  const html = await readFile(join(publisher.output, 'dryck/index.html'), 'utf8')
+  assert.ok(!html.includes('lagerantal'))
   assert.ok(html.includes(`${first.pris + 1} kr/cl`))
   assert.equal((html.match(/data-bottle-id=/g) || []).length, snapshot.items.length)
   results.checks.push('Publish builds real Astro HTML from saved Git/JSON and excludes private stock')
@@ -146,7 +144,7 @@ try {
   await page.getByRole('heading', { name: 'Dryckeslista', level: 1 }).waitFor()
   const hiddenSnapshot = JSON.parse(await readFile(join(project, 'astro/data/catalogue.json'), 'utf8'))
   assert.ok(!hiddenSnapshot.items.some(item => item.id === created.id))
-  assert.ok(!(await readFile(join(project, 'dist-astro/dryck/index.html'), 'utf8')).includes(created.name))
+  assert.ok(!(await readFile(join(publisher.output, 'dryck/index.html'), 'utf8')).includes(created.name))
   results.checks.push('Create and hide through existing form; real publication excludes the hidden bottle and its private stock')
   await page.setViewportSize({ width: 390, height: 844 })
   const deletionSaved = page.waitForResponse(response =>
@@ -210,10 +208,10 @@ try {
   await page.screenshot({ path: join(out, 'contact-mobile.png'), fullPage: false })
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
   await page.getByText('Alla sparade ändringar är publicerade lokalt.').waitFor({ timeout: 30000 })
-  const publicMenuHtml = await readFile(join(project, 'dist-astro/meny/index.html'), 'utf8')
-  const publicHomeHtml = await readFile(join(project, 'dist-astro/index.html'), 'utf8')
+  const publicMenuHtml = await readFile(join(publisher.output, 'meny/index.html'), 'utf8')
+  const publicHomeHtml = await readFile(join(publisher.output, 'index.html'), 'utf8')
   assert.ok(publicMenuHtml.includes('QA-menyrätt') && publicMenuHtml.includes('199kr'))
-  for (const html of [publicMenuHtml, publicHomeHtml, await readFile(join(project, 'dist-astro/dryck/index.html'), 'utf8')]) {
+  for (const html of [publicMenuHtml, publicHomeHtml, await readFile(join(publisher.output, 'dryck/index.html'), 'utf8')]) {
     assert.ok(html.includes('QA-öppettider: kontrollera lokalt') && html.includes('qa-contact@example.invalid') && html.includes('QA-gatan 1'))
   }
   const schema = JSON.parse(publicHomeHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
@@ -227,7 +225,10 @@ try {
   assert.equal((await store.readDocument('contact')).value.email, JSON.parse(initialSite.contact).email)
   assert.ok(await page.getByText('Sparade ändringar väntar på lokal publicering.').isVisible())
   results.checks.push('Existing menu and hours forms plus mobile contact form save locally; real publication updates static menu/footer/Restaurant schema; history restore remains unpublished')
-  for (const [name, text] of Object.entries(initialSite)) assert.equal(await readFile(join(root, 'astro/data/' + name + '.json'), 'utf8'), text)
+  for (const [name, text] of Object.entries(initialSite)) {
+    assert.equal(await readFile(join(root, 'astro/data/' + name + '.json'), 'utf8'), text)
+    assert.equal(await readFile(join(project, 'astro/data/' + name + '.json'), 'utf8'), text)
+  }
   await context.close()
   assert.equal(await readFile(join(root, 'astro/data/catalogue.json'), 'utf8'), original)
   assert.deepEqual(results.requests, [])

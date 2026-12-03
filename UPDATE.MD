@@ -1,4 +1,4 @@
-# August Bistro Deployment / Update Checklist
+# Legacy August Bistro Deployment / Update Checklist
 
 Use this path for both routine updates and full deployments. Keep real secrets out of this file; use placeholders in commands and store real values only in ignored env files, the production server env, or provider consoles.
 
@@ -10,11 +10,11 @@ Use this path for both routine updates and full deployments. Keep real secrets o
    ```bash
    npm ci
    npm run lint
-   npm run build
+   npm run build:legacy
    ```
 
-3. Confirm `docs/` contains the built static output.
-4. Upload `docs/` to the public web root for `https://augustbistro.se` with `lftp` or the configured FTP/SFTP client.
+3. Confirm `dist-vite/` contains the built static output.
+4. Upload `dist-vite/` to the public web root for `https://augustbistro.se` with `lftp` or the configured FTP/SFTP client.
 5. Use mirror/delete behavior only if the remote path is confirmed correct.
 
 Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to the Inleed FTP host.

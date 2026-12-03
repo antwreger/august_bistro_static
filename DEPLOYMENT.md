@@ -1,8 +1,8 @@
-# August Bistro Deployment
+# Legacy August Bistro Deployment
 
 ## What Goes Where
 
-- Inleed FTP serves only the built frontend files from `docs/`.
+- Inleed FTP serves only the built frontend files from `dist-vite/`.
 - DigitalOcean runs `platform-api` as a Node.js process.
 - PostgreSQL stays on DigitalOcean.
 - Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to the Inleed FTP host.
@@ -243,12 +243,12 @@ From the repo root, check and build the frontend:
 ```bash
 npm ci
 npm run lint
-npm run build
+npm run build:legacy
 ```
 
 Before building, create or update `.env.production` from `.env.production.example` only if needed. It must contain only public `VITE_` build-time values.
 
-Confirm `docs/` contains the current built static output.
+Confirm `dist-vite/` contains the current built static output.
 
 ### 2. Sync API to DigitalOcean (before frontend upload)
 
@@ -299,12 +299,12 @@ If the browser shows CORS errors but the network request is actually `502 Bad Ga
 
 ### 3. Upload Frontend to Inleed (after backend verification)
 
-Upload the contents of `docs/` to the Inleed web root, normally `public_html`, with `lftp` or the configured FTP/SFTP client.
+Upload the contents of `dist-vite/` to the Inleed web root, normally `public_html`, with `lftp` or the configured FTP/SFTP client.
 
 Use mirror/delete behavior only after confirming the remote path is the actual public web root.
 Do not upload `.env`, `.env.production`, `src/`, `node_modules/`, or `platform-api/` to Inleed.
 
-The `public/.htaccess` file is copied into `docs/.htaccess` by Vite.
+The `public/.htaccess` file is copied into `dist-vite/.htaccess` by Vite.
 It rewrites direct visits like `/meny` and `/ab-admin-portal/login` to `index.html`, and points host-level 404/504 error documents at the frontend `/404` and `/504` routes.
 
 ### 4. Verify

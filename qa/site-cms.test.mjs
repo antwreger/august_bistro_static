@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, readFile, mkdir, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, readFile, mkdir, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LocalCatalogueStore } from '../scripts/cms/local-store.mjs'
@@ -72,20 +72,24 @@ test('unexpected menu shrinkage blocks publication before building or changing p
   assert.equal(built, false)
   assert.equal(await readFile(join(root, 'astro/data/catalogue.json'), 'utf8'), catalogue)
 }))
-test('failed build and late publication failure preserve all public files and last working HTML', async () => fixture(async (store, root) => {
-  await mkdir(join(root, 'astro/data'), { recursive: true }); await mkdir(join(root, 'dist-astro'), { recursive: true })
+test('invalid output preserves source fixtures and the last working publication', async () => fixture(async (store, root) => {
+  await mkdir(join(root, 'astro/data'), { recursive: true })
+  const published = join(store.directory, 'build-published')
+  await mkdir(join(published, 'site'), { recursive: true })
   const files = { catalogue: createPublicCatalogue([bottle]), menu: seed.menu, home: { hours: seed.hours }, contact: seed.contact }
   for (const [name, value] of Object.entries(files)) await writeFile(join(root, 'astro/data/' + name + '.json'), JSON.stringify(value))
-  await writeFile(join(root, 'dist-astro/index.html'), 'last-working')
+  await writeFile(join(published, 'site/index.html'), 'last-working')
+  await writeFile(join(published, 'publication.json'), JSON.stringify({ publishedCommit: store.head() }))
   const publisher = new LocalPublisher(root, store, async (input, output) => {
     await mkdir(join(output, 'dryck'), { recursive: true }); await mkdir(join(output, 'meny'), { recursive: true })
     await writeFile(join(output, 'dryck/index.html'), '<li data-bottle-id="test"></li>')
     await writeFile(join(output, 'meny/index.html'), '<p class="dyn-item__title">A</p><p class="dyn-item__title">B</p>')
-    await writeFile(join(output, 'index.html'), '<script type="application/ld+json">' + JSON.stringify({ telephone: seed.contact.telephone, address: { streetAddress: seed.contact.street } }) + '</script>')
-    // Fail after HTML validation and public replacement, when recording the status.
-    await mkdir(join(store.directory, 'publication.json.tmp'))
+    await writeFile(join(output, 'index.html'), '<script type="application/ld+json">' + JSON.stringify({ telephone: '123', address: { streetAddress: seed.contact.street } }) + '</script>')
   })
-  await assert.rejects(publisher.publish())
+  await assert.rejects(publisher.publish(), /contact metadata/)
   for (const [name, value] of Object.entries(files)) assert.equal(await readFile(join(root, 'astro/data/' + name + '.json'), 'utf8'), JSON.stringify(value))
-  assert.equal(await readFile(join(root, 'dist-astro/index.html'), 'utf8'), 'last-working')
+  assert.equal(await readFile(join(publisher.output, 'index.html'), 'utf8'), 'last-working')
+  await rename(published, join(store.directory, 'build-previous'))
+  assert.equal((await publisher.status()).pending, false)
+  assert.equal(await readFile(join(publisher.output, 'index.html'), 'utf8'), 'last-working')
 }))

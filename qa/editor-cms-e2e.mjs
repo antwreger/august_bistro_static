@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { mkdtemp, cp, symlink, readFile, mkdir, writeFile, rm } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { spawn } from 'node:child_process'
-import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { LocalCatalogueStore } from '../scripts/cms/local-store.mjs'
 import { LocalPublisher } from '../scripts/cms/local-publisher.mjs'
@@ -106,9 +105,9 @@ try {
   results.checks.push('News create, local inline upload and authenticated preview; failed save retains editor; retry creates one stable ID without publishing')
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
   await page.getByText('Alla sparade ändringar är publicerade lokalt.').waitFor({ timeout: 30000 })
-  const html = await readFile(join(project, `dist-astro/news/${created.id}/index.html`), 'utf8')
+  const html = await readFile(join(publisher.output, `news/${created.id}/index.html`), 'utf8')
   assert.ok(html.includes('QA artikeltext') && html.includes('/images/cms/' + uploadedName) && !html.includes('/_cms/media/'))
-  assert.ok((await readFile(join(project, 'dist-astro/images/cms', uploadedName))).length > 0)
+  assert.ok((await readFile(join(publisher.output, 'images/cms', uploadedName))).length > 0)
   await page.screenshot({ path: join(out, 'news-desktop.png'), fullPage: false })
   const newsCard = page.locator('.cms-editorial-list > li').filter({ has: page.getByRole('heading', { name: 'QA-editorartikel', exact: true }) })
   page.once('dialog', dialog => dialog.accept())
@@ -117,8 +116,8 @@ try {
   await newsCard.waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
   await page.getByText('Alla sparade ändringar är publicerade lokalt.').waitFor({ timeout: 30000 })
-  await assert.rejects(readFile(join(project, `dist-astro/news/${created.id}/index.html`)))
-  await assert.rejects(readFile(join(project, 'dist-astro/images/cms', uploadedName)))
+  await assert.rejects(readFile(join(publisher.output, `news/${created.id}/index.html`)))
+  await assert.rejects(readFile(join(publisher.output, 'images/cms', uploadedName)))
   assert.ok((await readFile(join(store.directory, 'media', uploadedName))).length > 0)
   await page.getByRole('button', { name: 'Historik', exact: true }).click()
   await page.getByRole('button', { name: 'Jämför version', exact: true }).first().click()
@@ -175,39 +174,44 @@ try {
   await page.screenshot({ path: join(out, 'tastings-mobile.png'), fullPage: false })
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
   await page.getByText('Alla sparade ändringar är publicerade lokalt.').waitFor({ timeout: 30000 })
-  const tastingHtml = await readFile(join(project, `dist-astro/tasting/${tasting.id}/index.html`), 'utf8')
+  const tastingHtml = await readFile(join(publisher.output, `tasting/${tasting.id}/index.html`), 'utf8')
   assert.ok(tastingHtml.includes('QA provningsbeskrivning') && tastingHtml.includes('325'))
   assert.ok(tastingHtml.includes('16:30') && tastingHtml.includes(tasting.thumbnail))
-  assert.ok((await readFile(join(project, 'dist-astro/images/cms', uploadedName))).length > 0)
+  assert.ok((await readFile(join(publisher.output, 'images/cms', uploadedName))).length > 0)
   assert.deepEqual((await store.readDocument('tastings')).value.items.slice(1).map(item => item.id), priorTastings.value.items.map(item => item.id))
   results.checks.push('Mobile tasting create/upload/edit/delete/restore retains IDs and original entries; final build contains both restored posts and local images, with booking still in preview mode')
-  staticSite = createServer(async (req, res) => {
-    try {
-      let pathname = new URL(req.url, 'http://127.0.0.1').pathname
-      if (!/\.[a-z0-9]+$/i.test(pathname)) pathname = pathname.replace(/\/$/, '') + '/index.html'
-      const file = join(project, 'dist-astro', pathname), buffer = await readFile(file)
-      const type = file.endsWith('.css') ? 'text/css' : file.endsWith('.webp') ? 'image/webp' : file.endsWith('.png') ? 'image/png' : file.endsWith('.woff2') ? 'font/woff2' : 'text/html'
-      res.writeHead(200, { 'Content-Type': type }); res.end(buffer)
-    } catch { res.writeHead(404); res.end() }
+  staticSite = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'preview', '--config', 'astro.config.mjs', '--outDir', publisher.output, '--host', '127.0.0.1', '--port', '4322', '--ignore-lock'], {
+    cwd: project, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
   })
-  staticSite.listen(4325, '127.0.0.1'); await once(staticSite, 'listening')
+  staticSite.stdout.on('data', data => { logs += data.toString() })
+  staticSite.stderr.on('data', data => { logs += data.toString() })
+  const previewDeadline = Date.now() + 10000
+  while (true) {
+    try { if ((await fetch('http://127.0.0.1:4322/')).ok) break } catch {}
+    if (Date.now() > previewDeadline || staticSite.exitCode !== null) throw new Error('Published CMS preview failed: ' + logs)
+    await new Promise(resolve => setTimeout(resolve, 200))
+  }
+  assert.equal(await page.getByRole('link', { name: 'Visa publicerad sida' }).getAttribute('href'), 'http://127.0.0.1:4322/dryckesprovningar')
   const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
   await noJs.route('**/*', route => {
     if (!['127.0.0.1', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(new URL(route.request().url()).hostname)) { results.requests.push(route.request().url()); return route.abort() }
     return route.continue()
   })
   const publicPage = await noJs.newPage()
-  await publicPage.goto(`http://127.0.0.1:4325/news/${created.id}`, { waitUntil: 'networkidle' })
+  await publicPage.goto(`http://127.0.0.1:4322/news/${created.id}`, { waitUntil: 'networkidle' })
   assert.ok((await publicPage.locator('.blob-content').innerText()).includes('QA artikeltext'))
   await publicPage.waitForFunction(() => [...document.querySelectorAll('.blob-content img')].every(image => image.complete && image.naturalWidth > 0))
   assert.equal(await publicPage.locator('.blob-content img').getAttribute('alt'), 'QA-editorartikel')
-  await publicPage.goto(`http://127.0.0.1:4325/tasting/${tasting.id}`, { waitUntil: 'networkidle' })
+  await publicPage.goto(`http://127.0.0.1:4322/tasting/${tasting.id}`, { waitUntil: 'networkidle' })
   assert.ok((await publicPage.locator('.blob-content').innerText()).includes('QA provningsbeskrivning'))
   assert.ok((await publicPage.locator('.blob-meta-row').innerText()).includes('16:30'))
   await publicPage.waitForFunction(() => [...document.querySelectorAll('.blob-image')].every(image => image.complete && image.naturalWidth > 0))
   await noJs.close()
   results.checks.push('Published news/tasting content and local images load without JavaScript or CMS/API access; inline images have fallback alt text')
-  for (const [name, text] of Object.entries(initialSite)) assert.equal(await readFile(join(root, 'astro/data/' + name + '.json'), 'utf8'), text)
+  for (const [name, text] of Object.entries(initialSite)) {
+    assert.equal(await readFile(join(root, 'astro/data/' + name + '.json'), 'utf8'), text)
+    assert.equal(await readFile(join(project, 'astro/data/' + name + '.json'), 'utf8'), text)
+  }
   await context.close()
   assert.equal(await readFile(join(root, 'astro/data/catalogue.json'), 'utf8'), original)
   assert.deepEqual(results.requests, [])
@@ -221,7 +225,11 @@ try {
   }
   await writeFile(join(out, 'results.json'), JSON.stringify(results, null, 2) + '\n')
   if (browser) await browser.close().catch(() => {})
-  if (staticSite) await new Promise(resolve => staticSite.close(resolve))
+  if (staticSite?.exitCode === null) {
+    const stopped = once(staticSite, 'exit')
+    staticSite.kill('SIGTERM')
+    await stopped
+  }
   dev.kill('SIGTERM')
   await new Promise(resolve => api.close(resolve))
   await rm(temporary, { recursive: true, force: true })

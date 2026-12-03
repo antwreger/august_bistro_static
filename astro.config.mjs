@@ -22,6 +22,7 @@ export default defineConfig({
   vite: {
     cacheDir: process.env.CMS_BUILD_CACHE_DIR ? process.env.CMS_BUILD_CACHE_DIR + '/vite' : './.astro/vite-cache',
     define: { 'import.meta.env.PUBLIC_CMS_STORAGE': JSON.stringify('local-git') },
+    preview: { proxy: {}, strictPort: true },
     server: {
       headers: { 'X-Frame-Options': 'DENY' },
       // Publishing generated HTML must not reload an open CMS editor.

@@ -37,9 +37,9 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
       WRANGLER_SEND_METRICS: 'false'
       BETA_BASELINE_FILE: ''
+      VALIDATE_ONLY: ${{ inputs.validate_only }}
     steps:
       - name: Set publication baseline path
-        if: ${{ !inputs.validate_only }}
         run: echo "BETA_BASELINE_FILE=$RUNNER_TEMP/beta-baseline.json" >> "$GITHUB_ENV"
       - name: Validate immutable source reference
         env:
@@ -65,8 +65,6 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - name: Install build dependencies
         working-directory: app
-        env:
-          VALIDATE_ONLY: ${{ inputs.validate_only }}
         run: |
           if [[ "$VALIDATE_ONLY" == 'true' ]]; then
             npm ci
@@ -82,8 +80,7 @@ jobs:
           wait "$build_install_pid" || install_status=1
           wait "$wrangler_install_pid" || install_status=1
           exit "$install_status"
-      - name: Verify request and deployed baseline
-        if: ${{ !inputs.validate_only }}
+      - name: Verify source and read deployed baseline
         working-directory: app
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
