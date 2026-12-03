@@ -288,7 +288,7 @@
 .cms-admin .search-input-field { min-width: 0; min-height: var(--cms-control-height); padding: var(--cms-s2); color: var(--cms-text); }
 .cms-admin .tab-group { border-color: var(--cms-line); background: var(--cms-panel); padding: var(--cms-s1); gap: var(--cms-s1); }
 .cms-admin .tab-btn { background: transparent; color: var(--cms-muted); min-height: 36px; border: 0; border-radius: 5px; font-size: 0.875rem; }
-.cms-admin .tab-btn.active { background: var(--cms-hover); color: var(--cms-text); box-shadow: inset 0 -2px var(--cms-accent); }
+.cms-admin .tab-btn.active { background: var(--cms-accent); color: var(--cms-accent-ink); }
 .cms-admin .tab-btn:focus-visible { outline-offset: -2px; }
 
 @container cms-workspace (min-width: 780px) {
