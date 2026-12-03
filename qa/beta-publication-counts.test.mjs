@@ -30,9 +30,15 @@ test('validate-only and publication use the same deployed baseline', async () =>
   const baseline = { bottles: 182, menu: 15, news: 2, tastings: 2 }
   const opts = { CONTENT_COMMIT: contentCommit, CONTENT_FINGERPRINT: fingerprint, REQUEST_ID: id, BETA_BASELINE_FILE }
   const checked = []
+  let activeTest = false
   const fetcher = async url => {
     if (url.startsWith('https://api.cloudflare.com/')) {
-      return Response.json({ success: true, result: { bindings: [{ name: 'PUBLISHED_BASELINE', text: JSON.stringify(baseline) }] } })
+      const bindings = activeTest ? [
+        { name: 'BETA_CONTENT_BRANCH', text: 'dashboard-test' },
+        { name: 'PUBLISHED_BASELINE', text: JSON.stringify({ bottles: 0, menu: 0, news: 0, tastings: 0 }) },
+        { name: 'PUBLISHED_MAIN_BASELINE', text: JSON.stringify(baseline) },
+      ] : [{ name: 'PUBLISHED_BASELINE', text: JSON.stringify(baseline) }]
+      return Response.json({ success: true, result: { bindings } })
     }
     if (!url.includes('/contents/')) return Response.json({ private: true })
     checked.push(url)
@@ -45,5 +51,8 @@ test('validate-only and publication use the same deployed baseline', async () =>
     await checkBetaPublication(opts, fetcher)
     assert.deepEqual(JSON.parse(await readFile(BETA_BASELINE_FILE, 'utf8')), baseline)
     assert.equal(checked.length, 1)
+    activeTest = true
+    await checkBetaPublication(opts, fetcher)
+    assert.deepEqual(JSON.parse(await readFile(BETA_BASELINE_FILE, 'utf8')), baseline)
   } finally { await rm(directory, { recursive: true, force: true }) }
 })

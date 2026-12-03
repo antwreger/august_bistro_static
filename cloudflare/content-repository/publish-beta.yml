@@ -31,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      BETA_CONTENT_BRANCH: ${{ github.ref_name }}
       CONTENT_COMMIT: ${{ inputs.content_commit }}
       CONTENT_FINGERPRINT: ${{ inputs.content_fingerprint }}
       REQUEST_ID: ${{ inputs.request_id }}

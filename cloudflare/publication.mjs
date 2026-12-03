@@ -23,7 +23,7 @@ export class HostedPublisher {
       request = { id: crypto.randomUUID(), contentCommit: snapshot.commit, fingerprint: await fingerprint(snapshot), requestedAt: new Date().toISOString() }
       return [{ path: 'publication/request.json', expected: snapshot.files.get('publication/request.json') || null, bytes: new TextEncoder().encode(JSON.stringify(request, null, 2) + '\n') }]
     }, 'Request beta publication')
-    await this.git.api('/actions/workflows/publish-beta.yml/dispatches', { method: 'POST', body: { ref: 'main', inputs: { request_id: request.id, content_commit: request.contentCommit, content_fingerprint: request.fingerprint } } })
+    await this.git.api('/actions/workflows/publish-beta.yml/dispatches', { method: 'POST', body: { ref: this.git.branch, inputs: { request_id: request.id, content_commit: request.contentCommit, content_fingerprint: request.fingerprint } } })
     return { savedCommit: request.contentCommit, publishedCommit: this.env.PUBLISHED_CONTENT_COMMIT || null, pending: true, running: true, lastError: null }
   }
 }

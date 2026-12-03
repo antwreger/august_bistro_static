@@ -1,3 +1,4 @@
+import { assertContentBranch } from './github-content.mjs'
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose'
 import { fail, hex } from './validation.mjs'
 const resolvers = new Map()
@@ -22,7 +23,7 @@ const sessionKey = env => {
 export const sessionCookie = (value, age = 28800) => `__Secure-august_cms=${value}; HttpOnly; Secure; SameSite=Strict; Path=/_cms; Max-Age=${age}`
 const csrf = async token => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))
 export async function createSession(identity, env) {
-  const token = await new SignJWT({ email: identity.email, sid: crypto.randomUUID() }).setProtectedHeader({ alg: 'HS256' }).setIssuer('august-beta-cms').setAudience('cms').setSubject(identity.sub).setIssuedAt().setExpirationTime(Math.min(identity.exp, Math.floor(Date.now()/1000) + 28800)).sign(sessionKey(env))
+  const token = await new SignJWT({ email: identity.email, sid: crypto.randomUUID(), contentBranch: assertContentBranch(env.BETA_CONTENT_BRANCH) }).setProtectedHeader({ alg: 'HS256' }).setIssuer('august-beta-cms').setAudience('cms').setSubject(identity.sub).setIssuedAt().setExpirationTime(Math.min(identity.exp, Math.floor(Date.now()/1000) + 28800)).sign(sessionKey(env))
   return { cookie: sessionCookie(token), csrfToken: await csrf(token) }
 }
 export async function verifySession(request, identity, env, unsafe) {
@@ -30,7 +31,10 @@ export async function verifySession(request, identity, env, unsafe) {
   if (!token) throw fail(401, 'Öppna en redigeringssession.')
   try {
     const { payload } = await jwtVerify(token, sessionKey(env), { issuer: 'august-beta-cms', audience: 'cms', algorithms: ['HS256'] })
-    if (payload.sub !== identity.sub || payload.email !== identity.email) throw Error('Wrong user')
+    if (payload.sub !== identity.sub || payload.email !== identity.email ||
+        assertContentBranch(payload.contentBranch) !== assertContentBranch(env.BETA_CONTENT_BRANCH)) {
+      throw Error('Wrong user or beta workspace')
+    }
   } catch { throw fail(401, 'Öppna redigeringssessionen igen.') }
   const csrfToken = await csrf(token)
   if (unsafe && request.headers.get('X-CMS-CSRF') !== csrfToken) throw fail(403, 'Ogiltig säkerhetskod. Öppna sessionen igen.')

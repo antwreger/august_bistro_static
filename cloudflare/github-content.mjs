@@ -12,12 +12,19 @@ const checkedPath = path => {
   return path
 }
 
+export const DASHBOARD_TEST_BRANCH = 'dashboard-test'
+export function assertContentBranch(branch = 'main') {
+  if (branch !== 'main' && branch !== DASHBOARD_TEST_BRANCH) throw Error('Unsupported beta content branch.')
+  return branch
+}
+
 export class GithubContent {
-  constructor({ owner, repository, token, fetch: fetcher = (...args) => globalThis.fetch(...args) }) {
+  constructor({ owner, repository, token, branch, fetch: fetcher = (...args) => globalThis.fetch(...args) }) {
     if (!/^[a-zA-Z0-9-]+$/.test(owner || '') || !/^[a-zA-Z0-9_.-]+$/.test(repository || '') || !token) throw fail(503, 'Privat innehållslagring är inte konfigurerad.')
     if (['august_bistro_static', 'august-2.0'].includes(repository.toLowerCase())) throw fail(503, 'Kod- och originalrepo får inte användas som innehållslagring.')
     this.base = `https://api.github.com/repos/${owner}/${repository}`
     this.fullName = `${owner}/${repository}`.toLowerCase()
+    this.branch = assertContentBranch(branch)
     this.token = token
     this.fetcher = fetcher
   }
@@ -43,7 +50,7 @@ export class GithubContent {
     // Check on every transaction: changing repository visibility must stop writes.
     const repository = await this.api()
     if (repository.private !== true || repository.archived || repository.disabled || repository.full_name?.toLowerCase() !== this.fullName) throw fail(503, 'Innehållsrepot måste vara privat och aktivt.')
-    const ref = await this.api('/git/ref/heads/main')
+    const ref = await this.api('/git/ref/heads/' + this.branch)
     const commit = checkedSha(ref.object?.sha)
     const current = await this.api('/git/commits/' + commit)
     const tree = checkedSha(current.tree?.sha)
@@ -107,7 +114,7 @@ export class GithubContent {
       const next = await this.api('/git/commits', { method: 'POST', body: { message, tree: checkedSha(nextTree.sha), parents: [snapshot.commit] } })
       const commit = checkedSha(next.sha)
       try {
-        await this.api('/git/refs/heads/main', { method: 'PATCH', body: { sha: commit, force: false } })
+        await this.api('/git/refs/heads/' + this.branch, { method: 'PATCH', body: { sha: commit, force: false } })
         return { commit, unchanged: false }
       } catch (error) {
         if (![409, 422].includes(error.upstreamStatus)) throw error

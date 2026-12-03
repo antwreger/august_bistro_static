@@ -1,7 +1,9 @@
+import { DASHBOARD_TEST_BRANCH } from './github-content.mjs'
 import { fail, uuid, encode, blobSha, bottleValue, documentValue, imageExtension, hex } from './validation.mjs'
 
 export class HostedStore {
   constructor(git, { cleanHtml } = {}) { this.git = git; this.cleanHtml = cleanHtml }
+  get testMode() { return this.git.branch === DASHBOARD_TEST_BRANCH }
   path(id) { if (!uuid.test(id)) throw fail(400, 'Ogiltigt flask-ID.'); return `bottles/${id}.json` }
   change(snapshot, path, value) { return { path, expected: snapshot.files.get(path) || null, bytes: value === null ? null : encode(value) } }
   async list(snapshot) {
@@ -38,7 +40,7 @@ export class HostedStore {
       const rows = await this.list(snapshot), row = rows.find(row => row.id === id)
       if (!row) throw fail(404, 'Flaskan finns inte.')
       if (!revision || revision !== row.revision) throw fail(409, 'Flaskan har ändrats. Ladda om innan borttagning.')
-      if (rows.length <= 1) throw fail(409, 'Den sista flaskan får inte tas bort.')
+      if (!this.testMode && rows.length <= 1) throw fail(409, 'Den sista flaskan får inte tas bort.')
       const deleted = (await this.git.readJson(snapshot, 'deleted.json'))?.value || { items: [] }
       return [this.change(snapshot, path, null), this.change(snapshot, 'catalogue.json', { schemaVersion: 2, items: rows.filter(row => row.id !== id) }), this.change(snapshot, 'deleted.json', { items: [...deleted.items.filter(row => row.id !== id), { id, name: row.name, category: row.category, deletedAt: new Date().toISOString(), restoreCommit: snapshot.commit }] })]
     }, 'Delete beta bottle ' + id)
@@ -52,7 +54,7 @@ export class HostedStore {
     } catch (error) { if (error.upstreamStatus === 404) return null; throw error }
   }
   historyEntries(path) {
-    return this.git.api(`/commits?sha=main&path=${encodeURIComponent(path)}&per_page=20`)
+    return this.git.api(`/commits?sha=${this.git.branch}&path=${encodeURIComponent(path)}&per_page=20`)
   }
   async history(path) {
     const entries = await this.historyEntries(path)
@@ -74,7 +76,7 @@ export class HostedStore {
     return this.save(id, { item, revision })
   }
   async saveDocument(key, { value, revision } = {}) {
-    const clean = await documentValue(key, value, this.cleanHtml), bytes = encode(clean), nextRevision = await blobSha(bytes)
+    const clean = await documentValue(key, value, this.cleanHtml, { allowEmpty: this.testMode }), bytes = encode(clean), nextRevision = await blobSha(bytes)
     const result = await this.git.commit(snapshot => {
       const path = `content/${key}.json`, actual = snapshot.files.get(path)
       if (!actual) throw fail(404, 'Innehållet finns inte.')

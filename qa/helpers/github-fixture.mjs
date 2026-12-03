@@ -4,7 +4,7 @@ import { GithubContent } from '../../cloudflare/github-content.mjs'
 const encode=value=>new TextEncoder().encode(JSON.stringify(value)+'\n')
 const menuPath='content/menu.json', hoursPath='content/hours.json'
 const sha=value=>createHash('sha1').update(value).digest('hex')
-export function fixture() {
+export function fixture(branch = 'main') {
   const blobs = new Map(), trees = new Map(), commits = new Map(), calls = []
   const state = { private: true, race: null, truncated: false, rejectRef: false, runs: [] }
   const blob = bytes => {
@@ -50,7 +50,7 @@ export function fixture() {
       return json({workflow_runs:path.includes('event=') ? [] : state.runs})
     }
     if (!path) return json({ private: state.private, full_name: 'example/august-content-beta' })
-    if (path === '/git/ref/heads/main') return json({ object: { sha: state.head } })
+    if (path === '/git/ref/heads/' + branch) return json({ object: { sha: state.head } })
     if (options.method === 'GET' && path.startsWith('/git/commits/')) return json(commits.get(path.split('/').at(-1)))
     if (options.method === 'GET' && path.startsWith('/git/trees/')) {
       const id = path.split('/').at(-1).split('?')[0]
@@ -65,7 +65,7 @@ export function fixture() {
       return json({ sha: tree(files) }, 201)
     }
     if (path === '/git/commits') return json({ sha: commit(body.tree, body.parents[0]) }, 201)
-    if (path === '/git/refs/heads/main') {
+    if (path === '/git/refs/heads/' + branch) {
       assert.equal(body.force, false, 'history must never be force-pushed')
       if (state.race) { const race = state.race; state.race = null; race() }
       if (state.rejectRef || commits.get(body.sha).parents[0]?.sha !== state.head) return json({ message: 'not fast forward' }, 422)
@@ -73,6 +73,6 @@ export function fixture() {
     }
     throw Error('Unexpected fixture API request: ' + path)
   }
-  const client = new GithubContent({ owner: 'example', repository: 'august-content-beta', token: 'fixture-secret', fetch: fetcher })
+  const client = new GithubContent({ owner: 'example', repository: 'august-content-beta', token: 'fixture-secret', branch, fetch: fetcher })
   return { client, state, calls, files: currentFiles, value: path => JSON.parse(blobs.get(currentFiles().get(path))) }
 }

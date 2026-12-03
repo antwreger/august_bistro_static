@@ -4,7 +4,7 @@ const itemKeys = ['id', 'category_id', 'category', 'category_slug', 'category_so
 const categoryOf = row => String(row.category || row.category_slug || '').trim().toLowerCase()
 const supported = new Set(['whiskey', 'whisky', 'rum', 'rom', 'rums'])
 
-export function createPublicCatalogue(rows, { source, exportedAt = new Date().toISOString(), previous, allowCountChange = false } = {}) {
+export function createPublicCatalogue(rows, { source, exportedAt = new Date().toISOString(), previous, allowCountChange = false, allowEmpty = false } = {}) {
   if (!Array.isArray(rows)) throw new Error('Catalogue source must be an array.')
   const ids = new Set()
   const items = []
@@ -24,7 +24,7 @@ export function createPublicCatalogue(rows, { source, exportedAt = new Date().to
     }))
     items.push({ ...Object.fromEntries(itemKeys.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])), metadata })
   }
-  if (!items.length) throw new Error('Refusing to export an empty catalogue.')
+  if (!items.length && !allowEmpty) throw new Error('Refusing to export an empty catalogue.')
   if (previous?.items?.length && !allowCountChange && Math.abs(items.length - previous.items.length) / previous.items.length > 0.2) throw new Error('Catalogue size changed by more than 20%; review it before using --allow-count-change.')
   return { source, exportedAt, counts: {
     whiskey: items.filter(row => ['whiskey', 'whisky'].includes(categoryOf(row))).length,
@@ -33,8 +33,8 @@ export function createPublicCatalogue(rows, { source, exportedAt = new Date().to
   }, items }
 }
 
-export function validatePublicCatalogue(snapshot) {
-  const clean = createPublicCatalogue(snapshot.items)
+export function validatePublicCatalogue(snapshot, options) {
+  const clean = createPublicCatalogue(snapshot.items, options)
   if (JSON.stringify(clean.items) !== JSON.stringify(snapshot.items)) throw new Error('Snapshot contains non-public fields or invalid catalogue data.')
   if (clean.counts.whiskey !== snapshot.counts?.whiskey || clean.counts.rums !== snapshot.counts?.rums) throw new Error('Snapshot counts do not match its bottles.')
   return snapshot.items

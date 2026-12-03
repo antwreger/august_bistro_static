@@ -39,11 +39,11 @@ export async function sanitize(html) {
   } }).onDocument({ comments(comment) { comment.remove() } })
   return (await rewriter.transform(new Response(html)).text()).replaceAll('/_cms/media/', '/images/cms/')
 }
-export async function documentValue(key, value, cleanHtml = sanitize) {
+export async function documentValue(key, value, cleanHtml = sanitize, options) {
   if (!documentKeys.includes(key)) throw fail(400, 'Ogiltig innehållstyp.')
   try {
     if (!['news','tastings'].includes(key)) {
-      const clean = validateSiteDocument(key, value)
+      const clean = validateSiteDocument(key, value, options)
       if (key === 'menu' && clean.sections.some(section => !section.id || section.items.some(item => !item.id))) throw Error('Menyns stabila ID:n saknas.')
       return clean
     }

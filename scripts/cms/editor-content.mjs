@@ -3,8 +3,8 @@ import { validatePublicNews } from '../../src/utils/publicNews.js'
 import { validatePublicTastings } from '../../src/utils/publicTastings.js'
 
 export const documentKeys = ['menu', 'hours', 'contact', 'news', 'tastings']
-export function validateCmsDocument(key, value) {
-  if (!['news', 'tastings'].includes(key)) return validateSiteDocument(key, value)
+export function validateCmsDocument(key, value, options) {
+  if (!['news', 'tastings'].includes(key)) return validateSiteDocument(key, value, options)
   if (!value || !Array.isArray(value.items)) throw new Error('Ogiltig innehållslista.')
   const items = value.items.map(item => {
     if (!item || typeof item !== 'object') throw new Error('Ogiltigt inlägg.')

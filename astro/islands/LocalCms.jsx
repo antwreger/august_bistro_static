@@ -18,7 +18,7 @@ const sections = {
   news: { label: 'Aktuellt', Icon: Newspaper, publicUrl: '/aktuellt' },
   tastings: { label: 'Provningar', Icon: CalendarDays, publicUrl: '/dryckesprovningar' },
 }
-export default function LocalCms({ page = 'bottles', hosted = false }) {
+export default function LocalCms({ page = 'bottles', hosted = false, testMode = false }) {
   const [session, setSession] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
   const [status, setStatus] = useState(null)
@@ -249,6 +249,7 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
       </div>
     </aside>
     <main className="admin-content-area">
+      {testMode && <p className="cms-content-feedback">Testläge · Du redigerar en separat testkopia.</p>}
       <div className="cms-publication-bar">
         <p id="cms-publication-state" role="status" className="cms-publication-state" data-state={publicationTone}>
           {publicationMessage}

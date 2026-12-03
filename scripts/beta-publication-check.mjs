@@ -2,9 +2,11 @@
 import { appendFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertContentBranch, DASHBOARD_TEST_BRANCH } from '../cloudflare/github-content.mjs'
 
 export async function checkBetaPublication(env, fetcher = fetch) {
   const { GITHUB_TOKEN, CONTENT_COMMIT, CONTENT_FINGERPRINT, REQUEST_ID, CLOUDFLARE_API_TOKEN, BETA_BASELINE_FILE } = env
+  const branch = assertContentBranch(env.BETA_CONTENT_BRANCH)
   const validateOnly = env.VALIDATE_ONLY === 'true'
   if (!/^[a-f0-9]{40}$/.test(CONTENT_COMMIT || '') || !/^[a-f0-9]{64}$/.test(CONTENT_FINGERPRINT || '') || (!validateOnly && !/^[a-f0-9-]{36}$/.test(REQUEST_ID || ''))) {
     throw Error('Invalid workflow inputs.')
@@ -17,7 +19,7 @@ export async function checkBetaPublication(env, fetcher = fetch) {
   if (!(await repository.json()).private) throw Error('Content repository must remain private.')
 
   if (!validateOnly) {
-    const response = await fetcher(base + '/contents/publication/request.json?ref=main', { headers, redirect: 'error' })
+    const response = await fetcher(base + '/contents/publication/request.json?ref=' + branch, { headers, redirect: 'error' })
     if (!response.ok) throw Error('Publication request is missing.')
     const file = await response.json()
     const request = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'))
@@ -33,8 +35,11 @@ export async function checkBetaPublication(env, fetcher = fetch) {
     if (!response.ok) throw Error('Cannot verify currently deployed baseline.')
     const settings = await response.json()
     if (!settings.success) throw Error('Cannot verify currently deployed baseline.')
-    const binding = settings.result.bindings.find(binding => binding.name === 'PUBLISHED_BASELINE')
-    if (binding) await writeFile(BETA_BASELINE_FILE, binding.text)
+    const bindings = new Map(settings.result.bindings.map(binding => [binding.name, binding.text]))
+    const activeBranch = assertContentBranch(bindings.get('BETA_CONTENT_BRANCH'))
+    const baseline = bindings.get(activeBranch === DASHBOARD_TEST_BRANCH ? 'PUBLISHED_MAIN_BASELINE' : 'PUBLISHED_BASELINE')
+    if (activeBranch === DASHBOARD_TEST_BRANCH && !baseline) throw Error('Cannot recover the regular beta baseline.')
+    if (baseline) await writeFile(BETA_BASELINE_FILE, baseline)
     else if (env.GITHUB_ENV) await appendFile(env.GITHUB_ENV, 'BETA_BASELINE_FILE=\n')
   }
 }

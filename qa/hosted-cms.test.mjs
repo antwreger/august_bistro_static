@@ -165,3 +165,31 @@ test('publication records a pinned request, dispatches separately and ignores me
   const after=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:request.fingerprint,PUBLISHED_CONTENT_COMMIT:request.contentCommit})
   assert.equal((await after.status()).pending,false)
 })
+
+
+test('the isolated dashboard starts empty and can save, publish and delete its last bottle', async () => {
+  const branch = 'dashboard-test', f = fixture(branch)
+  f.state.setFile('catalogue.json', { schemaVersion: 2, items: [] })
+  f.state.setFile('deleted.json', { items: [] })
+  f.state.setFile('content/menu.json', { sections: [] })
+  const store = new HostedStore(f.client)
+  assert.deepEqual(await store.list(await f.client.snapshot()), [])
+  const bottle = await store.save(id, { item: row(id), revision: null })
+  assert.equal((await store.list(await f.client.snapshot())).length, 1)
+  await store.remove(id, bottle.revision)
+  assert.deepEqual(await store.list(await f.client.snapshot()), [])
+
+  const menuPath = 'content/menu.json'
+  const original = await f.client.readJson(await f.client.snapshot(), menuPath)
+  const menu = await store.saveDocument('menu', {
+    value: { sections: [{ id: 'mains', title: 'Varmrätter', items: [] }] },
+    revision: original.revision,
+  })
+  await store.saveDocument('menu', { value: { sections: [] }, revision: menu.revision })
+  await new HostedPublisher(f.client, {}).publish()
+  const dispatch = f.calls.find(call => call.path.endsWith('/dispatches'))
+  assert.equal(dispatch.body.ref, branch)
+  const refUpdates = f.calls.filter(call => call.method === 'PATCH')
+  assert.ok(refUpdates.length > 0)
+  assert.ok(refUpdates.every(call => call.path === '/git/refs/heads/' + branch))
+})

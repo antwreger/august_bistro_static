@@ -158,10 +158,10 @@ export class LocalCatalogueStore {
     if (!documentKeys.includes(key)) throw cmsError(400, 'Ogiltig innehållstyp.')
     return join(this.directory, 'content', key + '.json')
   }
-  async readDocument(key) {
+  async readDocument(key, options) {
     let text
     try { text = await readFile(this.documentPath(key), 'utf8') } catch (error) { if (error.code === 'ENOENT') return null; throw error }
-    return { value: validateSiteDocument(key, JSON.parse(text)), revision: this.git(['hash-object', '--stdin'], text), text }
+    return { value: validateSiteDocument(key, JSON.parse(text), options), revision: this.git(['hash-object', '--stdin'], text), text }
   }
   async initDocuments(seed) {
     await mkdir(join(this.directory, 'content'), { recursive: true })

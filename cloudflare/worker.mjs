@@ -28,7 +28,7 @@ async function readBytes(request, max) {
 
 // Dependency injection supports signed-token and HTTP tests; production uses
 // the real Access verifier and GitHub client, with no development bypass.
-export function createWorker({ auth = authenticate, gitFactory = env => new GithubContent({ owner: env.CONTENT_OWNER, repository: env.CONTENT_REPOSITORY, token: env.GITHUB_CONTENT_TOKEN }), storeFactory = git => new HostedStore(git) } = {}) {
+export function createWorker({ auth = authenticate, gitFactory = env => new GithubContent({ owner: env.CONTENT_OWNER, repository: env.CONTENT_REPOSITORY, token: env.GITHUB_CONTENT_TOKEN, branch: env.BETA_CONTENT_BRANCH }), storeFactory = git => new HostedStore(git) } = {}) {
   return { async fetch(request, env) {
     try {
       const identity = await auth(request, env), url = new URL(request.url)

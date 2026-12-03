@@ -23,3 +23,9 @@ Senast verifierade publicering vid genomgången 2026-12-03 var [47096829963](htt
 - **Behåll aktuellt innehåll vid kodrollback.** Bygg den tidigare kodcommiten med den godkända aktuella innehållscommiten. Verifiera kompatibilitet och driftsätt först efter godkännande.
 - **Snabb återgång i Cloudflare.** En äldre Worker-version innehåller både dåvarande kod och dåvarande webbplatsinnehåll. Det privata Git-repot påverkas inte. Kontrollera vilka uppgifter besökarna ser efter återgången.
 - **Oberoende backup.** Spara det privata repots Git-historik, innehåll och media med åtkomstskydd. En oberoende backup och praktisk återläsning av driftinnehållet behöver verifieras före produktionsövergången.
+
+## Tillfälligt tom dashboard
+
+Den privata grenen `dashboard-test` har egna redaktionella filer. En driftsättning från den grenen visar testkopian på samma skyddade betaadress. Flaskor, meny, öppettider, kontaktuppgifter, nyheter och provningar kan börja tomma där. Testkopian sparar och publicerar till sin egen gren.
+
+Återgå till vanligt innehåll genom att publicera en godkänd innehållscommit från privata `main`. Testversionen bevarar den vanliga betans jämförelsetal, så att de ordinarie byggskydden kan användas direkt vid återgång. CMS-sessionen behöver öppnas på nytt när den aktiva grenen byts.

@@ -14,7 +14,7 @@ import '../styles/catalogue.css'
 const snapshot = process.env.CMS_CATALOGUE_SNAPSHOT
   ? JSON.parse(await readFile(process.env.CMS_CATALOGUE_SNAPSHOT, 'utf8'))
   : defaultSnapshot
-const data = groupBottles(validatePublicCatalogue(snapshot))
+const data = groupBottles(validatePublicCatalogue(snapshot, { allowEmpty: process.env.CMS_DASHBOARD_TEST === '1' }))
 for (const item of [...data.whiskey, ...data.rums]) {
   delete item.lagerantal
   delete item.revision
