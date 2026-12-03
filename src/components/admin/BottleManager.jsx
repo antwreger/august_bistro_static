@@ -1,4 +1,5 @@
 import DrinkCard from '../DrinkCard'
+import CmsSaveButton from './CmsSaveButton'
 import '../../dryck.css'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
@@ -623,9 +624,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange }) 
                 >
                   Avbryt
                 </button>
-                <button type="submit" className="btn-primary">
-                  {saving ? 'Sparar…' : 'Spara Flaska'}
-                </button>
+                <CmsSaveButton saving={saving} />
               </div>
               </fieldset>
             </form>

@@ -1,5 +1,6 @@
 import CmsEditorLayout from './CmsEditorLayout'
 import CmsDialog from './CmsDialog'
+import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import ReactQuill from 'react-quill-new'
@@ -403,9 +404,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
           >
             Avbryt
           </button>
-          <button disabled={saving || uploading} type="submit" className="btn-primary">
-            {saving ? 'Sparar…' : 'Spara'}
-          </button>
+          <CmsSaveButton saving={saving} disabled={uploading} />
         </div>
       </form>
     )
@@ -447,12 +446,14 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
     <div className="admin-content-area max-width-container">
       <div className="admin-page-header layout-row-between">
         <h1>Dryckesprovningar</h1>
-        <button disabled={saving || uploading}
-          className="btn-primary layout-row-center gap-small"
-          onClick={openAdd}
-        >
-          <Plus size={18} aria-hidden="true" /> Ny provning
-        </button>
+        {!hasEditingId && (
+          <button type="button" disabled={saving || uploading}
+            className="btn-primary layout-row-center gap-small"
+            onClick={openAdd}
+          >
+            <Plus size={18} aria-hidden="true" /> Ny provning
+          </button>
+        )}
       </div>
 
       <div role="status">{removing && 'Tar bort provningen…'}</div>

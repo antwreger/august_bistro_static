@@ -1,8 +1,9 @@
 import CmsEditorLayout from './CmsEditorLayout'
+import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import { getAdminHours, saveHours } from '../../utils/dataProvider'
-import { Save, Trash2, Plus } from 'lucide-react'
+import { Trash2, Plus } from 'lucide-react'
 
 export default function HoursManager({ onSaved }) {
   const pending = useRef(false)
@@ -179,12 +180,7 @@ export default function HoursManager({ onSaved }) {
             </div>
 
             <div className="form-actions cms-form-actions">
-              <button disabled={saving}
-                type="submit"
-                className="btn-primary btn-flex"
-              >
-                <Save size={16} aria-hidden="true" /> {saving ? 'Sparar…' : 'Spara ändringar'}
-              </button>
+              <CmsSaveButton saving={saving} />
             </div>
 
             {msg && <p role="status">{msg}</p>}

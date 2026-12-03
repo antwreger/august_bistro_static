@@ -1,4 +1,5 @@
 import CmsDialog from './CmsDialog'
+import CmsSaveButton from './CmsSaveButton'
 import React, { useState, useEffect, useRef } from 'react'
 import { loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
@@ -230,13 +231,10 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
                     }
                   }}
                 />
-                <button
+                <CmsSaveButton
                   onClick={() => saveSectionTitle(secIdx)}
-                  className="btn-secondary small"
                   disabled={!editingSectionTitle.trim()}
-                >
-                  Spara
-                </button>
+                />
                 <button
                   onClick={cancelEditSectionTitle}
                   className="btn-secondary small danger"
@@ -431,9 +429,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
                 >
                   Avbryt
                 </button>
-                <button type="submit" className="btn-primary" disabled={saving}>
-                  {saving ? 'Sparar…' : 'Spara'}
-                </button>
+                <CmsSaveButton saving={saving} />
               </div>
             </form>
           </div>

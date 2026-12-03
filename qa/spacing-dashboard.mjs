@@ -137,7 +137,7 @@ try {
     const dialog = await centeredDialog()
     const heading = await dialog.locator('h2').boundingBox(), close = await dialog.getByRole('button', { name: 'Stäng', exact: true }).boundingBox()
     assert.ok(close.x > heading.x + heading.width && close.y < heading.y + heading.height)
-    await dialog.getByRole('button', { name: 'Spara Flaska', exact: true }).focus()
+    await dialog.getByRole('button', { name: 'Spara', exact: true }).focus()
     assert.ok(await dialog.evaluate(e => e.scrollTop > 0))
     await page.keyboard.press('Tab')
     // Chrome can insert a browser-chrome Tab stop after the final native

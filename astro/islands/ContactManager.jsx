@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import CmsSaveButton from '../../src/components/admin/CmsSaveButton'
 import { localCmsRequest } from '../../src/utils/localCmsData'
 
 const fieldGroups = [
@@ -50,7 +51,7 @@ export default function ContactManager({ onSaved }) {
       ))}
       <div className="cms-form-actions">
         <p role="status">{saved && 'Kontaktuppgifter sparade. Publicera separat.'}</p>
-        <button className="btn-primary" type="submit" disabled={busy}>{busy ? 'Sparar…' : 'Spara kontaktuppgifter'}</button>
+        <CmsSaveButton saving={busy} />
       </div>
     </form>}
   </div>

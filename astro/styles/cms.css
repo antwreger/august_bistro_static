@@ -319,6 +319,9 @@
 }
 @media (max-width: 600px) {
   .cms-admin .manager-card:is(.cms-editor-card, .cms-contact-form) { padding: var(--cms-s4); }
+  .cms-admin .cms-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .cms-admin input[type="date"].form-control { display: block; appearance: none; }
+  .cms-admin input[type="date"].form-control::-webkit-date-and-time-value { text-align: start; }
   .cms-admin .cms-publication-details { flex-basis: 100%; }
   .cms-admin .cms-publication-actions { width: 100%; }
   .cms-admin .cms-public-link { flex-basis: 100%; min-height: 44px; padding-inline: 0; }

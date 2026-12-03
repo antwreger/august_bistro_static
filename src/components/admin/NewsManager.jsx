@@ -1,4 +1,5 @@
 import CmsEditorLayout from './CmsEditorLayout'
+import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
 import React, { useEffect, useRef, useState, useMemo } from 'react'
 import ReactQuill from 'react-quill-new'
@@ -10,7 +11,7 @@ import {
   optimizeImageSource,
 } from '../../utils/imageProcessing'
 import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
-import { Trash2, Edit2, Plus, Save, X, Eye } from 'lucide-react'
+import { Trash2, Edit2, Plus, X, Eye } from 'lucide-react'
 
 const toolbarOptions = [
   [{ header: [1, 2, false] }],
@@ -376,9 +377,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
               >
                 Avbryt
               </button>
-              <button disabled={saving || uploading} type="submit" className="btn-primary btn-flex">
-                <Save size={16} aria-hidden="true" /> {saving ? 'Sparar…' : 'Spara'}
-              </button>
+              <CmsSaveButton saving={saving} disabled={uploading} />
             </div>
           </form>
         </CmsEditorLayout>
