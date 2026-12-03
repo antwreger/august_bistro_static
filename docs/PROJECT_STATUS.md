@@ -1,5 +1,25 @@
 # Projektstatus – August Bistro Static
 
+## Publiceringsräknaren räknar enskilda CMS-poster 2026-12-03
+
+Kod `3611ea5` driftsattes med den tidigare publicerade innehållsversionen `2836d02d`. Publiceringsstatusen räknar tillagda, ändrade och borttagna poster i Aktuellt, Provningar och Matmenyn mot den publicerade versionen. Räknaren verifierades via betans CMS-API samt med isolerade tester lokalt. [Publiceringskörning 47185602915](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47185602915).
+
+## Glipan på dryckessidan borttagen på Cloudflare 2026-12-03
+
+Kod `19e36e6` driftsattes med publicerat innehåll `f59b7e6` från `dashboard-test`. Dryckesinnehållet börjar direkt under menyn på mobil. Chromium- och WebKit-prov före driftsättning verifierade att `#catalogue` fortfarande landar vid knapparna och sökfältet. [Publiceringskörning 47181175809](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47181175809).
+
+## Herons originalformat återställt på Cloudflare 2026-12-03
+
+Kod `87dbe24` driftsattes med publicerat innehåll `f59b7e6` från `dashboard-test`. Herons komponenter och stil matchar versionen före mobiljusteringen `65a1286`. Den driftsatta startsidan kontrollerades i stående och liggande mobilvy i Safari. [Publiceringskörning 47179965805](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47179965805).
+
+## Bokningsmodalens iOS-fält rättade på Cloudflare 2026-12-03
+
+Kod `8a078f0` driftsattes med publicerat innehåll `f59b7e6` från `dashboard-test`. Datum- och tidsfälten följer modalens breddregler även när Safari annars använder egen storlek. Bokningsflödet passerade i Chromium och WebKit. Beta-URL:en kontrollerades i Safaris mobilvy. Verifiering på fysisk iPhone återstår. [Publiceringskörning 47179240182](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47179240182).
+
+## Mobilanpassning driftsatt på Cloudflare 2026-12-03
+
+Kod `65a1286` från `main` driftsattes med samma CMS-version från `dashboard-test` (`f59b7e6`). Herons höjd och bokningsfältens bredd kontrollerades på beta-URL:en i Safaris mobilvy vid 390 × 844. [Publiceringskörning 47177958059](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47177958059).
+
 ## Mobilmenyns placering vid återgång från redigerare 2026-12-03
 
 Fokus återställs utan att webbläsaren rullar hela dokumentet. Endast CMS-arbetsytan rullas för att visa listans öppningsknapp eller redigerarens sidhuvud. Dokumentet hålls stilla medan dashboarden är öppen, så att mobilmenyns safe-area-utrymme inte rullas bort. Astro-bygget och 67 tester passerar, inklusive regression för återställt fokus och begränsning till arbetsytans scroll. Mobilens befintliga flödestest har även fått kontroll av oförändrad menyplacering. Webbläsartest och verifiering på verklig iPhone återstår eftersom den lokala miljön blockerar server och webbläsarstart.

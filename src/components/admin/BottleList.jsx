@@ -22,7 +22,7 @@ export default function BottleList({
   }
 
   return <section hidden={!visible} className="cms-bottle-workspace" aria-labelledby={id + '-title'}>
-    <CmsPageHeader title={<span id={id + '-title'}>Dryckeslista</span>} titleRef={titleRef} context={pageActions} />
+    <CmsPageHeader title={<span id={id + '-title'}>Flaskor</span>} titleRef={titleRef} context={pageActions} />
 
     <div className="cms-list-toolbar">
       <div className="cms-bottle-categories" role="group" aria-label="Dryckeskategori">

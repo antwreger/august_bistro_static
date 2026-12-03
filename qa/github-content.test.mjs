@@ -15,7 +15,11 @@ test('one file edit preserves unrelated content and Git ancestry', async () => {
   assert.notEqual(result.commit, snapshot.commit)
   assert.equal(f.value(menuPath).title, 'Ny meny Åäö')
   for (const path of [hoursPath, 'README.md']) assert.equal(f.files().get(path), before.get(path))
-  assert.deepEqual(f.calls.find(call => call.path === '/git/trees' && call.method === 'POST').body.tree.map(entry => entry.path), [menuPath])
+  const [write] = f.calls.filter(call => call.method === 'POST')
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 1)
+  assert.equal(write.path, '/graphql')
+  assert.equal(write.body.variables.input.expectedHeadOid, snapshot.commit)
+  assert.deepEqual(write.body.variables.input.fileChanges.additions.map(entry => entry.path), [menuPath])
 })
 
 test('a concurrent unrelated edit is retained when a transaction retries', async () => {
@@ -79,7 +83,7 @@ test('unchanged content creates no extra commit; empty and oversized operations 
   const result = await f.client.commit(() => [{ path: menuPath, expected: original.revision, bytes: original.bytes }], 'Edit menu')
   assert.equal(result.unchanged, true)
   assert.equal(f.state.head, snapshot.commit)
-  assert.equal(f.calls.some(call => call.path === '/git/commits' && call.method === 'POST'), false)
+  assert.equal(f.calls.some(call => call.method === 'POST'), false)
   await assert.rejects(f.client.commit(() => [{ path: menuPath, expected: original.revision, bytes: new Uint8Array(1024 * 1024 + 1) }], 'Oversized'), error => error.status === 413)
   await assert.rejects(f.client.commit(() => [], 'Bad\nmessage'), error => error.status === 400)
 })

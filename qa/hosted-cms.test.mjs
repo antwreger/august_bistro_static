@@ -244,9 +244,9 @@ test('the isolated dashboard starts empty and can save, publish and delete its l
   await new HostedPublisher(f.client, {}).publish()
   const dispatch = f.calls.find(call => call.path.endsWith('/dispatches'))
   assert.equal(dispatch.body.ref, branch)
-  const refUpdates = f.calls.filter(call => call.method === 'PATCH')
+  const refUpdates = f.calls.filter(call => call.path === '/graphql')
   assert.ok(refUpdates.length > 0)
-  assert.ok(refUpdates.every(call => call.path === '/git/refs/heads/' + branch))
+  assert.ok(refUpdates.every(call => call.body.variables.input.branch.branchName === branch))
 })
 
 test('publication pauses writes in other sessions and editing resumes after the publish attempt', async () => {

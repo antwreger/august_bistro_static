@@ -12,7 +12,7 @@ import { cmsPublicationLockEvent, localCmsRequest } from '../../src/utils/localC
 const NewsManager = lazy(() => import('../../src/components/admin/NewsManager'))
 const TastingManager = lazy(() => import('../../src/components/admin/TastingManager'))
 const sections = {
-  bottles: { label: 'Dryckeslista', Icon: Wine, publicUrl: '/dryck' },
+  bottles: { label: 'Flaskor', Icon: Wine, publicUrl: '/dryck' },
   menu: { label: 'Matmeny', Icon: Utensils, publicUrl: '/meny' },
   hours: { label: 'Öppettider', Icon: Clock3, publicUrl: '/#findus' },
   contact: { label: 'Kontaktuppgifter', Icon: Contact, publicUrl: '/#findus' },
@@ -326,7 +326,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
       sectionActionsToggle.current?.focus()
     }}>
     <button type="button" className="btn-icon cms-section-page-toggle" ref={sectionActionsToggle}
-      aria-label={page === 'bottles' ? 'Fler åtgärder för dryckeslistan' : `Fler åtgärder för ${sections[page].label.toLowerCase()}`} aria-expanded={sectionActionsOpen} aria-controls="cms-section-page-actions"
+      aria-label={page === 'bottles' ? 'Fler åtgärder för flaskorna' : `Fler åtgärder för ${sections[page].label.toLowerCase()}`} aria-expanded={sectionActionsOpen} aria-controls="cms-section-page-actions"
       onClick={() => setSectionActionsOpen(value => !value)}>
       <Ellipsis size={22} aria-hidden="true" />
     </button>

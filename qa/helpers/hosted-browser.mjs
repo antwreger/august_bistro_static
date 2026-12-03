@@ -47,7 +47,7 @@ export async function runBrowser({mf,jwt,f,origin}) {
     page.on('console',message=>{if(message.type()==='error' && !(message.location().url.endsWith('/_cms/session') && message.text().includes('401'))) result.errors.push(message.text())})
     await page.goto(origin+'/ab-admin-portal/bottles',{waitUntil:'networkidle'})
     await page.getByRole('button',{name:'Öppna redigering',exact:true}).click()
-    await page.getByRole('heading',{name:'Dryckeslista',level:1}).waitFor()
+    await page.getByRole('heading',{name:'Flaskor',level:1}).waitFor()
     await page.getByRole('button',{name:'Lägg till flaska',exact:true}).click()
     await page.getByLabel('Destilleri',{exact:true}).fill('Hosted QA')
     await page.getByLabel('Flaska',{exact:true}).fill('Runtime test')

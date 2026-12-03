@@ -24,12 +24,26 @@ export function fixture(branch = 'main') {
   }
   const json = (value, status = 200) => Response.json(value, { status })
   const fetcher = async (url, options) => {
-    assert.ok(url.startsWith('https://api.github.com/repos/example/august-content-beta'))
+    const graph = url === 'https://api.github.com/graphql'
+    assert.ok(graph || url.startsWith('https://api.github.com/repos/example/august-content-beta'))
     assert.equal(options.headers.Authorization, 'Bearer fixture-secret')
     assert.equal(options.redirect, 'manual')
-    const path = url.slice('https://api.github.com/repos/example/august-content-beta'.length)
+    const path = graph ? '/graphql' : url.slice('https://api.github.com/repos/example/august-content-beta'.length)
     const body = options.body ? JSON.parse(options.body) : null
     calls.push({ path, method: options.method, body })
+    if (graph) {
+      assert.equal(options.method, 'POST')
+      assert.match(body.query, /createCommitOnBranch/)
+      const { branch: target, expectedHeadOid, fileChanges } = body.variables.input
+      assert.deepEqual(target, { repositoryNameWithOwner: 'example/august-content-beta', branchName: branch })
+      if (state.race) { const race = state.race; state.race = null; race() }
+      if (state.rejectRef || expectedHeadOid !== state.head) return json({ errors: [{ type: 'STALE_DATA' }] })
+      const files = new Map(currentFiles())
+      for (const { path } of fileChanges.deletions) assert.ok(files.delete(path))
+      for (const { path, contents } of fileChanges.additions) files.set(path, blob(Buffer.from(contents, 'base64')))
+      state.head = commit(tree(files), expectedHeadOid)
+      return json({ data: { createCommitOnBranch: { commit: { oid: state.head } } } })
+    }
     if (path.startsWith('/contents/')) {
       const url = new URL(path, 'https://fixture.test'), filePath = url.pathname.slice('/contents/'.length), ref = url.searchParams.get('ref')
       const entry = commits.get(ref), files = entry && trees.get(entry.tree.sha), id = files?.get(filePath)
@@ -57,20 +71,6 @@ export function fixture(branch = 'main') {
       return json({ truncated: state.truncated, tree: [...trees.get(id)].map(([path, sha]) => ({ path, sha, mode: '100644', type: 'blob' })) })
     }
     if (options.method === 'GET' && path.startsWith('/git/blobs/')) return json({ encoding: 'base64', content: blobs.get(path.split('/').at(-1)).toString('base64') })
-    if (path === '/git/blobs') return json({ sha: blob(Buffer.from(body.content, 'base64')) }, 201)
-    if (path === '/git/trees') {
-      assert.ok(body.base_tree, 'a patch must preserve the previous tree')
-      const files = new Map(trees.get(body.base_tree))
-      for (const entry of body.tree) { if (entry.sha === null) files.delete(entry.path); else files.set(entry.path, entry.sha) }
-      return json({ sha: tree(files) }, 201)
-    }
-    if (path === '/git/commits') return json({ sha: commit(body.tree, body.parents[0]) }, 201)
-    if (path === '/git/refs/heads/' + branch) {
-      assert.equal(body.force, false, 'history must never be force-pushed')
-      if (state.race) { const race = state.race; state.race = null; race() }
-      if (state.rejectRef || commits.get(body.sha).parents[0]?.sha !== state.head) return json({ message: 'not fast forward' }, 422)
-      state.head = body.sha; return json({ object: { sha: body.sha } })
-    }
     throw Error('Unexpected fixture API request: ' + path)
   }
   const client = new GithubContent({ owner: 'example', repository: 'august-content-beta', token: 'fixture-secret', branch, fetch: fetcher })

@@ -1,0 +1,7 @@
+{
+  "name": "august-bistro-deploy-tools",
+  "private": true,
+  "dependencies": {
+    "wrangler": "4.169.1"
+  }
+}

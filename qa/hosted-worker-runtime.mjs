@@ -7,7 +7,8 @@ import { DEFAULT_CONTACT } from '../src/utils/siteContent.js'
 const requireWrangler = createRequire(realpathSync(process.env.WRANGLER_PACKAGE || 'node_modules/wrangler/package.json'))
 const { Miniflare, convertV4MiniflareOptions } = requireWrangler('miniflare'), { build } = requireWrangler('esbuild')
 const bundle = await build({ entryPoints:['cloudflare/worker.mjs'],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,conditions:['workerd','worker','browser'] })
-const f = fixture(), pair = await generateKeyPair('RS256'), jwk = await exportJWK(pair.publicKey)
+const branch = 'dashboard-test'
+const f = fixture(branch), pair = await generateKeyPair('RS256'), jwk = await exportJWK(pair.publicKey)
 jwk.kid='runtime-test'; jwk.alg='RS256'
 const origin=process.env.QA_SITE_DIR ? 'http://localhost:4326' : 'https://beta.example.test', issuer='https://august-bistro.cloudflareaccess.com'
 f.state.setFile('catalogue.json',{schemaVersion:2,items:[]})
@@ -16,7 +17,7 @@ f.state.setFile('content/contact.json',DEFAULT_CONTACT)
 f.state.setFile('content/news.json',{items:[]})
 // Every outbound request is mocked; no production API or real repo is used.
 const assets=process.env.QA_SITE_DIR ? (await import('./helpers/hosted-browser.mjs')).assets : async()=>new Response('<html><h1>Static test page</h1></html>',{headers:{'Content-Type':'text/html'}})
-const mf = new Miniflare(convertV4MiniflareOptions({ modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-12-01',bindings:{ TEAM_DOMAIN:issuer,ACCESS_AUD:'runtime-app',BETA_ADMIN_EMAIL:'owner@example.test',BETA_ORIGIN:origin,CMS_SESSION_SECRET:'runtime-test-secret-only-long-enough-12345',CONTENT_OWNER:'example',CONTENT_REPOSITORY:'august-content-beta',GITHUB_CONTENT_TOKEN:'fixture-secret' },serviceBindings:{ ASSETS:assets },outboundService:async request=>{
+const mf = new Miniflare(convertV4MiniflareOptions({ modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-12-01',bindings:{ TEAM_DOMAIN:issuer,ACCESS_AUD:'runtime-app',BETA_ADMIN_EMAIL:'owner@example.test',BETA_ORIGIN:origin,BETA_CONTENT_BRANCH:branch,CMS_SESSION_SECRET:'runtime-test-secret-only-long-enough-12345',CONTENT_OWNER:'example',CONTENT_REPOSITORY:'august-content-beta',GITHUB_CONTENT_TOKEN:'fixture-secret' },serviceBindings:{ ASSETS:assets },outboundService:async request=>{
   const url=new URL(request.url)
   if(url.origin===issuer && url.pathname==='/cdn-cgi/access/certs') return Response.json({keys:[jwk]})
   if(url.origin==='https://api.github.com') return f.client.fetcher(request.url,{method:request.method,redirect:'manual',headers:{Authorization:request.headers.get('Authorization')},body:['GET','HEAD'].includes(request.method)?undefined:await request.text()})
