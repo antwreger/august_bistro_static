@@ -8,6 +8,7 @@ export async function checkBetaPublication(env, fetcher = fetch) {
   const { GITHUB_TOKEN, CONTENT_COMMIT, CONTENT_FINGERPRINT, REQUEST_ID, CLOUDFLARE_API_TOKEN, BETA_BASELINE_FILE } = env
   const branch = assertContentBranch(env.BETA_CONTENT_BRANCH)
   const validateOnly = env.VALIDATE_ONLY === 'true'
+  if (!validateOnly && branch !== DASHBOARD_TEST_BRANCH) throw Error('Only dashboard-test can deploy to the current beta.')
   if (!/^[a-f0-9]{40}$/.test(CONTENT_COMMIT || '') || !/^[a-f0-9]{64}$/.test(CONTENT_FINGERPRINT || '') || (!validateOnly && !/^[a-f0-9-]{36}$/.test(REQUEST_ID || ''))) {
     throw Error('Invalid workflow inputs.')
   }

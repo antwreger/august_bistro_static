@@ -4,7 +4,7 @@ const itemKeys = ['id', 'category_id', 'category', 'category_slug', 'category_so
 const categoryOf = row => String(row.category || row.category_slug || '').trim().toLowerCase()
 const supported = new Set(['whiskey', 'whisky', 'rum', 'rom', 'rums'])
 
-export function createPublicCatalogue(rows, { source, exportedAt = new Date().toISOString(), previous, allowCountChange = false, allowEmpty = false } = {}) {
+export function createPublicCatalogue(rows, { source, exportedAt = new Date().toISOString(), previous, allowCountChange = false, allowCountIncrease = false, allowEmpty = false } = {}) {
   if (!Array.isArray(rows)) throw new Error('Catalogue source must be an array.')
   const ids = new Set()
   const items = []
@@ -25,7 +25,9 @@ export function createPublicCatalogue(rows, { source, exportedAt = new Date().to
     items.push({ ...Object.fromEntries(itemKeys.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])), metadata })
   }
   if (!items.length && !allowEmpty) throw new Error('Refusing to export an empty catalogue.')
-  if (previous?.items?.length && !allowCountChange && Math.abs(items.length - previous.items.length) / previous.items.length > 0.2) throw new Error('Catalogue size changed by more than 20%; review it before using --allow-count-change.')
+  const previousCount = previous?.items?.length
+  const checkCount = previousCount && !allowCountChange && (!allowCountIncrease || items.length < previousCount)
+  if (checkCount && Math.abs(items.length - previousCount) / previousCount > 0.2) throw new Error('Catalogue size changed by more than 20%; review it before using --allow-count-change.')
   return { source, exportedAt, counts: {
     whiskey: items.filter(row => ['whiskey', 'whisky'].includes(categoryOf(row))).length,
     rums: items.filter(row => !['whiskey', 'whisky'].includes(categoryOf(row))).length,

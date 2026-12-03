@@ -71,7 +71,7 @@ export class LocalPublisher {
       const docs = Object.fromEntries(await Promise.all(keys.map(async key => [key, (await this.store.readDocument(key))?.value])))
       if (Object.values(docs).some(Boolean) && !['menu', 'hours', 'contact'].every(key => docs[key])) throw new Error('Incomplete site content.')
       const previous = (await this.publication()).counts || await this.fallbackCounts(docs)
-      const snapshot = createPublicCatalogue(await this.store.list(), { source: 'local Git ' + commit, previous: { items: Array(previous.bottles) } })
+      const snapshot = createPublicCatalogue(await this.store.list(), { source: 'local Git ' + commit, previous: { items: Array(previous.bottles) }, allowCountIncrease: true })
       const counts = { bottles: snapshot.items.length }
       if (docs.menu) {
         counts.menu = menuCount(docs.menu)

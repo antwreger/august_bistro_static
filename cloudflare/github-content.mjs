@@ -39,7 +39,7 @@ export class GithubContent {
     } catch { throw fail(503, 'Innehållslagringen kunde inte nås. Försök igen.') }
     if (!response.ok) {
       // Never forward upstream bodies, request headers or credentials to clients.
-      const error = fail(503, 'Git-sparningen misslyckades. Dina ändringar har inte publicerats.')
+      const error = fail(503, 'Innehållslagringen kunde inte utföra åtgärden. Försök igen.')
       error.upstreamStatus = response.status
       throw error
     }

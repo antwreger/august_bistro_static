@@ -26,6 +26,6 @@ Senast verifierade publicering vid genomgången 2026-12-03 var [47096829963](htt
 
 ## Tillfälligt tom dashboard
 
-Den privata grenen `dashboard-test` har egna redaktionella filer. En driftsättning från den grenen visar testkopian på samma skyddade betaadress. Flaskor, meny, öppettider, kontaktuppgifter, nyheter och provningar kan börja tomma där. Testkopian sparar och publicerar till sin egen gren.
+Den skyddade betan använder endast innehåll från `dashboard-test` under testperioden. Flaskor, meny, öppettider, kontaktuppgifter, nyheter och provningar kan börja tomma där. Testkopian sparar och publicerar till sin egen innehållsgren. Innehållsrepots `main` kan byggvalideras, medan driftsättningskontrollen spärrar publicering därifrån. Godkänd kod förs in på kodrepots `main` och dess verifierade commit används i betan.
 
 Återgå till vanligt innehåll genom att publicera en godkänd innehållscommit från privata `main`. Testversionen bevarar den vanliga betans jämförelsetal, så att de ordinarie byggskydden kan användas direkt vid återgång. CMS-sessionen behöver öppnas på nytt när den aktiva grenen byts.

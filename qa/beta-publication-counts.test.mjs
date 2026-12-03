@@ -28,7 +28,7 @@ test('validate-only and publication use the same deployed baseline', async () =>
   const BETA_BASELINE_FILE = join(directory, 'baseline.json')
   const contentCommit = 'a'.repeat(40), fingerprint = 'b'.repeat(64), id = 'c'.repeat(36)
   const baseline = { bottles: 182, menu: 15, news: 2, tastings: 2 }
-  const opts = { CONTENT_COMMIT: contentCommit, CONTENT_FINGERPRINT: fingerprint, REQUEST_ID: id, BETA_BASELINE_FILE }
+  const opts = { BETA_CONTENT_BRANCH: 'dashboard-test', CONTENT_COMMIT: contentCommit, CONTENT_FINGERPRINT: fingerprint, REQUEST_ID: id, BETA_BASELINE_FILE }
   const checked = []
   let activeTest = false
   const fetcher = async url => {
@@ -45,7 +45,8 @@ test('validate-only and publication use the same deployed baseline', async () =>
     return Response.json({ content: Buffer.from(JSON.stringify({ id, contentCommit, fingerprint })).toString('base64') })
   }
   try {
-    await checkBetaPublication({ ...opts, VALIDATE_ONLY: 'true' }, fetcher)
+    await assert.rejects(checkBetaPublication({ ...opts, BETA_CONTENT_BRANCH: 'main' }, fetcher), /Only dashboard-test/)
+    await checkBetaPublication({ ...opts, BETA_CONTENT_BRANCH: 'main', VALIDATE_ONLY: 'true' }, fetcher)
     assert.deepEqual(JSON.parse(await readFile(BETA_BASELINE_FILE, 'utf8')), baseline)
     assert.equal(checked.length, 0)
     await checkBetaPublication(opts, fetcher)

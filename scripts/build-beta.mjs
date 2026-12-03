@@ -59,7 +59,7 @@ export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommi
     baseline = { bottles: defaults.catalogue.items.length, menu: defaults.menu.sections.reduce((sum, section) => sum + section.items.length, 0), news: defaults.news.items.length, tastings: defaults.tastings.items.length }
   }
   for (const name of ['bottles','menu','news','tastings']) if (!Number.isInteger(baseline[name]) || baseline[name] < 0 || baseline[name] > 100000) throw Error('Invalid publication baseline.')
-  const snapshot = createPublicCatalogue(rows, { source: 'Private beta Git ' + commit, previous: { items: Array(baseline.bottles) }, allowCountChange: testMode, ...options })
+  const snapshot = createPublicCatalogue(rows, { source: 'Private beta Git ' + commit, previous: { items: Array(baseline.bottles) }, allowCountIncrease: true, allowCountChange: testMode, ...options })
   const counts = { bottles: snapshot.items.length, menu: docs.menu.sections.reduce((sum, section) => sum + section.items.length, 0), news: docs.news.items.length, tastings: docs.tastings.items.length }
   if (!testMode) {
     if (baseline.menu && counts.menu < baseline.menu * .8) throw Error('Unexpected menu shrinkage.')

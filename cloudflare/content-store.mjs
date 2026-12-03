@@ -26,11 +26,14 @@ export class HostedStore {
       if (old?.revision === nextRevision) return [] // Safe retry after a lost response.
       if ((old?.revision || null) !== revision) throw fail(409, 'Flaskan har ändrats. Ladda om innan du sparar igen.')
       const deleted = (await this.git.readJson(snapshot, 'deleted.json'))?.value || { items: [] }
-      return [
+      const changes = [
         { path, expected: revision, bytes },
         this.change(snapshot, 'catalogue.json', { schemaVersion: 2, items: [...rows.filter(row => row.id !== id), resultRow].sort((a,b) => a.id.localeCompare(b.id)) }),
-        this.change(snapshot, 'deleted.json', { items: deleted.items.filter(row => row.id !== id) }),
       ]
+      if (deleted.items.some(row => row.id === id)) {
+        changes.push(this.change(snapshot, 'deleted.json', { items: deleted.items.filter(row => row.id !== id) }))
+      }
+      return changes
     }, 'Save beta bottle ' + id)
     return { id, revision: resultRow.revision, commit: result.commit }
   }

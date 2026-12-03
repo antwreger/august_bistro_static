@@ -13,8 +13,8 @@ import { syncBetaIndex } from '../scripts/sync-beta-index.mjs'
 
 const id='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-8222-222222222222'
 const row=(id,name='Test whisky')=>({id,name,category:'whiskey',category_slug:'whiskey',price_text:'25',is_active:true,metadata:{lagerantal:7}})
-async function setup() {
-  const f=fixture(), rows=[row(id),row(other,'Annan whisky')]
+async function setup(branch) {
+  const f=fixture(branch), rows=[row(id),row(other,'Annan whisky')]
   for (const item of rows) f.state.setFile(`bottles/${item.id}.json`,item)
   const snapshot=await f.client.snapshot()
   f.state.setFile('catalogue.json',{schemaVersion:2,items:rows.map(item=>({...item,revision:snapshot.files.get(`bottles/${item.id}.json`)}))})
@@ -144,26 +144,40 @@ test('HTTP session/CSRF/origin enforcement protects every CMS write; assets requ
   assert.equal(version.value.city,DEFAULT_CONTACT.city)
   assert.equal((await call('/_cms/session',{method:'DELETE',headers})).status,200)
 })
-test('publication records a pinned request, dispatches separately and ignores metadata-only commits',async()=>{
-  const f=await setup(), snapshot=await f.client.snapshot(), original=await fingerprint(snapshot)
+test('publication pins one request and waits for the serving Worker while new edits remain pending',async()=>{
+  const f=await setup('dashboard-test'), snapshot=await f.client.snapshot(), original=await fingerprint(snapshot)
   const publisher=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:original,PUBLISHED_CONTENT_COMMIT:snapshot.commit})
-  assert.equal((await publisher.status()).pending,false)
+  assert.equal((await publisher.publish()).pending,false)
+  assert.equal(f.calls.filter(call=>call.path.endsWith('/dispatches')).length,0)
   f.state.setFile('content/hours.json',{line1:'Ny text'})
-  const pending=await publisher.publish(), request=f.value('publication/request.json')
+  const [pending, duplicate]=await Promise.all([publisher.publish(), publisher.publish()])
+  const request=f.value('publication/request.json')
   assert.equal(pending.running,true)
+  assert.equal(duplicate.requestedCommit,pending.requestedCommit)
+  assert.equal(f.calls.filter(call=>call.path.endsWith('/dispatches')).length,1)
   assert.notEqual(request.fingerprint,original)
   assert.notEqual(request.contentCommit,snapshot.commit)
   assert.equal(f.calls.find(call=>call.path.endsWith('/dispatches')).body.inputs.content_commit,request.contentCommit)
   f.state.runs=[{display_title:'Publish beta '+request.id,status:'in_progress',conclusion:null}]
   assert.equal((await publisher.status()).running,true)
-  f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'success'}]
+  f.state.setFile('content/hours.json',{line1:'Nyare text'})
+  assert.equal((await publisher.status()).changesAfterRequest,true)
+  f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'success',updated_at:new Date().toISOString()}]
   const completed=await publisher.status()
-  assert.equal(completed.running,false)
+  assert.equal(completed.running,true)
   assert.equal(completed.lastError,null)
+  f.state.runs[0].updated_at='2000-01-01T00:00:00.000Z'
+  assert.match((await publisher.status()).lastError,/kunde inte bekräftas/)
   f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'failure'}]
-  assert.match((await publisher.status()).lastError,/tidigare/)
+  assert.match((await publisher.status()).lastError,/sparade ändringar finns kvar/)
   const after=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:request.fingerprint,PUBLISHED_CONTENT_COMMIT:request.contentCommit})
-  assert.equal((await after.status()).pending,false)
+  const calls=f.calls.length, visible=await after.status()
+  assert.equal(visible.pending,true)
+  assert.equal(visible.running,false)
+  assert.equal(visible.publishedCommit,request.contentCommit)
+  assert.equal(f.calls.slice(calls).some(call=>call.path.includes('/runs?')),false)
+  const regular=await setup()
+  await assert.rejects(new HostedPublisher(regular.client,{}).publish(),error=>error.status===409)
 })
 
 

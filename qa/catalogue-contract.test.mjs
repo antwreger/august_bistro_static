@@ -50,6 +50,9 @@ test('invalid imports and unexpected catalogue shrinkage fail rather than replac
   assert.throws(() => createPublicCatalogue([row, row]), /duplicate/)
   assert.throws(() => createPublicCatalogue([{ ...row, price_text: 'not a price' }]), /price/)
   assert.throws(() => createPublicCatalogue(snapshot.items.slice(0, 5), { previous: snapshot }), /20%/)
+  const expanded = [...snapshot.items, ...snapshot.items.slice(0, 40).map(item => ({ ...item, id: 'added-' + item.id }))]
+  assert.equal(createPublicCatalogue(expanded, { previous: snapshot, allowCountIncrease: true }).items.length, expanded.length)
+  assert.throws(() => createPublicCatalogue(snapshot.items.slice(0, 5), { previous: snapshot, allowCountIncrease: true }), /20%/)
   const corrupted = structuredClone(snapshot)
   corrupted.items[0].metadata.lagerantal = 12
   assert.throws(() => validatePublicCatalogue(corrupted), /non-public/)
