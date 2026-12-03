@@ -8,6 +8,7 @@ import {
   Trash2,
   Edit2,
   Plus,
+  ArrowUpDown,
   X,
 } from 'lucide-react'
 
@@ -33,10 +34,16 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
   const [newSectionTitle, setNewSectionTitle] = useState('')
   const [savedMessage, setSavedMessage] = useState('')
   const initialItem = useRef(null)
+  const isCms = Boolean(pageActions)
   const dirtyTitle = editingSectionIndex !== null && editingSectionTitle !== sections[editingSectionIndex]?.title
   const dirtyItem = editingItem !== null && JSON.stringify(editingItem) !== initialItem.current
   useCmsUnsavedChanges(dirtyTitle || dirtyItem || newSectionTitle.trim() !== '', onDirtyChange)
   useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
+  useEffect(() => {
+    if (!isCms || !savedMessage) return
+    const timer = setTimeout(() => setSavedMessage(''), 6000)
+    return () => clearTimeout(timer)
+  }, [isCms, savedMessage])
 
   function closeItem() {
     if (confirmDiscardChanges(dirtyItem)) setEditingItem(null)
@@ -275,7 +282,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
               document.getElementById(moveButtonId)?.focus()
             }}>
               {!removalMessage && editingSectionIndex === secIdx ? (
-                <div className="layout-row-center gap-medium-small">
+                <div className="layout-row-center gap-medium-small cms-section-title-edit">
                   <input
                     value={editingSectionTitle}
                     onChange={(e) => setEditingSectionTitle(e.target.value)}
@@ -309,32 +316,33 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
               )}
 
               <div className="section-header-actions">
-                <button aria-label="Redigera sektionsrubrik"
+                <button aria-label={`Redigera sektionsrubrik: ${section.title}`}
                   onClick={() => startEditSectionTitle(secIdx)}
                   className="btn-icon"
                   title="Redigera sektionsrubrik"
                   disabled={editingSectionIndex !== null}
                 >
-                  <Edit2 size={18} />
+                  <Edit2 size={16} aria-hidden="true" />
                 </button>
-                <button aria-label="Ta bort"
+                <button aria-label={`Ta bort sektion: ${section.title}`}
                   onClick={() => deleteSection(secIdx)}
                   className="btn-icon text-alert"
                 >
-                  <Trash2 size={20} />
+                  <Trash2 size={18} aria-hidden="true" />
                 </button>
-                <button
+                {(sections.length > 1 || !isCms) && <button
                   type="button"
                   id={moveButtonId}
-                  className="btn-secondary"
+                  className={isCms ? 'btn-icon cms-move-section' : 'btn-secondary'}
                   aria-label={`Flytta sektion: ${section.title}`}
+                  title="Flytta sektion"
                   aria-expanded={moveOptionsOpen}
                   aria-controls={moveOptionsId}
                   disabled={sections.length < 2 || editingSectionIndex !== null}
                   onClick={() => setMoveOptionsIndex(moveOptionsOpen ? null : secIdx)}
                 >
-                  Flytta sektion
-                </button>
+                  {isCms ? <ArrowUpDown size={16} aria-hidden="true" /> : 'Flytta sektion'}
+                </button>}
               </div>
               <div id={moveOptionsId} className="section-move-options" hidden={!moveOptionsOpen}
                 role="group" aria-labelledby={moveButtonId}>
@@ -356,10 +364,10 @@ export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChan
               <ul className="cms-dish-list" role="list">
               {section.items.map((item, itemIdx) => (
                 <li key={item.id ?? itemIdx} className="menu-item-row">
-                  <div className="flex-grow-1">
+                  <div className="flex-grow-1 cms-dish-content">
                     <div className="menu-item-name">
                       <span className="text-color-white">{item.name}</span>{' '}
-                      <span className="text-color-brand margin-left-small">
+                      <span className={`text-color-brand ${isCms ? 'cms-dish-price' : 'margin-left-small'}`}>
                         {item.price}
                       </span>
                     </div>

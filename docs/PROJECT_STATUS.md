@@ -6,6 +6,8 @@ Alla dashboardsektioner använder Dryckeslistans rubrik, testlägesmarkering, me
 
 Flask-, nyhets- och provningsredigerarna öppnas med **Tillbaka till listan** synlig ovanför rubriken, även när listan var nedscrollad.
 
+Matmenyn visar sektionsåtgärder vid rubriken och rättens åtgärder bredvid namn, pris och beskrivning. Sparbekräftelser försvinner automatiskt.
+
 ## Testbeta och publiceringspanel 2026-12-03
 
 Den skyddade betan använder `dashboard-test`. Det tomma startläget driftsattes och verifierades i [körning 47127692296](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47127692296). Publiceringspanelen ligger längst ned i samtliga sektioner och följer den aktiva versionen. Publiceringskontrollen tillåter en beställning åt gången och spärrar innehållets `main` från betadriftsättning. Ordinarie innehåll har återlästs ur en oberoende lokal Git-kopia och byggts med 182 flaskor, 15 rätter, noll nyheter och två provningar.

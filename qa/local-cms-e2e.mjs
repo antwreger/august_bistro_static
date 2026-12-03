@@ -214,6 +214,14 @@ try {
   const reordered = await store.readDocument('menu')
   assert.equal(reordered.value.sections.at(-2).title, 'QA-sektion')
   await page.screenshot({ path: join(out, 'menu-desktop.png'), fullPage: false })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const dish = page.locator('.cms-dish-list .menu-item-row').first()
+  assert.ok(await dish.evaluate(row => {
+    const text = row.querySelector('.cms-dish-content').getBoundingClientRect()
+    const actions = row.querySelector('.cms-dish-actions').getBoundingClientRect()
+    return text.right <= actions.left && actions.top < text.bottom
+  }))
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('link', { name: 'Öppettider', exact: true }).click()
   await page.getByLabel('Rad 1', { exact: true }).fill('QA-öppettider: kontrollera lokalt')
   await page.getByRole('button', { name: 'Spara', exact: true }).click()
