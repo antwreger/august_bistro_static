@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { prepareEditorialPublication } from './editor-publication.mjs'
 import { validatePublicationOutput } from './publication-output.mjs'
 import { createPublicCatalogue } from '../../src/utils/publicCatalogue.js'
+import { countPublicationChanges } from '../../src/utils/cmsPublicationChanges.js'
 
 const run = promisify(execFile)
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'))
@@ -54,8 +55,16 @@ export class LocalPublisher {
     let pendingCount = null
     if (pending && /^[a-f0-9]{40}$/.test(previous.publishedCommit || '')) {
       try {
-        const names = this.store.git(['diff', '--name-only', '--no-renames', previous.publishedCommit, savedCommit, '--', 'bottles', 'content'])
-        pendingCount = names.split('\n').filter(Boolean).length
+        const changes = this.store.git(['diff', '--name-status', '--no-renames', previous.publishedCommit, savedCommit, '--', 'bottles', 'content'])
+        const statusByPath = new Map(changes.split('\n').filter(Boolean).map(line => {
+          const [status, path] = line.split('\t')
+          return [path, status]
+        }))
+        pendingCount = await countPublicationChanges([...statusByPath.keys()], path => {
+          const status = statusByPath.get(path)
+          const read = commit => JSON.parse(this.store.git(['show', commit + ':' + path]))
+          return [status === 'A' ? null : read(previous.publishedCommit), status === 'D' ? null : read(savedCommit)]
+        })
       } catch { /* The published commit may be unavailable after a local restore. */ }
     }
     return { ...previous, savedCommit, pending, pendingCount }

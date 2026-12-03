@@ -92,6 +92,23 @@ test('publication includes referenced local images and complete articles without
   assert.deepEqual(await readdir(join(root, 'astro/public/images/cms')), [])
   assert.deepEqual(await readFile(join(publisher.output, 'images/cms', uploaded.url.split('/').at(-1))), bytes)
 }))
+test('local publication counts each removed post and added tasting', async () => fixture(async (store, root) => {
+  const publisher = new LocalPublisher(root, store, fakeBuild)
+  const original = await store.readDocument('news')
+  const saved = await store.saveDocument('news', {
+    value: { items: [article, { ...article, id: 'second-article' }] }, revision: original.revision,
+  })
+  await publisher.publish()
+  assert.equal((await publisher.status()).pending, false)
+  await store.saveDocument('news', { value: { items: [] }, revision: saved.revision })
+  assert.equal((await publisher.status()).pendingCount, 2)
+  const tastings = await store.readDocument('tastings')
+  await store.saveDocument('tastings', {
+    value: { items: [{ id: 'first-tasting', title: 'Provning', date: '2026-12-01', time: '18:30' }] },
+    revision: tastings.revision,
+  })
+  assert.equal((await publisher.status()).pendingCount, 3)
+}))
 test('a missing built article preserves the source and previous publication', async () => fixture(async (store, root) => {
   const prior = await readFile(join(root, 'astro/data/news.json'), 'utf8')
   await writeFile(join(root, 'astro/public/images/cms/previous.txt'), 'previous-public-directory')

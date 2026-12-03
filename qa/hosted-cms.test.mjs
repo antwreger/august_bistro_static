@@ -188,6 +188,39 @@ test('publication pins one request and waits for the serving Worker while new ed
   await assert.rejects(new HostedPublisher(regular.client,{}).publish(),error=>error.status===409)
 })
 
+test('publication counts individual removals, additions and edits across CMS collections', async () => {
+  const f = await setup('dashboard-test')
+  const entry = id => ({ id, title: id, date: '2026-12-01', excerpt: '', thumbnail: '' })
+  const news = ['news-a', 'news-b', 'news-c'].map(key => ({ ...entry(key), content: '' }))
+  const tastings = ['tasting-a', 'tasting-b'].map(key => ({ ...entry(key), details: '', time: '', price: '', spots: '' }))
+  const dishes = ['dish-a', 'dish-b', 'dish-c'].map(key => ({ id: key, name: key, price: '100 kr' }))
+  const section = { id: 'mains', title: 'Varmrätter' }
+  f.state.setFile('content/news.json', { items: news })
+  f.state.setFile('content/tastings.json', { items: tastings })
+  f.state.setFile('content/menu.json', { sections: [{ ...section, items: dishes }] })
+  const published = await f.client.snapshot()
+  const publisher = new HostedPublisher(f.client, {
+    PUBLISHED_CONTENT_FINGERPRINT: await fingerprint(published), PUBLISHED_CONTENT_COMMIT: published.commit,
+  })
+  assert.equal((await publisher.status()).pending, false)
+
+  const save = (key, items, revision = published.files.get(`content/${key}.json`)) =>
+    f.store.saveDocument(key, { value: { items }, revision })
+  const firstRemoval = await save('news', news.slice(1))
+  assert.equal((await publisher.status()).pendingCount, 1)
+  await save('news', news.slice(2), firstRemoval.revision)
+  assert.equal((await publisher.status()).pendingCount, 2)
+
+  await save('tastings', [{ ...tastings[1], title: 'Updated tasting' }, { ...tastings[0], id: 'tasting-c' }])
+  const [bottle] = await f.store.list(await f.client.snapshot())
+  await f.store.remove(bottle.id, bottle.revision)
+  f.state.setFile('content/hours.json', { line1: 'Nya öppettider' })
+  f.state.setFile('content/menu.json', { sections: [{ ...section, items: dishes.slice(2) }] })
+  const status = await publisher.status()
+  assert.equal(status.pending, true)
+  assert.equal(status.pendingCount, 9)
+})
+
 
 test('the isolated dashboard starts empty and can save, publish and delete its last bottle', async () => {
   const branch = 'dashboard-test', f = fixture(branch)

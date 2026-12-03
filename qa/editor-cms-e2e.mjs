@@ -114,6 +114,7 @@ try {
   await newsCard.getByRole('button', { name: /^Fler åtgärder/ }).click()
   await newsCard.getByRole('button', { name: 'Ta bort', exact: true }).click()
   await newsCard.waitFor({ state: 'detached' })
+  await page.locator('#cms-publication-state').getByText('1 opublicerad ändring', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
   await page.getByText('Den lokala förhandsvisningen är uppdaterad.').waitFor({ timeout: 30000 })
   await assert.rejects(readFile(join(publisher.output, `news/${created.id}/index.html`)))

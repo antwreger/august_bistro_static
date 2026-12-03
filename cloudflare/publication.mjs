@@ -1,5 +1,6 @@
 import { DASHBOARD_TEST_BRANCH } from './github-content.mjs'
 import { fail, fingerprint } from './validation.mjs'
+import { countPublicationChanges } from '../src/utils/cmsPublicationChanges.js'
 
 const startGraceMs = 120000
 const deploymentGraceMs = 45000
@@ -21,12 +22,14 @@ export class HostedPublisher {
     const key = this.git.fullName + ':' + publishedCommit
     try {
       if (publishedSnapshotCache?.key !== key) {
-        const { files } = await this.git.snapshotAt(publishedCommit)
-        publishedSnapshotCache = { key, files }
+        publishedSnapshotCache = { key, snapshot: await this.git.snapshotAt(publishedCommit) }
       }
-      const published = publishedSnapshotCache.files
-      return [...new Set([...published.keys(), ...snapshot.files.keys()])]
-        .filter(path => /^(bottles|content)\//.test(path) && published.get(path) !== snapshot.files.get(path)).length
+      const published = publishedSnapshotCache.snapshot
+      const changedPaths = [...new Set([...published.files.keys(), ...snapshot.files.keys()])]
+        .filter(path => /^(bottles|content)\//.test(path) && published.files.get(path) !== snapshot.files.get(path))
+      return await countPublicationChanges(changedPaths, path => Promise.all(
+        [published, snapshot].map(async version => (await this.git.readJson(version, path))?.value)
+      ))
     } catch { return null }
   }
 
