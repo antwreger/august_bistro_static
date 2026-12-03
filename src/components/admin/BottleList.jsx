@@ -122,7 +122,7 @@ export default function BottleList({
             {expanded && <tr role="row" className="cms-bottle-details">
               <td role="cell" colSpan={3}>
                 <div id={previewId} className="bottle-public-preview cms-public-preview">
-                  <p>Förhandsvisning av den publika dryckeslistan</p>
+                  <p>Förhandsvisning</p>
                   <ul className="dryck-list"><DrinkCard item={item} defaultExpanded /></ul>
                 </div>
               </td>
