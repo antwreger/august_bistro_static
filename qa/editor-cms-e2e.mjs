@@ -129,7 +129,7 @@ try {
   assert.equal((await store.readDocument('news')).value.items.length, originalNews.value.items.length + 1)
   results.checks.push('Real Astro publication renders complete article and image; deletion removes static route/media; history recovers the original ID and private image')
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('button', { name: 'Öppna administrationsmeny', exact: true }).click()
+  await page.getByRole('button', { name: 'Meny för administration', exact: true }).click()
   await page.getByRole('link', { name: 'Provningar', exact: true }).click()
   await page.getByRole('heading', { name: 'Provningar', exact: true, level: 1 }).waitFor()
   const priorTastings = await store.readDocument('tastings')

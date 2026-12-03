@@ -117,6 +117,11 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
   const dirty = isEditorOpen && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
   useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
+  useEffect(() => {
+    if (!workspace || !message || deletingId !== null) return
+    const timer = setTimeout(() => setMessage(''), 6000)
+    return () => clearTimeout(timer)
+  }, [workspace, message, deletingId])
   const hasEditingId = editingId !== null && editingId !== undefined
 
   useEffect(() => {
@@ -182,6 +187,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
     event.stopPropagation()
     if (deletingId !== null || !window.confirm(`Vill du ta bort ${item.namn}?`)) return
 
+    if (workspace) listTitle.current?.focus()
     const previousIndex = currentItems.findIndex(bottle => bottle.id === item.id)
     setDeletingId(item.id)
     onDeletingChange?.(true)
