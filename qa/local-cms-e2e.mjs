@@ -165,7 +165,7 @@ try {
   assert.equal((await store.read(created.id)).text, hidden.text)
   await page.getByRole('button', { name: 'Stäng borttagna flaskor', exact: true }).click()
   await addedCard.waitFor()
-  assert.ok(await page.getByText('Sparade ändringar väntar på lokal publicering.').isVisible())
+  assert.ok(await page.getByText(/opublicerad(?:e)? ändring/i).isVisible())
   results.checks.push('Mobile delete and deleted-picker restore retain stable ID, hidden state and stock; publication remains separate')
   await page.screenshot({ path: join(out, 'cms-mobile.png'), fullPage: false })
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -223,7 +223,7 @@ try {
   await page.getByRole('button', { name: 'Återställ denna version', exact: true }).click()
   await page.getByRole('heading', { name: /^Historik/ }).waitFor({ state: 'detached' })
   assert.equal((await store.readDocument('contact')).value.email, JSON.parse(initialSite.contact).email)
-  assert.ok(await page.getByText('Sparade ändringar väntar på lokal publicering.').isVisible())
+  assert.ok(await page.getByText(/opublicerad(?:e)? ändring/i).isVisible())
   results.checks.push('Existing menu and hours forms plus mobile contact form save locally; real publication updates static menu/footer/Restaurant schema; history restore remains unpublished')
   for (const [name, text] of Object.entries(initialSite)) {
     assert.equal(await readFile(join(root, 'astro/data/' + name + '.json'), 'utf8'), text)

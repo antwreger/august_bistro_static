@@ -3,6 +3,7 @@ import { fail, fingerprint } from './validation.mjs'
 
 const startGraceMs = 120000
 const deploymentGraceMs = 45000
+let publishedSnapshotCache = null
 
 export class HostedPublisher {
   constructor(git, env) { this.git = git; this.env = env }
@@ -10,7 +11,23 @@ export class HostedPublisher {
   async status(snapshot = null) {
     snapshot ||= await this.git.snapshot()
     const savedFingerprint = await fingerprint(snapshot)
-    return this.statusForSnapshot(snapshot, savedFingerprint)
+    const status = await this.statusForSnapshot(snapshot, savedFingerprint)
+    const pendingCount = status.pending && !status.running ? await this.countPending(snapshot, status.publishedCommit) : null
+    return { ...status, pendingCount }
+  }
+
+  async countPending(snapshot, publishedCommit) {
+    if (!publishedCommit) return null
+    const key = this.git.fullName + ':' + publishedCommit
+    try {
+      if (publishedSnapshotCache?.key !== key) {
+        const { files } = await this.git.snapshotAt(publishedCommit)
+        publishedSnapshotCache = { key, files }
+      }
+      const published = publishedSnapshotCache.files
+      return [...new Set([...published.keys(), ...snapshot.files.keys()])]
+        .filter(path => /^(bottles|content)\//.test(path) && published.get(path) !== snapshot.files.get(path)).length
+    } catch { return null }
   }
 
   async statusForSnapshot(snapshot, savedFingerprint) {

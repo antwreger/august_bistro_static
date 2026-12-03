@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
-import { Wine, Utensils, Clock3, Contact, Newspaper, CalendarDays, LogOut, ChevronDown, ArrowUpRight, X } from 'lucide-react'
+import { Wine, Utensils, Clock3, Contact, Newspaper, CalendarDays, LogOut, ChevronDown, ArrowUpRight, CircleCheck, X } from 'lucide-react'
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
 import ContactManager from './ContactManager'
@@ -233,16 +233,22 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   if (publicationProblem) publicationMessage = publicationProblem
   else if (publicationInProgress) publicationMessage = 'Publicerar ändringar…'
   else if (!status || (checkingStatus && !status.pending)) publicationMessage = 'Kontrollerar publiceringsstatus…'
-  else if (status.pending) publicationMessage = hosted ? 'Sparade ändringar väntar på publicering.' : 'Sparade ändringar väntar på lokal publicering.'
-  else publicationMessage = hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.'
+  else if (status.pending) {
+    const count = status.pendingCount
+    publicationMessage = count === 1 ? '1 opublicerad ändring'
+      : count > 1 ? count + ' opublicerade ändringar' : 'Opublicerade ändringar'
+  } else publicationMessage = hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.'
 
   let supportingMessage
+  let showPublicationCheck = false
   if (writeInProgress) supportingMessage = 'Sparar ändringar…'
   else if (hasUnsavedChanges) supportingMessage = 'Osparade ändringar i den här vyn.'
   else if (publicationInProgress && !publicationProblem) supportingMessage = status?.changesAfterRequest
     ? 'Nyare sparade ändringar väntar.' : 'Du kan fortsätta arbeta under tiden.'
-  else if (!publicationProblem && (latestRequestIsLive || publicationConfirmed)) supportingMessage = 'Hemsidan är uppdaterad.'
-  else if (!publicationProblem && status?.pending) supportingMessage = 'Ändringarna är sparade.'
+  else if (status && !publicationProblem && !checkingStatus) {
+    supportingMessage = 'Alla ändringar är sparade'
+    showPublicationCheck = true
+  }
 
   const publishLabel = hosted ? 'Publicera ändringar' : 'Publicera lokalt'
   const actionLabel = statusUnavailable ? 'Kontrollera status'
@@ -344,9 +350,17 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
         </dialog>}
       </div>
       <footer className="cms-publication-bar" aria-label="Publicering">
+        <p className="cms-publication-announcement" role="status">
+          {!publicationProblem && (latestRequestIsLive || publicationConfirmed) &&
+            (status?.pending ? 'Hemsidan är uppdaterad. Nyare sparade ändringar väntar på publicering.' : 'Hemsidan är uppdaterad.')}
+        </p>
         <div className="cms-publication-details" id="cms-publication-details">
           <p id="cms-publication-state" role="status" className="cms-publication-state" data-state={publicationTone}>{publicationMessage}</p>
-          <p role="status" className="cms-publication-note">{supportingMessage}</p>
+          <p role="status" className="cms-publication-note">
+            {showPublicationCheck ? <span className="cms-publication-confirmed">
+              <CircleCheck size={16} aria-hidden="true" /> {supportingMessage}
+            </span> : supportingMessage}
+          </p>
         </div>
         <button type="button" className="btn-primary cms-publish-button"
           onClick={statusUnavailable ? refresh : publish} aria-describedby="cms-publication-details"

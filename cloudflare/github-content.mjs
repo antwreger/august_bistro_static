@@ -51,7 +51,10 @@ export class GithubContent {
     const repository = await this.api()
     if (repository.private !== true || repository.archived || repository.disabled || repository.full_name?.toLowerCase() !== this.fullName) throw fail(503, 'Innehållsrepot måste vara privat och aktivt.')
     const ref = await this.api('/git/ref/heads/' + this.branch)
-    const commit = checkedSha(ref.object?.sha)
+    return this.snapshotAt(ref.object?.sha)
+  }
+  async snapshotAt(ref) {
+    const commit = checkedSha(ref)
     const current = await this.api('/git/commits/' + commit)
     const tree = checkedSha(current.tree?.sha)
     const entries = await this.api(`/git/trees/${tree}?recursive=1`)

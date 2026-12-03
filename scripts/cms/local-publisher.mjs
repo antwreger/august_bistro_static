@@ -50,7 +50,15 @@ export class LocalPublisher {
   async status() {
     const previous = await this.publication()
     const savedCommit = this.store.head()
-    return { ...previous, savedCommit, pending: savedCommit !== previous.publishedCommit }
+    const pending = savedCommit !== previous.publishedCommit
+    let pendingCount = null
+    if (pending && /^[a-f0-9]{40}$/.test(previous.publishedCommit || '')) {
+      try {
+        const names = this.store.git(['diff', '--name-only', '--no-renames', previous.publishedCommit, savedCommit, '--', 'bottles', 'content'])
+        pendingCount = names.split('\n').filter(Boolean).length
+      } catch { /* The published commit may be unavailable after a local restore. */ }
+    }
+    return { ...previous, savedCommit, pending, pendingCount }
   }
 
   async fallbackCounts(docs) {
