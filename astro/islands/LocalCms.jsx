@@ -26,7 +26,6 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   const [statusUnavailable, setStatusUnavailable] = useState(false)
   const statusRequest = useRef(0)
   const refreshTimer = useRef(null)
-  const [publicationConfirmed, setPublicationConfirmed] = useState(false)
   const [publicationError, setPublicationError] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -140,21 +139,19 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   async function publish() {
     if (busy || savingContent || deletingContent || publishing) return
     setPublicationError(''); setPublishing(true)
-    setPublicationConfirmed(false)
     const previousRequest = statusRequest.current
     try {
       const result = await localCmsRequest('/publish', { method: 'POST', body: {} })
       const refreshStarted = previousRequest !== statusRequest.current
       ++statusRequest.current
-      if (!hosted && result.publishedCommit === result.savedCommit) setPublicationConfirmed(true)
       setStatus(result)
       setCheckingStatus(false)
       setStatusUnavailable(false)
       if (refreshStarted) void refresh()
     } catch {
       setPublicationError(hosted
-        ? 'Det gick inte att bekräfta att publiceringen startade.'
-        : 'Publiceringen misslyckades. Dina sparade ändringar finns kvar.')
+        ? 'Publiceringen kunde inte bekräftas.'
+        : 'Publiceringen misslyckades.')
       await refresh()
     } finally { setPublishing(false) }
   }
@@ -204,7 +201,7 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
       await localCmsRequest(path, { method: 'POST', body: { commit, revision } })
       setHistory(null)
       setVersion(value => value + 1)
-      setRestoreStatus('Versionen har återställts. Publicera ändringen separat.')
+      setRestoreStatus('Versionen har återställts.')
       refreshAfterSave()
     } catch (err) {
       return err.message
@@ -225,34 +222,36 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
   </main>
   const writeInProgress = savingContent || deletingContent || busy
   const publicationInProgress = publishing || status?.running
-  const publicationProblem = statusUnavailable ? 'Publiceringsstatus kunde inte hämtas.' : status?.lastError || publicationError
-  const latestRequestIsLive = !!status?.requestedCommit && status.requestedCommit === status.publishedCommit
-  const publicationTone = publicationProblem ? 'error'
-    : status?.pending ? 'pending' : status && !publicationInProgress ? 'published' : 'working'
+  const publicationProblem = statusUnavailable ? 'Kunde inte kontrollera status.' : status?.lastError || publicationError
+  const count = status?.pendingCount
+  const pendingMessage = count === 1 ? '1 sparad ändring väntar på publicering.'
+    : count > 1 ? count + ' sparade ändringar väntar på publicering.' : 'Sparade ändringar väntar på publicering.'
+  const saveMessage = writeInProgress ? 'Sparar…' : hasUnsavedChanges ? 'Du har osparade ändringar.' : ''
+  let publicationTone = 'working'
   let publicationMessage
-  if (publicationProblem) publicationMessage = publicationProblem
-  else if (publicationInProgress) publicationMessage = 'Publicerar ändringar…'
-  else if (!status || (checkingStatus && !status.pending)) publicationMessage = 'Kontrollerar publiceringsstatus…'
-  else if (status.pending) {
-    const count = status.pendingCount
-    publicationMessage = count === 1 ? '1 opublicerad ändring'
-      : count > 1 ? count + ' opublicerade ändringar' : 'Opublicerade ändringar'
-  } else publicationMessage = hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.'
-
   let supportingMessage
-  let showPublicationCheck = false
-  if (writeInProgress) supportingMessage = 'Sparar ändringar…'
-  else if (hasUnsavedChanges) supportingMessage = 'Osparade ändringar i den här vyn.'
-  else if (publicationInProgress && !publicationProblem) supportingMessage = status?.changesAfterRequest
-    ? 'Nyare sparade ändringar väntar.' : 'Du kan fortsätta arbeta under tiden.'
-  else if (status && !publicationProblem && !checkingStatus) {
-    supportingMessage = 'Alla ändringar är sparade'
-    showPublicationCheck = true
+  if (publicationProblem) {
+    publicationTone = 'error'
+    publicationMessage = publicationProblem
+    supportingMessage = saveMessage || (!statusUnavailable && status?.pending ? pendingMessage : '')
+  } else if (publicationInProgress) {
+    publicationMessage = 'Publicerar…'
+    supportingMessage = saveMessage || (status?.changesAfterRequest ? 'Nyare ändringar väntar på nästa publicering.' : '')
+  } else if (saveMessage) {
+    publicationMessage = saveMessage
+    if (!writeInProgress && status?.pending) supportingMessage = pendingMessage
+  } else if (!status || (checkingStatus && !status.pending)) {
+    publicationMessage = 'Kontrollerar status…'
+  } else if (status.pending) {
+    publicationMessage = pendingMessage
+  } else {
+    publicationTone = 'published'
+    publicationMessage = hosted ? 'Webbplatsen är uppdaterad.' : 'Den lokala förhandsvisningen är uppdaterad.'
   }
 
   const publishLabel = hosted ? 'Publicera ändringar' : 'Publicera lokalt'
   const actionLabel = statusUnavailable ? 'Kontrollera status'
-    : publicationInProgress ? 'Publicerar…' : publicationProblem && status?.pending ? 'Försök igen' : publishLabel
+    : publicationProblem && status?.pending && !publicationInProgress ? 'Försök igen' : publishLabel
 
   const pageActions = <div className="cms-context-actions">
     <a className="cms-public-link" href={(hosted ? '' : 'http://127.0.0.1:4322') + sections[page].publicUrl} target="_blank" rel="noreferrer">
@@ -350,17 +349,13 @@ export default function LocalCms({ page = 'bottles', hosted = false, testMode = 
         </dialog>}
       </div>
       <footer className="cms-publication-bar" aria-label="Publicering">
-        <p className="cms-publication-announcement" role="status">
-          {!publicationProblem && (latestRequestIsLive || publicationConfirmed) &&
-            (status?.pending ? 'Hemsidan är uppdaterad. Nyare sparade ändringar väntar på publicering.' : 'Hemsidan är uppdaterad.')}
-        </p>
-        <div className="cms-publication-details" id="cms-publication-details">
-          <p id="cms-publication-state" role="status" className="cms-publication-state" data-state={publicationTone}>{publicationMessage}</p>
-          <p role="status" className="cms-publication-note">
-            {showPublicationCheck ? <span className="cms-publication-confirmed">
-              <CircleCheck size={16} aria-hidden="true" /> {supportingMessage}
-            </span> : supportingMessage}
+        <div className="cms-publication-details" id="cms-publication-details" role="status" aria-atomic="true">
+          <p id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
+            {publicationTone === 'published' ? <span className="cms-publication-confirmed">
+              <CircleCheck size={16} aria-hidden="true" /> {publicationMessage}
+            </span> : publicationMessage}
           </p>
+          {supportingMessage && <p className="cms-publication-note">{supportingMessage}</p>}
         </div>
         <button type="button" className="btn-primary cms-publish-button"
           onClick={statusUnavailable ? refresh : publish} aria-describedby="cms-publication-details"

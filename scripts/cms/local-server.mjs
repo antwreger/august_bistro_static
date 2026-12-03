@@ -58,7 +58,7 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
       if (path === '/publication' && req.method === 'GET') return send(res, 200, await store.serial(() => publisher.status()))
       if (path === '/publish' && req.method === 'POST') {
         await readBody(req)
-        try { return send(res, 200, await publisher.publish()) } catch { throw cmsError(503, 'Publiceringen misslyckades. Dina sparade ändringar finns kvar.') }
+        try { return send(res, 200, await publisher.publish()) } catch { throw cmsError(503, 'Publiceringen misslyckades.') }
       }
       const document = path.match(/^\/content\/(menu|hours|contact|news|tastings)(?:\/(history|restore))?$/)
       if (document) {

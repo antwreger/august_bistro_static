@@ -79,7 +79,7 @@ export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, p
       .then((saved) => {
         savedData.current = JSON.stringify(saved)
         setData(saved); onSaved?.()
-        setMsg('Öppettider sparade!')
+        setMsg('Öppettiderna sparades.')
       })
       .catch((err) => {
         console.error('Failed to save hours', err)

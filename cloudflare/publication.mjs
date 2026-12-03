@@ -40,15 +40,15 @@ export class HostedPublisher {
       const run = runs.workflow_runs.find(candidate => candidate.display_title === 'Publish beta ' + request.id)
       if (!run) {
         running = Date.now() - Date.parse(request.requestedAt) < startGraceMs
-        if (!running) lastError = 'Publiceringen startade inte. Försök igen.'
+        if (!running) lastError = 'Publiceringen startade inte.'
       } else if (run.status !== 'completed') {
         running = true
       } else if (run.conclusion !== 'success') {
-        lastError = 'Publiceringen misslyckades. Dina sparade ändringar finns kvar.'
+        lastError = 'Publiceringen misslyckades.'
       } else {
         // The workflow can finish before the new Worker is visible here.
         running = Date.now() - Date.parse(run.updated_at || request.requestedAt) < deploymentGraceMs
-        if (!running) lastError = 'Den publicerade versionen kunde inte bekräftas. Försök igen.'
+        if (!running) lastError = 'Publiceringen kunde inte bekräftas.'
       }
     }
 

@@ -82,7 +82,7 @@ export default function ContactManager({ onSaved, onDirtyChange, onSavingChange,
         </fieldset>
       ))}
       <div className="cms-form-actions">
-        <p role="status">{saved && 'Kontaktuppgifter sparade. Publicera separat.'}</p>
+        <p role="status">{saved && 'Kontaktuppgifterna sparades.'}</p>
         <CmsSaveButton saving={busy} />
       </div>
       {error && <p role="alert">{error}</p>}

@@ -115,13 +115,6 @@
   inset: 0 var(--cms-workspace-padding) auto;
   border-top: 1px solid var(--cms-line);
 }
-.cms-admin .cms-publication-announcement {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 .cms-admin .cms-publication-details { display: grid; gap: var(--cms-s2); min-block-size: 2.85em; }
 .cms-admin .cms-publication-note { color: var(--cms-muted); font-size: 0.9375rem; }
 .cms-admin .cms-publication-confirmed {

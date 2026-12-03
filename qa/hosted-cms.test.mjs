@@ -170,7 +170,7 @@ test('publication pins one request and waits for the serving Worker while new ed
   f.state.runs[0].updated_at='2000-01-01T00:00:00.000Z'
   assert.match((await publisher.status()).lastError,/kunde inte bekräftas/)
   f.state.runs=[{display_title:'Publish beta '+request.id,status:'completed',conclusion:'failure'}]
-  assert.match((await publisher.status()).lastError,/sparade ändringar finns kvar/)
+  assert.match((await publisher.status()).lastError,/Publiceringen misslyckades/)
   const after=new HostedPublisher(f.client,{PUBLISHED_CONTENT_FINGERPRINT:request.fingerprint,PUBLISHED_CONTENT_COMMIT:request.contentCommit})
   const calls=f.calls.length, visible=await after.status()
   assert.equal(visible.pending,true)
