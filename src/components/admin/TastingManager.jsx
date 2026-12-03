@@ -440,7 +440,7 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
     if (event.key === 'Escape') setPreviewItem(null)
   }}>
     <CmsWorkspaceHeader title="Förhandsvisa provning" titleRef={workspaceTitle}
-      backLabel="Provningar" onBack={() => setPreviewItem(null)} />
+      onBack={() => setPreviewItem(null)} />
     <article className="manager-card cms-preview-document cms-public-preview">
       <h2>{previewItem.title}</h2>
       <p className="cms-editorial-meta">
@@ -455,7 +455,7 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
 
   if (editing) return <section className="cms-editorial-workspace">
     <CmsWorkspaceHeader title={adding ? 'Ny provning' : 'Redigera provning'} titleRef={workspaceTitle}
-      backLabel="Provningar" busy={saving || uploading} onBack={closeEditor} />
+      busy={saving || uploading} onBack={closeEditor} />
     <div className="manager-card cms-editor-card">
       <CmsEditorLayout preview={renderLivePreview()} previewLabel="Så visas provningen">
         {renderTastingForm()}

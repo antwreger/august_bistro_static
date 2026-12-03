@@ -291,7 +291,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
       if (event.key === 'Escape') setPreviewItem(null)
     }}>
       <CmsWorkspaceHeader title="Förhandsvisa nyhet" titleRef={workspaceTitle}
-        backLabel="Aktuellt" onBack={() => setPreviewItem(null)} />
+        onBack={() => setPreviewItem(null)} />
       <article className="manager-card cms-preview-document">
         <div className="cms-public-preview">
           <div className="news-preview-header">
@@ -309,7 +309,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
     return (
       <section className="cms-editorial-workspace">
         <CmsWorkspaceHeader title={hasItemId(formData.id) ? 'Redigera nyhet' : 'Lägg till nyhet'} titleRef={workspaceTitle}
-          backLabel="Aktuellt" busy={saving || uploading} onBack={closeEditor} />
+          busy={saving || uploading} onBack={closeEditor} />
         <div className="manager-card cms-editor-card">
         <CmsEditorLayout previewLabel="Så visas nyheten i listan" preview={
           <article className="news-card">

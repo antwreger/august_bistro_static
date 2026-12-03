@@ -147,6 +147,21 @@ try {
   assert.ok(!(await readFile(join(publisher.output, 'dryck/index.html'), 'utf8')).includes(created.name))
   results.checks.push('Create and hide through existing form; real publication excludes the hidden bottle and its private stock')
   await page.setViewportSize({ width: 390, height: 844 })
+  const editFromList = addedCard.getByRole('button', { name: `Redigera ${created.name}`, exact: true })
+  await editFromList.scrollIntoViewIfNeeded()
+  assert.ok(await page.locator('.cms-workspace-scroll').evaluate(el => el.scrollTop > 0))
+  await editFromList.click()
+  const backToList = page.getByRole('button', { name: 'Tillbaka till listan', exact: true })
+  const landing = await backToList.evaluate(button => {
+    const workspace = button.closest('.cms-workspace-scroll').getBoundingClientRect()
+    const bounds = button.getBoundingClientRect()
+    return { visible: bounds.top >= workspace.top && bounds.bottom <= workspace.bottom,
+      focusedHeading: document.activeElement?.matches('.cms-bottle-editor h1') }
+  })
+  assert.deepEqual(landing, { visible: true, focusedHeading: true })
+  await backToList.click()
+  assert.ok(await editFromList.evaluate(button => document.activeElement === button))
+  results.checks.push('Back to list is in the viewport when opening a bottle from a scrolled mobile list and restores focus')
   const deletionSaved = page.waitForResponse(response =>
     response.request().method() === 'DELETE' && new URL(response.url()).pathname === `/_cms/items/${created.id}`
   )

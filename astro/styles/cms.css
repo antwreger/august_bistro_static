@@ -146,7 +146,7 @@
   25% { clip-path: inset(0 33% 0 0); }
   50%, 100% { clip-path: inset(0); }
 }
-.cms-admin :is(.cms-public-link, .cms-context-button, .cms-back-button) {
+.cms-admin :is(.cms-public-link, .cms-context-button) {
   display: inline-flex;
   align-items: center;
   min-height: var(--cms-control-height);
@@ -157,7 +157,7 @@
   background: transparent;
   font: 600 0.875rem / 1.25 var(--font-ui);
 }
-.cms-admin :is(.cms-public-link, .cms-context-button, .cms-back-button):hover {
+.cms-admin :is(.cms-public-link, .cms-context-button):hover {
   color: var(--cms-text);
   text-decoration: underline;
 }
@@ -576,7 +576,7 @@
 .cms-admin .cms-list-empty button { margin-top: var(--cms-s3); }
 .cms-admin .cms-bottle-editor { max-width: 760px; }
 .cms-admin .cms-bottle-editor .cms-page-header { margin-bottom: var(--cms-s5); }
-.cms-admin .cms-bottle-editor .cms-back-button { padding-inline: 0; }
+.cms-admin .cms-back-button { margin-bottom: var(--cms-s2); }
 .cms-admin .cms-bottle-field-group + .cms-bottle-field-group { margin-top: var(--cms-s5); }
 .cms-admin .cms-bottle-field-group .cms-field-section { margin-bottom: var(--cms-s2); }
 
@@ -615,7 +615,6 @@
 .cms-admin .cms-editorial-more { flex-wrap: wrap; margin-top: var(--cms-s2); gap: var(--cms-s2); }
 .cms-admin .cms-editorial-actions .btn-icon { color: var(--cms-muted); }
 .cms-admin .cms-editorial-workspace .cms-page-header { margin-bottom: var(--cms-s5); }
-.cms-admin .cms-editorial-workspace .cms-back-button { padding-inline: 0; }
 .cms-admin .cms-preview-document { width: min(100%, 760px); }
 .cms-admin .cms-preview-cover { display: block; width: min(100%, 450px); border-radius: var(--cms-radius); margin-block: var(--cms-s3); }
 
