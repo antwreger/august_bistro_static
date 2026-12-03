@@ -69,7 +69,11 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
           return { value: result.value, revision: result.revision }
         }))
         if (!action && req.method === 'PUT') return send(res, 200, await store.saveDocument(key, await readBody(req)))
-        if (action === 'history' && req.method === 'GET') return send(res, 200, await store.serial(() => store.documentHistory(key)))
+        if (action === 'history' && req.method === 'GET') {
+          const version = url.searchParams.get('version')
+          return send(res, 200, await store.serial(() => version === null
+            ? store.documentHistory(key) : store.documentHistoryVersion(key, version)))
+        }
         if (action === 'restore' && req.method === 'POST') {
           const body = await readBody(req)
           return send(res, 200, await store.restoreDocument(key, body.commit, body.revision))
@@ -81,7 +85,11 @@ export function createLocalCmsServer({ store, publisher, origins = ['http://127.
       const [, id, action] = match
       if (!action && req.method === 'PUT') return send(res, 200, await store.save(id, await readBody(req)))
       if (!action && req.method === 'DELETE') return send(res, 200, await store.remove(id, req.headers['if-match']))
-      if (action === 'history' && req.method === 'GET') return send(res, 200, await store.serial(() => store.history(id)))
+      if (action === 'history' && req.method === 'GET') {
+        const version = url.searchParams.get('version')
+        return send(res, 200, await store.serial(() => version === null
+          ? store.history(id) : store.historyVersion(id, version)))
+      }
       if (action === 'restore' && req.method === 'POST') {
         const body = await readBody(req)
         return send(res, 200, await store.restore(id, body.commit, body.revision))

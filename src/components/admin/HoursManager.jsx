@@ -1,11 +1,13 @@
+import useCmsUnsavedChanges from '../../hooks/useCmsUnsavedChanges'
 import CmsEditorLayout from './CmsEditorLayout'
+import CmsPageHeader from './CmsPageHeader'
 import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
 import { getAdminHours, saveHours } from '../../utils/dataProvider'
 import { Trash2, Plus } from 'lucide-react'
 
-export default function HoursManager({ onSaved }) {
+export default function HoursManager({ onSaved, onDirtyChange, pageActions }) {
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [data, setData] = useState({
@@ -16,6 +18,9 @@ export default function HoursManager({ onSaved }) {
   })
   const [loadState, setLoadState] = useState('loading')
   const [msg, setMsg] = useState('')
+  const [saveError, setSaveError] = useState('')
+  const savedData = useRef(null)
+  useCmsUnsavedChanges(loadState === 'ready' && JSON.stringify(data) !== savedData.current, onDirtyChange)
 
   useEffect(() => {
     let active = true
@@ -24,6 +29,7 @@ export default function HoursManager({ onSaved }) {
       .then((loaded) => {
         if (!active) return
         if (!loaded.extraLines) loaded.extraLines = []
+        savedData.current = JSON.stringify(loaded)
         setData(loaded)
         setLoadState('ready')
       })
@@ -46,10 +52,12 @@ export default function HoursManager({ onSaved }) {
     const newLines = [...(data.extraLines || [])]
     newLines[index] = value
     setData({ ...data, extraLines: newLines })
+    setMsg('')
   }
 
   const addExtraLine = () => {
     setData({ ...data, extraLines: [...(data.extraLines || []), ''] })
+    setMsg('')
   }
 
   const removeExtraLine = (event, index) => {
@@ -64,26 +72,25 @@ export default function HoursManager({ onSaved }) {
     e.preventDefault()
     if (pending.current) return
     pending.current = true; setSaving(true)
+    setSaveError('')
+    setMsg('')
     saveHours(data)
       .then((saved) => {
+        savedData.current = JSON.stringify(saved)
         setData(saved); onSaved?.()
         setMsg('Öppettider sparade!')
-        setTimeout(() => setMsg(''), 3000)
       })
       .catch((err) => {
         console.error('Failed to save hours', err)
-        setMsg(err.message || 'Kunde inte spara öppettiderna.')
+        setSaveError(err.message || 'Kunde inte spara öppettiderna.')
       }).finally(() => { pending.current = false; setSaving(false) })
   }
 
-  if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
-
   return (
     <div className="admin-content-area max-width-container">
-      <div className="admin-page-header">
-        <h1>Öppettider</h1>
-      </div>
+      <CmsPageHeader title="Öppettider" context={pageActions} />
 
+      {loadState === 'error' ? <LoadError /> : loadState === 'loading' ? <p role="status">Laddar öppettider…</p> : (
       <CmsEditorLayout previewLabel="Så visas öppettiderna" preview={
           <div className="preview-box">
             <h2 className="preview-box-title">Öppettider</h2>
@@ -107,14 +114,14 @@ export default function HoursManager({ onSaved }) {
       }>
         <div className="manager-card">
           <h2>Ordinarie öppettider</h2>
-          <p className="cms-field-help cms-form-intro">
-            Dessa rader visas i "Hitta Oss"-sektionen.
+          <p id="hours-format-help" className="cms-field-help cms-form-intro">
+            Skriv dag och tid på varje rad, till exempel Tisdag–torsdag: 16:00–22:00.
           </p>
 
           <form onSubmit={handleSave} className="grid-form">
             <div className="form-group width-full">
               <label className="form-label" htmlFor="hoursmanager-field-1">Rad 1</label>
-              <input disabled={saving} id="hoursmanager-field-1"
+              <input disabled={saving} id="hoursmanager-field-1" aria-describedby="hours-format-help"
                 value={data.line1}
                 onChange={(e) => handleChange('line1', e.target.value)}
                 placeholder="Ex: Tisdag - Torsdag: 16:00 - 22:00"
@@ -124,7 +131,7 @@ export default function HoursManager({ onSaved }) {
 
             <div className="form-group width-full">
               <label className="form-label" htmlFor="hoursmanager-field-2">Rad 2</label>
-              <input disabled={saving} id="hoursmanager-field-2"
+              <input disabled={saving} id="hoursmanager-field-2" aria-describedby="hours-format-help"
                 value={data.line2}
                 onChange={(e) => handleChange('line2', e.target.value)}
                 placeholder="Ex: Fredag - Lördag: 16:00 - 23:00"
@@ -134,7 +141,7 @@ export default function HoursManager({ onSaved }) {
 
             <div className="form-group width-full">
               <label className="form-label" htmlFor="hoursmanager-field-3">Rad 3</label>
-              <input disabled={saving} id="hoursmanager-field-3"
+              <input disabled={saving} id="hoursmanager-field-3" aria-describedby="hours-format-help"
                 value={data.line3}
                 onChange={(e) => handleChange('line3', e.target.value)}
                 placeholder="Ex: Söndag - Måndag: Stängt"
@@ -180,13 +187,14 @@ export default function HoursManager({ onSaved }) {
             </div>
 
             <div className="form-actions cms-form-actions">
+              <p role="status">{msg}</p>
               <CmsSaveButton saving={saving} />
             </div>
 
-            {msg && <p role="status">{msg}</p>}
+            {saveError && <p role="alert">{saveError}</p>}
           </form>
         </div>
-      </CmsEditorLayout>
+      </CmsEditorLayout>)}
     </div>
   )
 }

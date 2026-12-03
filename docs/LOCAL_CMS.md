@@ -17,7 +17,7 @@ npm run dev:astro
 
 - **Spara flaska:** sparar enbart `bottles/<uuid>.json` och skapar en commit i den separata lokala innehållshistoriken. Den publika katalogen ändras inte ännu.
 - **Publicera lokalt:** tar en konsekvent version av de sparade filerna, filtrerar bort administrativa fält och dolda flaskor, validerar innehållet och kör en riktig Astro-build med separat cache/output. Först efter lyckad build ersätts den publika JSON-filen och `dist-astro/`. Ett misslyckande behåller den fungerande lokala versionen.
-- **Historik:** historikknappen på en flaska visar tidigare versioner. Återställning skapar en ny lokal commit och publiceras separat. Borttagningsversioner markeras och kan inte väljas som innehåll.
+- **Historik:** historikknappen på en flaska visar aktuell och tidigare versioner. Välj **Jämför version** för att se vilka fält en återställning påverkar. Återställningen skapar en ny lokal commit och publiceras separat. Borttagningsversioner markeras och kan inte väljas som innehåll.
 - **Borttagna flaskor:** öppna listan ovanför flaskhanteraren och välj **Återställ flaska**. Det senast sparade innehållet före borttagningen återkommer med samma ID, synlighet och lagerantal. En dold flaska förblir dold. Klicka därefter **Publicera lokalt** om ändringen ska publiceras. Om någon redan har återställt flaskan avvisas det gamla försöket utan att skriva över den.
 - Skapande, redigering, synlighet och radering använder stabila ID:n. Versionsidentifieraren bygger på Git-innehållet. En gammal redigeringssession får inte skriva över en nyare version; formulärets data bevaras vid konflikt.
 

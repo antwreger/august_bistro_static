@@ -1,9 +1,13 @@
+import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
+import useCmsWorkspaceFocus from '../../hooks/useCmsWorkspaceFocus'
 import CmsEditorLayout from './CmsEditorLayout'
-import CmsDialog from './CmsDialog'
+import CmsEditorialList from './CmsEditorialList'
+import CmsPageHeader from './CmsPageHeader'
+import CmsRichText from './CmsRichText'
+import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
-import ReactQuill from 'react-quill-new'
 import 'react-quill-new/dist/quill.snow.css'
 import {
   loadTastings,
@@ -15,16 +19,7 @@ import {
   optimizeImageSource,
 } from '../../utils/imageProcessing'
 import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
-import {
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Calendar,
-  Users,
-  Upload,
-  Eye,
-} from 'lucide-react'
+import { Plus, Trash2, Upload } from 'lucide-react'
 
 const INITIAL_FORM = {
   title: '',
@@ -75,7 +70,7 @@ const TASTING_EDITOR_FORMATS = [
   'link',
 ]
 
-export default function TastingManager({ onSaved, onDeletingChange }) {
+export default function TastingManager({ onSaved, onDeletingChange, onDirtyChange, pageActions }) {
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [removing, setRemoving] = useState(false)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
@@ -84,18 +79,29 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
   const [items, setItems] = useState([])
   const [loadState, setLoadState] = useState('loading')
 
-  // "Add Mode" uses a modal
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false)
-  const addTrigger = useRef(null)
-
-  // "Edit Mode"
+  const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState(null)
-
-  // "Preview Mode" (Viewing details in list)
-  const [expandedId, setExpandedId] = useState(null)
-
+  const [previewItem, setPreviewItem] = useState(null)
   const [formData, setFormData] = useState(INITIAL_FORM)
+  const [status, setStatus] = useState('')
+  const [descriptionError, setDescriptionError] = useState(false)
+  const descriptionRef = useRef(null)
   const hasEditingId = editingId !== null && editingId !== undefined
+  const editing = adding || hasEditingId
+  const initialForm = useRef(null)
+  const dirty = editing && JSON.stringify(formData) !== initialForm.current
+  useCmsUnsavedChanges(dirty, onDirtyChange)
+  const { listTitle, workspaceTitle, openerId } = useCmsWorkspaceFocus(editing || previewItem !== null)
+
+  useEffect(() => {
+    if (descriptionError && !saving) descriptionRef.current?.focus()
+  }, [descriptionError, saving])
+
+  function closeEditor() {
+    if (!confirmDiscardChanges(dirty)) return
+    setAdding(false)
+    setEditingId(null)
+  }
 
   useEffect(() => {
     let active = true
@@ -134,12 +140,11 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
     onDeletingChange?.(true)
     const updated = items.filter(tasting => tasting.id !== item.id)
     setItems(updated)
-    setExpandedId(null)
+    setStatus('')
     try {
       if (!(await handleSave(updated))) {
         setItems(items)
-        setExpandedId(expandedId)
-      }
+      } else setStatus('Provningen har tagits bort.')
     } finally {
       pending.current = false
       setSaving(false)
@@ -148,38 +153,32 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
     }
   }
 
-  // --- Add Handling ---
   const openAdd = event => {
-    addTrigger.current = event.currentTarget
-    newItemId.current = crypto.randomUUID(); setSaveError('')
-    setEditingId(null)
+    openerId.current = event.currentTarget.id
+    newItemId.current = crypto.randomUUID()
+    setSaveError('')
+    setDescriptionError(false)
+    setStatus('')
+    initialForm.current = JSON.stringify(INITIAL_FORM)
     setFormData(INITIAL_FORM)
-    setIsAddModalOpen(true)
+    setAdding(true)
   }
 
-  // --- Edit Handling ---
-  const startInlineEdit = (e, item) => {
-    e.stopPropagation()
-    setIsAddModalOpen(false)
-    setExpandedId(null) // Collapse preview if open
+  const openEdit = (item, trigger) => {
+    openerId.current = trigger
     setEditingId(item.id)
-    setFormData({
+    setSaveError('')
+    setDescriptionError(false)
+    setStatus('')
+    const next = {
       ...item,
       thumbnail: item.thumbnail || '',
       time: item.time || '',
-      spots: item.spots || '',
-      price: item.price || '',
-    })
-  }
-
-  const cancelInlineEdit = () => {
-    setEditingId(null)
-    setFormData(INITIAL_FORM)
-  }
-
-  const toggleExpand = (id) => {
-    if (hasEditingId) return // Don't toggle if editing
-    setExpandedId(expandedId === id ? null : id)
+      spots: item.spots ?? '',
+      price: item.price ?? '',
+    }
+    initialForm.current = JSON.stringify(next)
+    setFormData(next)
   }
 
   // Shared Submit
@@ -193,7 +192,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
       .body.textContent.trim()
 
     if (!detailsText) {
-      window.alert('Beskrivning måste fyllas i.')
+      setDescriptionError(true)
       return
     }
 
@@ -207,7 +206,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
       }
     } catch (err) {
       console.error('Failed to upload tasting thumbnail', err)
-      window.alert('Kunde inte ladda upp bilden.')
+      setSaveError('Kunde inte ladda upp bilden. Försök igen.')
       return
     }
 
@@ -226,11 +225,13 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
       )
       if (didSave) {
         setEditingId(null)
+        setStatus('Provningen sparades.')
       }
     } else {
       const didSave = await handleSave([newItem, ...items])
       if (didSave) {
-        setIsAddModalOpen(false)
+        setAdding(false)
+        setStatus('Provningen sparades.')
       }
     }
   }
@@ -241,8 +242,7 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
     try { await submitForm(event) } finally { pending.current = false; setSaving(false) }
   }
 
-  // Form rendering (left side of edit view or inside modal)
-  const renderTastingForm = (onCancel) => {
+  const renderTastingForm = () => {
     const handleImageUpload = async (e) => {
       const file = e.target.files?.[0]
       e.target.value = ''
@@ -380,27 +380,22 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
         </div>
 
         <div className="form-group span-2">
-          <span className="form-label" id="tasting-editor-label">Beskrivning</span>
-          <div className="quill-wrapper" role="group" aria-labelledby="tasting-editor-label">
-            <ReactQuill
-              readOnly={saving}
-              theme="snow"
-              modules={TASTING_EDITOR_MODULES}
-              formats={TASTING_EDITOR_FORMATS}
-              value={formData.details}
-              onChange={(details) =>
-                setFormData((current) => ({ ...current, details }))
-              }
-              className="quill-editor-custom"
-            />
-          </div>
+          <CmsRichText label="Beskrivning" labelId="tasting-editor-label" editorRef={descriptionRef}
+            invalid={descriptionError} errorId="tasting-description-error"
+            readOnly={saving} modules={TASTING_EDITOR_MODULES} formats={TASTING_EDITOR_FORMATS} value={formData.details}
+            onChange={(details, _delta, source) => {
+              if (source !== 'user') return
+              setDescriptionError(false)
+              setFormData(previous => ({ ...previous, details }))
+            }} />
+          {descriptionError && <p className="cms-field-error" id="tasting-description-error">Fyll i en beskrivning.</p>}
         </div>
 
         <div className="span-2 cms-form-actions layout-flex gap-medium-small justify-content-end">
           <button disabled={saving || uploading}
             type="button"
             className="btn-secondary"
-            onClick={onCancel}
+            onClick={closeEditor}
           >
             Avbryt
           </button>
@@ -440,181 +435,48 @@ export default function TastingManager({ onSaved, onDeletingChange }) {
     </div>
   )
 
-  if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
+  if (previewItem) return <section className="cms-editorial-workspace" onKeyDown={event => {
+    if (event.key === 'Escape') setPreviewItem(null)
+  }}>
+    <CmsWorkspaceHeader title="Förhandsvisa provning" titleRef={workspaceTitle}
+      backLabel="Provningar" onBack={() => setPreviewItem(null)} />
+    <article className="manager-card cms-preview-document cms-public-preview">
+      <h2>{previewItem.title}</h2>
+      <p className="cms-editorial-meta">
+        {previewItem.date} {previewItem.time} · {previewItem.price} kr · {previewItem.spots} platser
+      </p>
+      {previewItem.thumbnail && <img className="cms-preview-cover" src={previewItem.thumbnail} alt="" />}
+      <p>{previewItem.excerpt}</p>
+      <div className="ql-editor tasting-preview-rich-text"
+        dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(previewItem.details) }} />
+    </article>
+  </section>
 
-  return (
-    <div className="admin-content-area max-width-container">
-      <div className="admin-page-header layout-row-between">
-        <h1>Dryckesprovningar</h1>
-        {!hasEditingId && (
-          <button type="button" disabled={saving || uploading}
-            className="btn-primary layout-row-center gap-small"
-            onClick={openAdd}
-          >
-            <Plus size={18} aria-hidden="true" /> Ny provning
-          </button>
-        )}
-      </div>
-
-      <div role="status">{removing && 'Tar bort provningen…'}</div>
-      {saveError && !hasEditingId && !isAddModalOpen && <p role="alert">{saveError}</p>}
-      <div className="manager-grid tasting-manager-grid cms-editorial-grid">
-        {items.map((item, index) => {
-          const itemKey = `${item.id ?? 'missing-id'}-${index}`
-          const isEditing = hasEditingId && editingId === item.id
-          const isExpanded = expandedId === itemKey
-
-          if (
-            (expandedId !== null && !isExpanded) ||
-            (hasEditingId && !isEditing)
-          ) {
-            return null
-          }
-
-          // --- EDIT MODE (Two Columns) ---
-          if (isEditing) {
-            return (
-              <div key={itemKey} className="manager-card full-width-card cms-editor-card">
-                <h2 className="cms-editor-title">Redigera provning</h2>
-                <CmsEditorLayout preview={renderLivePreview()} previewLabel="Så visas provningen">
-                  {renderTastingForm(cancelInlineEdit)}
-                </CmsEditorLayout>
-              </div>
-            )
-          }
-
-          // --- NORMAL / EXPANDED VIEW ---
-          return (
-            <div
-              key={itemKey}
-              className={`manager-card ${isExpanded ? 'card-active full-width-card' : 'cursor-pointer cms-editorial-item'}`}
-              onClick={
-                saving || isExpanded ? undefined : () => toggleExpand(itemKey)
-              }
-            >
-              <div className="layout-row-between margin-bottom-xl">
-                <h2 className="margin-none font-title">{item.title}</h2>
-                <div className="layout-row-center gap-small">
-                  <span className="text-color-muted layout-row-center gap-small font-tiny">
-                    <Calendar size={14} />
-                    {item.date}
-                    {item.time ? ` ${item.time}` : ''}
-                  </span>
-                  {isExpanded && (
-                    <button disabled={saving || uploading} aria-label="Stäng"
-                      className="btn-icon"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleExpand(itemKey)
-                      }}
-                      title="Stäng"
-                    >
-                      <X size={18} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {!isExpanded && (
-                <p className="text-color-muted font-small line-height-normal margin-bottom-xl">
-                  {item.excerpt}
-                </p>
-              )}
-
-              {/* Expanded Details (Preview) */}
-              {isExpanded && (
-                <div className="margin-top-large padding-large border-top-dark">
-                  <div className="layout-flex gap-large margin-bottom-medium">
-                    {item.thumbnail && (
-                      <img
-                        src={item.thumbnail}
-                        alt=""
-                        className="thumbnail-small"
-                      />
-                    )}
-                    <div>
-                      <p className="text-color-muted margin-none">
-                        {item.excerpt}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-color-muted line-height-relaxed">
-                    <div
-                      className="ql-editor tasting-preview-rich-text cms-public-preview"
-                      dangerouslySetInnerHTML={{
-                        __html: sanitizeRichTextHtml(item.details),
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="card-actions-bottom">
-                <div className="flex-grow-1 tasting-card-meta layout-flex align-items-center gap-regular dryck justify-content-start">
-                  <span className="layout-row-center gap-small">
-                    {item.price} kr
-                  </span>
-                  <span className="layout-row-center gap-small">
-                    <Users size={14} /> {item.spots} platser
-                  </span>
-                </div>
-
-                <div className="layout-flex gap-small">
-                  {!isExpanded && (
-                    <button disabled={saving || uploading} aria-label="Förhandsgranska"
-                      className="btn-icon"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleExpand(itemKey)
-                      }}
-                      title="Förhandsgranska"
-                    >
-                      <Eye size={18} />
-                    </button>
-                  )}
-                  <button disabled={saving || uploading} aria-label="Redigera"
-                    className="btn-icon cms-row-edit"
-                    onClick={(e) => startInlineEdit(e, item)}
-                  >
-                    <Edit2 size={16} aria-hidden="true" /><span className="cms-row-action-label">Redigera</span>
-                  </button>
-                  <button disabled={saving || uploading} aria-label="Ta bort"
-                    className="btn-icon text-alert"
-                    onClick={(e) => handleDelete(e, item)}
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        })}
-
-        {items.length === 0 && (
-          <div className="text-align-center text-color-muted margin-top-large">
-            Inga provningar inlagda.
-          </div>
-        )}
-      </div>
-
-      {/* Add Modal */}
-      {isAddModalOpen && (
-        <CmsDialog titleId="new-tasting-title" onClose={() => setIsAddModalOpen(false)}
-          opener={addTrigger.current} busy={saving || uploading} closeOnBackdrop>
-          <div className="manager-card modal-content large cms-editor-card">
-            <div className="layout-row-between editor-header cms-editor-header">
-              <h2 id="new-tasting-title">Ny provning</h2>
-              <button type="button" disabled={saving || uploading} aria-label="Stäng"
-                className="btn-icon" onClick={() => setIsAddModalOpen(false)}>
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
-            <CmsEditorLayout preview={renderLivePreview()} previewLabel="Så visas provningen">
-              {renderTastingForm(() => setIsAddModalOpen(false))}
-            </CmsEditorLayout>
-          </div>
-        </CmsDialog>
-      )}
+  if (editing) return <section className="cms-editorial-workspace">
+    <CmsWorkspaceHeader title={adding ? 'Ny provning' : 'Redigera provning'} titleRef={workspaceTitle}
+      backLabel="Provningar" busy={saving || uploading} onBack={closeEditor} />
+    <div className="manager-card cms-editor-card">
+      <CmsEditorLayout preview={renderLivePreview()} previewLabel="Så visas provningen">
+        {renderTastingForm()}
+      </CmsEditorLayout>
     </div>
-  )
+  </section>
+
+  return <section>
+    <CmsPageHeader title="Provningar" titleRef={listTitle} context={pageActions}
+      actions={loadState === 'ready' && <button id="cms-add-tasting" type="button" className="btn-primary"
+        disabled={saving || uploading} onClick={openAdd}>
+        <Plus size={18} aria-hidden="true" /> Ny provning
+      </button>} />
+    {loadState === 'error' ? <LoadError /> : loadState === 'loading' ? <p role="status">Laddar provningar…</p> : <>
+      <p className="cms-content-feedback" role="status">{removing ? 'Tar bort provningen…' : status}</p>
+      {saveError && <p role="alert">{saveError}</p>}
+      <CmsEditorialList entries={items.map((item, index) => ({
+        source: item, key: item.id ?? index, title: item.title, date: item.date, excerpt: item.excerpt,
+        meta: [item.time, `${item.price} kr`, `${item.spots} platser`].filter(Boolean).join(' · '),
+      }))} emptyLabel="Inga provningar ännu." disabled={saving || uploading}
+        onEdit={openEdit} onPreview={(item, trigger) => { openerId.current = trigger; setPreviewItem(item) }}
+        onDelete={handleDelete} />
+    </>}
+  </section>
 }

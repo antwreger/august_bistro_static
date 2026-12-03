@@ -1,17 +1,17 @@
+import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
 import CmsDialog from './CmsDialog'
+import CmsPageHeader from './CmsPageHeader'
 import CmsSaveButton from './CmsSaveButton'
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useId, useRef } from 'react'
 import { loadMenu, saveMenu } from '../../utils/dataProvider'
 import {
   Trash2,
   Edit2,
   PlusCircle,
-  ChevronUp,
-  ChevronDown,
   X,
 } from 'lucide-react'
 
-export default function FoodMenuManager({ onSaved, onDeletingChange }) {
+export default function FoodMenuManager({ onSaved, onDeletingChange, onDirtyChange, pageActions }) {
   const revision = useRef(null)
   const [saveError, setSaveError] = useState('')
   const [removalMessage, setRemovalMessage] = useState('')
@@ -20,11 +20,32 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
   const [retry, setRetry] = useState(0)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  const moveControlId = useId()
+  const moveFocusIndex = useRef(null)
+  const [moveOptionsIndex, setMoveOptionsIndex] = useState(null)
+  const [moveFeedback, setMoveFeedback] = useState(null)
   const itemTrigger = useRef(null)
+  const sectionTrigger = useRef(null)
+  const [addingSection, setAddingSection] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   const [editingSectionIndex, setEditingSectionIndex] = useState(null)
   const [editingSectionTitle, setEditingSectionTitle] = useState('')
   const [newSectionTitle, setNewSectionTitle] = useState('')
+  const [savedMessage, setSavedMessage] = useState('')
+  const initialItem = useRef(null)
+  const dirtyTitle = editingSectionIndex !== null && editingSectionTitle !== sections[editingSectionIndex]?.title
+  const dirtyItem = editingItem !== null && JSON.stringify(editingItem) !== initialItem.current
+  useCmsUnsavedChanges(dirtyTitle || dirtyItem || newSectionTitle.trim() !== '', onDirtyChange)
+
+  function closeItem() {
+    if (confirmDiscardChanges(dirtyItem)) setEditingItem(null)
+  }
+
+  function closeSection() {
+    if (!confirmDiscardChanges(newSectionTitle.trim() !== '')) return
+    setNewSectionTitle('')
+    setAddingSection(false)
+  }
 
   useEffect(() => {
     let active = true
@@ -43,10 +64,20 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
     }
   }, [retry])
 
-  async function saveAndExit(newSections, removal = '') {
+  useEffect(() => {
+    if (saving || moveFocusIndex.current === null) return
+    const index = moveFocusIndex.current
+    moveFocusIndex.current = null
+    document.getElementById(`${moveControlId}-button-${index}`)?.focus()
+  }, [saving, moveFeedback, moveControlId])
+
+  async function saveAndExit(newSections, { removal = '', move, message = '' } = {}) {
     if (loadState !== 'ready' || savingRef.current) return false
     savingRef.current = true
     setSaving(true)
+    setSavedMessage('')
+    if (!move) setMoveOptionsIndex(null)
+    setMoveFeedback(move ? { index: move.from, message: 'Sparar ny ordning…' } : null)
     if (removal) {
       setRemovalMessage(removal)
       onDeletingChange?.(true)
@@ -61,10 +92,23 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
       setEditingItem(null)
       setEditingSectionIndex(null)
       setEditingSectionTitle('')
+      setSavedMessage(message)
+      if (move) {
+        setMoveOptionsIndex(null)
+        moveFocusIndex.current = move.to
+        setMoveFeedback({
+          index: move.to,
+          message: `${saved[move.to].title} flyttades till plats ${move.to + 1} av ${saved.length}.`,
+        })
+      }
       return true
     } catch (err) {
       console.error('Failed to save menu', err)
       if (removal) setSections(sections)
+      if (move) {
+        moveFocusIndex.current = move.from
+        setMoveFeedback({ index: move.from, message: '' })
+      }
       setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
       return false
     } finally {
@@ -77,50 +121,52 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
     }
   }
 
-  async function addSection() {
-    if (!newSectionTitle.trim()) return
+  async function addSection(event) {
+    event.preventDefault()
+    if (!newSectionTitle.trim() || !confirmDiscardChanges(dirtyTitle)) return
     const newSec = {
       id: crypto.randomUUID(),
-      title: newSectionTitle,
+      title: newSectionTitle.trim(),
       items: [],
     }
     const updated = [...sections, newSec]
-    const didSave = await saveAndExit(updated)
+    const didSave = await saveAndExit(updated, { message: 'Sektionen har lagts till.' })
     if (didSave) {
       setNewSectionTitle('')
+      setAddingSection(false)
     }
   }
 
   function deleteSection(index) {
-    if (savingRef.current) return
+    if (savingRef.current || !confirmDiscardChanges(dirtyTitle)) return
     if (!window.confirm(`Vill du ta bort sektionen ”${sections[index].title}” och alla rätter i den?`)) return
     const updated = sections.filter((_, sectionIndex) => sectionIndex !== index)
-    void saveAndExit(updated, 'Tar bort sektionen…')
+    void saveAndExit(updated, { removal: 'Tar bort sektionen…', message: 'Sektionen har tagits bort.' })
   }
 
   function moveSection(index, direction) {
-    const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     const targetIndex = index + direction
-    if (targetIndex < 0 || targetIndex >= updated.length) return
-    ;[updated[index], updated[targetIndex]] = [
-      updated[targetIndex],
-      updated[index],
-    ]
-    void saveAndExit(updated)
+    if (targetIndex < 0 || targetIndex >= sections.length || !confirmDiscardChanges(dirtyTitle)) return
+    const updated = [...sections]
+    const [section] = updated.splice(index, 1)
+    updated.splice(targetIndex, 0, section)
+    void saveAndExit(updated, { move: { from: index, to: targetIndex } })
   }
 
   function updateSectionTitle(index, newTitle) {
     const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     updated[index].title = newTitle
-    void saveAndExit(updated)
+    void saveAndExit(updated, { message: 'Sektionsrubriken har sparats.' })
   }
 
   function startEditSectionTitle(index) {
+    setMoveOptionsIndex(null)
     setEditingSectionIndex(index)
     setEditingSectionTitle(sections[index]?.title || '')
   }
 
   function cancelEditSectionTitle() {
+    if (!confirmDiscardChanges(dirtyTitle)) return
     setEditingSectionIndex(null)
     setEditingSectionTitle('')
   }
@@ -132,16 +178,19 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
   }
 
   function deleteItem(sectionIndex, itemIndex) {
-    if (savingRef.current) return
+    if (savingRef.current || !confirmDiscardChanges(dirtyTitle)) return
     const item = sections[sectionIndex].items[itemIndex]
     if (!window.confirm(`Vill du ta bort ”${item.name}”?`)) return
     const updated = sections.map(section => ({ ...section, items: [...section.items] }))
     updated[sectionIndex].items.splice(itemIndex, 1)
-    void saveAndExit(updated, 'Tar bort rätten…')
+    void saveAndExit(updated, { removal: 'Tar bort rätten…', message: 'Rätten har tagits bort.' })
   }
 
   function openEditItem(event, sectionIndex, itemIndex, item = null) {
+    if (!confirmDiscardChanges(dirtyTitle)) return
     itemTrigger.current = event.currentTarget
+    setEditingSectionIndex(null)
+    setEditingSectionTitle('')
     const isNew = item === null
     const initialData = item || {
       name: '',
@@ -153,13 +202,15 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
     // Flatten addons for textarea editing
     const addonsText = initialData.addons ? initialData.addons.join('\n') : ''
 
-    setEditingItem({
+    const next = {
       sectionIndex,
       itemIndex, // if isNew, this will be strictly undefined or ignored in "save" logic
       isNew,
       ...initialData,
       addonsText,
-    })
+    }
+    initialItem.current = JSON.stringify(next)
+    setEditingItem(next)
   }
 
   function saveItemEdit() {
@@ -186,171 +237,194 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
       updated[secIdx].items[editingItem.itemIndex] = newItem
     }
 
-    void saveAndExit(updated)
+    void saveAndExit(updated, { message: 'Rätten har sparats.' })
   }
 
   if (loadState !== 'ready') return (
     <div className="admin-content-area">
-      <h1>Matmeny</h1>
+      <CmsPageHeader title="Matmeny" context={pageActions} />
       <p role="status">{loadState === 'error' ? 'Kunde inte ladda matmenyn. Försök igen innan du redigerar.' : 'Laddar matmenyn…'}</p>
       {loadState === 'error' && <button onClick={() => setRetry(n => n + 1)}>Försök igen</button>}
     </div>
   )
   return (
     <fieldset disabled={saving} className="admin-content-area max-width-container menu-editor">
-      <div className="admin-page-header">
-        <h1>Matmeny</h1>
-        <p className="text-color-muted margin-top-xs">
-          Hantera sektioner och rätter.
-        </p>
-      </div>
+      <CmsPageHeader title="Matmeny" context={pageActions} actions={
+        <button type="button" className="btn-primary" ref={sectionTrigger}
+          disabled={editingSectionIndex !== null} onClick={() => { setSaveError(''); setAddingSection(true) }}>
+          <PlusCircle size={16} aria-hidden="true" /> Lägg till sektion
+        </button>
+      } />
+      <p className="cms-content-feedback" role="status">{removalMessage || savedMessage}</p>
+      {saveError && !moveFeedback && !editingItem && !addingSection && <p role="alert">{saveError}</p>}
+      {sections.map((section, secIdx) => {
+        const moveButtonId = `${moveControlId}-button-${secIdx}`
+        const moveOptionsId = `${moveControlId}-options-${secIdx}`
+        const moveOptionsOpen = moveOptionsIndex === secIdx
+        const feedback = moveFeedback?.index === secIdx ? moveFeedback : null
+        return (
+          <div
+            key={section.id ?? secIdx}
+            className="manager-card cms-menu-section margin-bottom-xxl padding-none overflow-clip"
+          >
+            <div className="section-header layout-row-between" onKeyDown={event => {
+              if (event.key !== 'Escape' || !moveOptionsOpen || saving) return
+              event.preventDefault()
+              setMoveOptionsIndex(null)
+              document.getElementById(moveButtonId)?.focus()
+            }}>
+              {!removalMessage && editingSectionIndex === secIdx ? (
+                <div className="layout-row-center gap-medium-small">
+                  <input
+                    value={editingSectionTitle}
+                    onChange={(e) => setEditingSectionTitle(e.target.value)}
+                    aria-label="Sektionsrubrik"
+                    className="section-title-input section-title-input-editing"
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        saveSectionTitle(secIdx)
+                      }
+                      if (e.key === 'Escape') {
+                        e.preventDefault()
+                        cancelEditSectionTitle()
+                      }
+                    }}
+                  />
+                  <CmsSaveButton
+                    onClick={() => saveSectionTitle(secIdx)}
+                    disabled={!editingSectionTitle.trim()}
+                  />
+                  <button
+                    onClick={cancelEditSectionTitle}
+                    className="btn-secondary small danger"
+                  >
+                    Avbryt
+                  </button>
+                </div>
+              ) : (
+                <h2 className="margin-none font-title">{section.title}</h2>
+              )}
 
-      <div role="status">{removalMessage}</div>
-      {saveError && <p role="alert">{saveError}</p>}
-      {sections.map((section, secIdx) => (
-        <div
-          key={section.id ?? secIdx}
-          className="manager-card cms-menu-section margin-bottom-xxl padding-none overflow-clip"
-        >
-          <div className="section-header layout-row-between">
-            {!removalMessage && editingSectionIndex === secIdx ? (
-              <div className="layout-row-center gap-medium-small">
-                <input
-                  value={editingSectionTitle}
-                  onChange={(e) => setEditingSectionTitle(e.target.value)}
-                  className="section-title-input section-title-input-editing"
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      saveSectionTitle(secIdx)
-                    }
-                    if (e.key === 'Escape') {
-                      e.preventDefault()
-                      cancelEditSectionTitle()
-                    }
-                  }}
-                />
-                <CmsSaveButton
-                  onClick={() => saveSectionTitle(secIdx)}
-                  disabled={!editingSectionTitle.trim()}
-                />
-                <button
-                  onClick={cancelEditSectionTitle}
-                  className="btn-secondary small danger"
+              <div className="section-header-actions">
+                <button aria-label="Redigera sektionsrubrik"
+                  onClick={() => startEditSectionTitle(secIdx)}
+                  className="btn-icon"
+                  title="Redigera sektionsrubrik"
+                  disabled={editingSectionIndex !== null}
                 >
-                  Avbryt
+                  <Edit2 size={18} />
+                </button>
+                <button aria-label="Ta bort"
+                  onClick={() => deleteSection(secIdx)}
+                  className="btn-icon text-alert"
+                >
+                  <Trash2 size={20} />
+                </button>
+                <button
+                  type="button"
+                  id={moveButtonId}
+                  className="btn-secondary"
+                  aria-label={`Flytta sektion: ${section.title}`}
+                  aria-expanded={moveOptionsOpen}
+                  aria-controls={moveOptionsId}
+                  disabled={sections.length < 2 || editingSectionIndex !== null}
+                  onClick={() => setMoveOptionsIndex(moveOptionsOpen ? null : secIdx)}
+                >
+                  Flytta sektion
                 </button>
               </div>
-            ) : (
-              <h2 className="margin-none font-title">{section.title}</h2>
-            )}
-
-            <div className="layout-row-center gap-medium-small">
-              <button aria-label="Redigera sektionsrubrik"
-                onClick={() => startEditSectionTitle(secIdx)}
-                className="btn-icon"
-                title="Redigera sektionsrubrik"
-                disabled={editingSectionIndex !== null}
-              >
-                <Edit2 size={18} />
-              </button>
-              <button aria-label="Flytta upp"
-                onClick={() => moveSection(secIdx, -1)}
-                disabled={secIdx === 0}
-                className={`btn-icon ${secIdx === 0 ? 'opacity-30' : ''}`}
-              >
-                <ChevronUp size={20} />
-              </button>
-              <button aria-label="Flytta ner"
-                onClick={() => moveSection(secIdx, 1)}
-                disabled={secIdx === sections.length - 1}
-                className={`btn-icon ${secIdx === sections.length - 1 ? 'opacity-30' : ''}`}
-              >
-                <ChevronDown size={20} />
-              </button>
-              <button aria-label="Ta bort"
-                onClick={() => deleteSection(secIdx)}
-                className="btn-icon text-alert margin-left-regular"
-              >
-                <Trash2 size={20} />
-              </button>
-            </div>
-          </div>
-
-          <div className="padding-large">
-            {section.items.map((item, itemIdx) => (
-              <div key={item.id ?? itemIdx} className="menu-item-row">
-                <div className="flex-grow-1">
-                  <div className="menu-item-name">
-                    <span className="text-color-white">{item.name}</span>{' '}
-                    <span className="text-color-brand margin-left-small">
-                      {item.price}
-                    </span>
-                  </div>
-                  {item.ingredients && (
-                    <div className="menu-item-desc text-color-muted">
-                      {item.ingredients}
-                    </div>
-                  )}
-                  {item.addons &&
-                    item.addons.map((add, ai) => (
-                      <div key={ai} className="menu-item-addon">
-                        + {add}
-                      </div>
-                    ))}
-                </div>
-
-                <div className="layout-flex gap-small margin-top-tiny">
-                  <button aria-label="Redigera"
-                    onClick={event => openEditItem(event, secIdx, itemIdx, item)}
-                    className="btn-icon"
-                    title="Redigera"
-                  >
-                    <Edit2 size={18} />
-                  </button>
-                  <button aria-label="Ta bort"
-                    onClick={() => deleteItem(secIdx, itemIdx)}
-                    className="btn-icon text-alert"
-                    title="Ta bort"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
+              <div id={moveOptionsId} className="section-move-options" hidden={!moveOptionsOpen}
+                role="group" aria-labelledby={moveButtonId}>
+                <span>Plats {secIdx + 1} av {sections.length}</span>
+                <button type="button" className="btn-secondary"
+                  onClick={() => moveSection(secIdx, -1)} disabled={secIdx === 0}>
+                  Flytta upp
+                </button>
+                <button type="button" className="btn-secondary"
+                  onClick={() => moveSection(secIdx, 1)} disabled={secIdx === sections.length - 1}>
+                  Flytta ned
+                </button>
               </div>
-            ))}
+            </div>
+            <div className="section-move-status" role="status">{feedback?.message}</div>
+            {feedback && saveError && <p className="section-move-error" role="alert">{saveError}</p>}
 
-            <div className="margin-top-large">
-              <button
-                onClick={event => openEditItem(event, secIdx)}
-                className="btn-secondary layout-row-center gap-small"
-              >
-                <PlusCircle size={16} /> Lägg till rätt
-              </button>
+            <div className="cms-menu-dishes">
+              <ul className="cms-dish-list" role="list">
+              {section.items.map((item, itemIdx) => (
+                <li key={item.id ?? itemIdx} className="menu-item-row">
+                  <div className="flex-grow-1">
+                    <div className="menu-item-name">
+                      <span className="text-color-white">{item.name}</span>{' '}
+                      <span className="text-color-brand margin-left-small">
+                        {item.price}
+                      </span>
+                    </div>
+                    {item.ingredients && (
+                      <div className="menu-item-desc text-color-muted">
+                        {item.ingredients}
+                      </div>
+                    )}
+                    {item.addons &&
+                      item.addons.map((add, ai) => (
+                        <div key={ai} className="menu-item-addon">
+                          + {add}
+                        </div>
+                      ))}
+                  </div>
+
+                  <div className="cms-dish-actions">
+                    <button aria-label={`Redigera rätt ${item.name}`}
+                      onClick={event => openEditItem(event, secIdx, itemIdx, item)}
+                      className="btn-secondary cms-table-edit"
+                      title="Redigera"
+                    >
+                      <Edit2 size={16} aria-hidden="true" /> Redigera
+                    </button>
+                    <button aria-label={`Ta bort rätt ${item.name}`}
+                      onClick={() => deleteItem(secIdx, itemIdx)}
+                      className="btn-icon text-alert"
+                      title="Ta bort"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+              </ul>
+
+              <div className="cms-menu-section-footer">
+                <button
+                  onClick={event => openEditItem(event, secIdx)}
+                  className="btn-secondary layout-row-center gap-small"
+                >
+                  <PlusCircle size={16} /> Lägg till rätt
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
 
-      <div className="manager-card new-section-container">
-        <input
-          placeholder="Ny Sektionsrubrik (t.ex. Efterrätter)"
-          value={newSectionTitle}
-          onChange={(e) => setNewSectionTitle(e.target.value)}
-          className="form-control flex-grow-1"
-          onKeyDown={(e) => e.key === 'Enter' && addSection()}
-        />
-        <button
-          className="btn-primary"
-          onClick={addSection}
-          disabled={!newSectionTitle}
-        >
-          Lägg till sektion
-        </button>
-      </div>
+      {addingSection && <CmsDialog titleId="new-section-title" opener={sectionTrigger.current}
+        onClose={closeSection} busy={saving}>
+        <form className="manager-card modal-content cms-editor-card cms-dish-editor" onSubmit={addSection}>
+          <h2 id="new-section-title">Lägg till sektion</h2>
+          <label className="form-label" htmlFor="new-section-name">Sektionsrubrik</label>
+          <input required autoFocus id="new-section-name" className="form-control"
+            value={newSectionTitle} onChange={event => setNewSectionTitle(event.target.value)} />
+          {saveError && <p role="alert">{saveError}</p>}
+          <div className="cms-form-actions">
+            <button type="button" className="btn-secondary" disabled={saving} onClick={closeSection}>Avbryt</button>
+            <CmsSaveButton saving={saving} disabled={!newSectionTitle.trim()} />
+          </div>
+        </form>
+      </CmsDialog>}
 
       {editingItem && (
-        <CmsDialog titleId="dish-editor-title" onClose={() => setEditingItem(null)}
+        <CmsDialog titleId="dish-editor-title" onClose={closeItem}
           opener={itemTrigger.current} busy={saving}>
           <div className="manager-card modal-content cms-editor-card cms-dish-editor">
             <div className="layout-row-between editor-header cms-editor-header">
@@ -358,7 +432,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
                 {editingItem.isNew ? 'Lägg till rätt' : 'Redigera rätt'}
               </h2>
               <button type="button" aria-label="Stäng" disabled={saving}
-                onClick={() => setEditingItem(null)}
+                onClick={closeItem}
                 className="btn-icon"
               >
                 <X size={24} />
@@ -424,7 +498,7 @@ export default function FoodMenuManager({ onSaved, onDeletingChange }) {
 
               <div className="cms-form-actions layout-flex gap-medium-small margin-top-large justify-content-end">
                 <button type="button" disabled={saving}
-                  onClick={() => setEditingItem(null)}
+                  onClick={closeItem}
                   className="btn-secondary"
                 >
                   Avbryt

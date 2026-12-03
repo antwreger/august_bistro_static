@@ -30,6 +30,12 @@ test('menu IDs survive edits/restart; one document commit preserves unrelated co
 test('stale saves and restores reject conflicts; history restore creates a new commit', async () => fixture(async store => {
   const original = await store.readDocument('hours'), commit = store.head()
   const saved = await store.saveDocument('hours', { value: { ...original.value, line1: 'Ny lokal text' }, revision: original.revision })
+  const comparison = await store.documentHistoryVersion('hours', commit)
+  assert.equal(comparison.current.line1, 'Ny lokal text')
+  assert.deepEqual(comparison.value, original.value)
+  assert.equal(comparison.revision, saved.revision)
+  assert.equal(store.head(), saved.commit)
+  await assert.rejects(store.documentHistoryVersion('hours', '0'.repeat(40)), error => error.status === 404)
   await assert.rejects(store.saveDocument('hours', { value: original.value, revision: original.revision }), error => error.status === 409)
   await store.restoreDocument('hours', commit, saved.revision)
   assert.equal((await store.readDocument('hours')).text, original.text)

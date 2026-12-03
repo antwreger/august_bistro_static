@@ -346,8 +346,15 @@
   font-size: 1.05rem;
 }
 
-.search-wrap:focus-within {
-  border-color: #888;
+.search-wrap:has(> input:focus) {
+  border-color: var(--CTA_Color);
+}
+
+@media (forced-colors: active) {
+  .search-wrap:has(> input:focus) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
 }
 
 .app-root .search-wrap input:focus-visible {

@@ -116,6 +116,15 @@ export class LocalCatalogueStore {
       return { commit, date, message, restorable: !!this.git(['ls-tree', '--name-only', commit, '--', relative]) }
     }) : []
   }
+  async historyVersion(id, commit) {
+    if (!/^[0-9a-f]{40}$/.test(commit)) throw cmsError(400, 'Ogiltig historikversion.')
+    const entry = this.history(id).find(version => version.commit === commit && version.restorable)
+    if (!entry) throw cmsError(404, 'Historikversionen finns inte för flaskan.')
+    const current = await this.read(id)
+    if (!current) throw cmsError(404, 'Flaskan finns inte.')
+    const value = JSON.parse(this.git(['show', entry.commit + ':bottles/' + id + '.json']))
+    return { current: current.row, value, revision: current.revision }
+  }
   async deleted() {
     const paths = this.git(['log', '--diff-filter=D', '--format=', '--name-only', '--', 'bottles'])
     const deleted = []
@@ -201,6 +210,15 @@ export class LocalCatalogueStore {
     this.documentPath(key)
     const log = this.git(['log', '--format=%H%x09%aI', '--', 'content/' + key + '.json'])
     return log ? log.split('\n').map(line => { const [commit, date] = line.split('\t'); return { commit, date, restorable: true } }) : []
+  }
+  async documentHistoryVersion(key, commit) {
+    if (!/^[0-9a-f]{40}$/.test(commit)) throw cmsError(400, 'Ogiltig historikversion.')
+    const entry = this.documentHistory(key).find(version => version.commit === commit)
+    if (!entry) throw cmsError(404, 'Historikversionen finns inte för innehållet.')
+    const current = await this.readDocument(key)
+    if (!current) throw cmsError(404, 'Innehållet finns inte.')
+    const value = JSON.parse(this.git(['show', entry.commit + ':content/' + key + '.json']))
+    return { current: current.value, value, revision: current.revision }
   }
   restoreDocument(key, commit, revision) {
     if (!/^[0-9a-f]{40}$/.test(commit) || !this.documentHistory(key).some(entry => entry.commit === commit)) throw cmsError(400, 'Ogiltig historikversion.')

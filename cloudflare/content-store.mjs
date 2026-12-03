@@ -58,6 +58,13 @@ export class HostedStore {
     const entries = await this.historyEntries(path)
     return Promise.all(entries.map(async entry => ({ commit: entry.sha, date: entry.commit.committer.date, restorable: !!await this.readAt(path, entry.sha) })))
   }
+  async historyVersion(path, commit, snapshot) {
+    if (!/^[a-f0-9]{40}$/.test(commit)) throw fail(400, 'Ogiltig historikversion.')
+    if (!(await this.historyEntries(path)).some(entry => entry.sha === commit)) throw fail(404, 'Historikversionen finns inte för innehållet.')
+    const [current, value] = await Promise.all([this.git.readJson(snapshot, path), this.readAt(path, commit)])
+    if (!current || !value) throw fail(404, 'Innehållet finns inte i båda versionerna.')
+    return { current: current.value, value, revision: current.revision }
+  }
   async restore(id, commit, revision) {
     const path = this.path(id), snapshot = await this.git.snapshot()
     const tombstones = (await this.git.readJson(snapshot, 'deleted.json'))?.value.items || []

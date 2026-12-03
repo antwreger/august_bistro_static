@@ -3,6 +3,8 @@ import { Wine, Utensils, Clock3, Contact, Newspaper, CalendarDays, LogOut, Chevr
 import FoodMenuManager from '../../src/components/admin/FoodMenuManager'
 import HoursManager from '../../src/components/admin/HoursManager'
 import ContactManager from './ContactManager'
+import CmsHistoryDialog from '../../src/components/admin/CmsHistoryDialog'
+import { confirmDiscardChanges } from '../../src/hooks/useCmsUnsavedChanges'
 import BottleManager from '../../src/components/admin/BottleManager'
 import { localCmsRequest } from '../../src/utils/localCmsData'
 
@@ -18,6 +20,7 @@ const sections = {
 }
 export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [session, setSession] = useState(false)
+  const [checkingSession, setCheckingSession] = useState(true)
   const [status, setStatus] = useState(null)
   const [checkingStatus, setCheckingStatus] = useState(true)
   const [statusUnavailable, setStatusUnavailable] = useState(false)
@@ -29,12 +32,14 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   const [publishing, setPublishing] = useState(false)
   const [version, setVersion] = useState(0)
   const [history, setHistory] = useState(null)
+  const [restoreStatus, setRestoreStatus] = useState('')
   const [deleted, setDeleted] = useState(null)
   const [restoringId, setRestoringId] = useState(null)
   const [deletingContent, setDeletingContent] = useState(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const navToggle = useRef(null)
-  const dialog = useRef(null)
+  const historyTrigger = useRef(null)
   const deletedDialog = useRef(null)
   const deletedTrigger = useRef(null)
   const refresh = useCallback(async () => {
@@ -76,14 +81,16 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     }
   }, [])
   useEffect(() => {
-    localCmsRequest('/session').then(() => { setSession(true); refresh() }).catch(() => {})
+    localCmsRequest('/session')
+      .then(() => { setSession(true); void refresh() })
+      .catch(() => {})
+      .finally(() => setCheckingSession(false))
   }, [refresh])
   useEffect(() => {
     if (!hosted || !session || !status?.running || publishing || checkingStatus) return
     const timer = setTimeout(refresh, 5000)
     return () => clearTimeout(timer)
   }, [hosted, session, status?.running, publishing, checkingStatus, refresh])
-  useEffect(() => { if (history) dialog.current?.showModal() }, [history])
   const deletedDialogOpen = deleted !== null
   useEffect(() => {
     if (!deletedDialogOpen) return
@@ -100,7 +107,7 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   }
   async function publish() {
     if (busy || deletingContent) return
-    setError(''); setBusy(true); setPublishing(true)
+    setError(''); setRestoreStatus(''); setBusy(true); setPublishing(true)
     setPublicationConfirmed(false)
     requestedCommit.current = null
     try {
@@ -119,17 +126,19 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     }
     finally { setBusy(false); setPublishing(false) }
   }
-  async function showHistory(item) {
+  async function showHistory(item, opener) {
     if (deletingContent) return
+    historyTrigger.current = opener
     setError('')
     try { setHistory({ item, entries: await localCmsRequest(`/items/${item.id}/history`) }) }
     catch (err) { setError(err.message) }
   }
-  async function showDocumentHistory() {
+  async function showDocumentHistory(event) {
+    historyTrigger.current = event.currentTarget
     setError('')
     try {
-      const [current, entries] = await Promise.all([localCmsRequest(`/content/${page}`), localCmsRequest(`/content/${page}/history`)])
-      setHistory({ document: page, item: { namn: sections[page].label, revision: current.revision }, entries })
+      const entries = await localCmsRequest(`/content/${page}/history`)
+      setHistory({ document: page, item: { namn: sections[page].label }, entries })
     } catch (err) { setError(err.message) }
   }
   async function showDeleted() {
@@ -138,7 +147,7 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
     catch (err) { setError(err.message) }
   }
   async function restoreDeleted(item) {
-    if (busy) return
+    if (busy || !confirmDiscardChanges(hasUnsavedChanges)) return
     setError('')
     setRestoringId(item.id)
     setBusy(true)
@@ -154,21 +163,32 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
       setBusy(false)
     }
   }
-  async function restore(commit) {
-    setError(''); setBusy(true)
+  async function restore(commit, revision) {
+    if (busy || !confirmDiscardChanges(hasUnsavedChanges)) return
+    setRestoreStatus('')
+    setBusy(true)
     try {
-      await localCmsRequest(history.document ? `/content/${history.document}/restore` : `/items/${history.item.id}/restore`, { method: 'POST', body: { commit, revision: history.item.revision } })
-      setHistory(null); setVersion(value => value + 1); await refresh()
-    } catch (err) { setError(err.message) }
-    finally { setBusy(false) }
+      const path = history.document ? `/content/${history.document}/restore` : `/items/${history.item.id}/restore`
+      await localCmsRequest(path, { method: 'POST', body: { commit, revision } })
+      setHistory(null)
+      setVersion(value => value + 1)
+      setRestoreStatus('Versionen har återställts. Publicera ändringen separat.')
+      await refresh()
+    } catch (err) {
+      return err.message
+    } finally {
+      setBusy(false)
+    }
   }
   if (!session) return <main className="admin-login-wrapper cms-admin">
     <div className="login-box">
       <h1>{hosted ? 'Innehållsredigering – beta' : 'Lokal innehållsredigering'}</h1>
-      <p>{hosted ? 'Redigera och publicera i den skyddade testmiljön.' : 'Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.'}</p>
-      <p>{hosted ? 'Sparade ändringar publiceras först när du väljer Publicera.' : 'Detta är ett lokalt testläge, inte en inloggning för extern åtkomst.'}</p>
-      <button className="btn-gold" onClick={open} disabled={busy}>{hosted ? 'Öppna redigering' : 'Öppna lokal redigering'}</button>
-      {error && <p role="alert">{error}</p>}
+      {checkingSession ? <p role="status">Kontrollerar redigeringssessionen…</p> : <>
+        <p>{hosted ? 'Redigera och publicera i den skyddade testmiljön.' : 'Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.'}</p>
+        <p>{hosted ? 'Sparade ändringar publiceras först när du väljer Publicera.' : 'Detta är ett lokalt testläge, inte en inloggning för extern åtkomst.'}</p>
+        <button className="btn-gold" onClick={open} disabled={busy}>{hosted ? 'Öppna redigering' : 'Öppna lokal redigering'}</button>
+        {error && <p role="alert">{error}</p>}
+      </>}
     </div>
   </main>
   const statusVerified = !!status && !checkingStatus && !statusUnavailable
@@ -184,6 +204,17 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
   else if (status.running) publicationMessage = 'Byggning och publicering pågår…'
   else if (status.pending) publicationMessage = hosted ? 'Sparade ändringar väntar på publicering.' : 'Sparade ändringar väntar på lokal publicering.'
   else publicationMessage = hosted ? 'Alla sparade ändringar är publicerade.' : 'Alla sparade ändringar är publicerade lokalt.'
+
+  const pageActions = <div className="cms-context-actions">
+    <a className="cms-public-link" href={sections[page].publicUrl} target="_blank" rel="noreferrer">
+      {page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'} <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
+    {page === 'bottles'
+      ? <button type="button" className="cms-context-button" ref={deletedTrigger}
+          onClick={showDeleted} disabled={busy || deletingContent}>Borttagna flaskor</button>
+      : <button type="button" className="cms-context-button"
+          onClick={showDocumentHistory} disabled={busy || deletingContent}>Historik</button>}
+  </div>
 
   return <div className="admin-layout cms-admin">
     <aside className="admin-sidebar" onKeyDown={event => {
@@ -211,54 +242,46 @@ export default function LocalCms({ page = 'bottles', hosted = false }) {
         ))}
       </nav>
       <div className="sidebar-footer"><button className="logout-btn-full" onClick={async () => {
+        if (!confirmDiscardChanges(hasUnsavedChanges)) return
         try { await localCmsRequest('/session', { method: 'DELETE' }); setSession(false); setNavOpen(false) }
         catch (err) { if (err.status === 401) setSession(false); else setError(err.message) }
       }}><LogOut size={16} /> {hosted ? 'Stäng redigering' : 'Stäng lokal session'}</button></div>
       </div>
     </aside>
     <main className="admin-content-area">
-      <div className="admin-page-header cms-publication-bar">
-        <div className="cms-publication-details">
-          <p role="status" className="cms-publication-state"
-            data-state={publicationTone}>
-            {publicationMessage}
-          </p>
-          {statusUnavailable && <button type="button" className="btn-secondary" onClick={refresh} disabled={busy || deletingContent}>Kontrollera status igen</button>}
-          {statusVerified && status.lastError && <p role="alert">{status.lastError}</p>}
-        </div>
-        <div className="cms-publication-actions">
-          <a className="cms-public-link" href={sections[page].publicUrl} target="_blank" rel="noreferrer">
-            {page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'} <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-          {page === 'bottles' ? <button className="btn-secondary" ref={deletedTrigger} onClick={showDeleted} disabled={busy || deletingContent}>Borttagna flaskor</button> : <button className="btn-secondary" onClick={showDocumentHistory} disabled={busy || deletingContent}>Historik</button>}
-          <button className="btn-primary" onClick={publish} disabled={busy || deletingContent || !statusVerified || status.running || !status.pending}>{publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}</button>
-        </div>
-      </div>
-      <div className={publicationConfirmed ? 'cms-publication-notice manager-card' : undefined}>
-        <p role="status">{publicationConfirmed && 'Publiceringen är klar. Den publicerade sidan har uppdaterats.'}</p>
-        {publicationConfirmed && <button type="button" className="btn-secondary" onClick={() => setPublicationConfirmed(false)}>Stäng</button>}
+      <div className="cms-publication-bar">
+        <p id="cms-publication-state" role="status" className="cms-publication-state" data-state={publicationTone}>
+          {publicationMessage}
+          {hasUnsavedChanges && <span className="cms-unsaved-note">Osparade ändringar i den här vyn.</span>}
+        </p>
+        <button type="button" className="btn-secondary cms-publish-button" onClick={publish}
+          aria-describedby="cms-publication-state"
+          disabled={busy || deletingContent || !statusVerified || status.running || !status.pending}>
+          {publishing || status?.running ? 'Bygger…' : hosted ? 'Publicera' : 'Publicera lokalt'}
+        </button>
+        {statusUnavailable && <button type="button" className="btn-secondary" onClick={refresh}
+          disabled={busy || deletingContent}>Kontrollera status igen</button>}
+        {statusVerified && status.lastError && <p role="alert" className="cms-publication-message">{status.lastError}</p>}
+        <p role="status" className="cms-publication-message">
+          {publicationConfirmed && statusVerified && !status.pending && 'Publiceringen är klar. Den publicerade sidan har uppdaterats.'}
+        </p>
       </div>
       {error && !history && !deleted && <p role="alert">{error}</p>}
-      {page === 'bottles' && <BottleManager key={version} onSaved={refresh} onHistory={showHistory} onDeletingChange={setDeletingContent} />}
-      {page === 'menu' && <FoodMenuManager key={version} onSaved={refresh} onDeletingChange={setDeletingContent} />}
-      {page === 'hours' && <HoursManager key={version} onSaved={refresh} />}
-      {page === 'contact' && <ContactManager key={version} onSaved={refresh} />}
+      <p className="cms-content-feedback" role="status">{restoreStatus}</p>
+      {page === 'bottles' && <BottleManager key={version} workspace pageActions={pageActions}
+        onSaved={refresh} onHistory={showHistory} onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
+      {page === 'menu' && <FoodMenuManager key={version} pageActions={pageActions} onSaved={refresh}
+        onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
+      {page === 'hours' && <HoursManager key={version} pageActions={pageActions} onSaved={refresh} onDirtyChange={setHasUnsavedChanges} />}
+      {page === 'contact' && <ContactManager key={version} pageActions={pageActions} onSaved={refresh} onDirtyChange={setHasUnsavedChanges} />}
       <Suspense fallback={<p role="status">Laddar redigeraren…</p>}>
-        {page === 'news' && <NewsManager key={version} onSaved={refresh} onDeletingChange={setDeletingContent} />}
-        {page === 'tastings' && <TastingManager key={version} onSaved={refresh} onDeletingChange={setDeletingContent} />}
+        {page === 'news' && <NewsManager key={version} pageActions={pageActions} onSaved={refresh}
+          onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
+        {page === 'tastings' && <TastingManager key={version} pageActions={pageActions} onSaved={refresh}
+          onDeletingChange={setDeletingContent} onDirtyChange={setHasUnsavedChanges} />}
       </Suspense>
-      {history && <dialog ref={dialog} className="bottle-editor-dialog" onCancel={event => { if (busy) event.preventDefault(); else setHistory(null) }} aria-labelledby="history-title">
-        <div className="manager-card modal-content">
-          <h2 id="history-title">Historik – {history.item.namn}</h2>
-          {error && <p role="alert">{error}</p>}
-          <p>{hosted ? 'De senaste 20 versionerna visas. Återställning sparas som en ny version och publiceras separat.' : 'Återställning sparas som en ny lokal version och publiceras separat.'}</p>
-          <ul className="cms-history-list" role="list">{history.entries.map(entry => <li key={entry.commit}>
-            <time dateTime={entry.date}>{new Date(entry.date).toLocaleString('sv-SE')}</time>{' '}
-            {entry.restorable ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => restore(entry.commit)}>Återställ denna version</button> : <span>Flaskan togs bort</span>}
-          </li>)}</ul>
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => setHistory(null)}>Stäng historik</button>
-        </div>
-      </dialog>}
+      {history && <CmsHistoryDialog history={history} opener={historyTrigger.current} busy={busy}
+        onClose={() => setHistory(null)} onRestore={restore} />}
       {deleted && <dialog ref={deletedDialog} className="bottle-editor-dialog deleted-bottles-dialog"
         onCancel={event => { event.preventDefault(); if (!busy) setDeleted(null) }}
         aria-labelledby="deleted-title" aria-describedby="deleted-description">

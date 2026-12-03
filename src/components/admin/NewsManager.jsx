@@ -1,8 +1,13 @@
+import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
+import useCmsWorkspaceFocus from '../../hooks/useCmsWorkspaceFocus'
 import CmsEditorLayout from './CmsEditorLayout'
+import CmsEditorialList from './CmsEditorialList'
+import CmsPageHeader from './CmsPageHeader'
+import CmsRichText from './CmsRichText'
+import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
-import React, { useEffect, useRef, useState, useMemo } from 'react'
-import ReactQuill from 'react-quill-new'
+import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import 'react-quill-new/dist/quill.snow.css'
 import { loadNews, saveNews, uploadCmsImage } from '../../utils/dataProvider'
 import {
@@ -11,7 +16,7 @@ import {
   optimizeImageSource,
 } from '../../utils/imageProcessing'
 import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
-import { Trash2, Edit2, Plus, X, Eye } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 const toolbarOptions = [
   [{ header: [1, 2, false] }],
@@ -26,7 +31,7 @@ const toolbarOptions = [
   ['clean'],
 ]
 
-export default function NewsManager({ onSaved, onDeletingChange }) {
+export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, pageActions }) {
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
   const uploads = useRef(0)
@@ -36,8 +41,17 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
   const [loadState, setLoadState] = useState('loading')
   const [isEditing, setIsEditing] = useState(false)
   const [previewItem, setPreviewItem] = useState(null)
+  const [status, setStatus] = useState('')
+  const { listTitle, workspaceTitle, openerId } = useCmsWorkspaceFocus(isEditing || previewItem !== null)
   const [formData, setFormData] = useState(initialFormState())
   const quillRef = useRef(null)
+  const initialForm = useRef(null)
+  const dirty = isEditing && JSON.stringify(formData) !== initialForm.current
+  useCmsUnsavedChanges(dirty, onDirtyChange)
+
+  function closeEditor() {
+    if (confirmDiscardChanges(dirty)) setIsEditing(false)
+  }
 
   useEffect(() => {
     let active = true
@@ -65,13 +79,20 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
     }
   }
 
-  function handleAddNew() {
+  function handleAddNew(event) {
+    openerId.current = event.currentTarget.id
+    setStatus('')
     newItemId.current = crypto.randomUUID(); setSaveError('')
-    setFormData(initialFormState())
+    const next = initialFormState()
+    initialForm.current = JSON.stringify(next)
+    setFormData(next)
     setIsEditing(true)
   }
 
-  function handleEdit(item) {
+  function handleEdit(item, trigger) {
+    openerId.current = trigger
+    setStatus('')
+    initialForm.current = JSON.stringify(item)
     setSaveError(''); setFormData({ ...item })
     setIsEditing(true)
   }
@@ -80,7 +101,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
     return value !== null && value !== undefined && value !== ''
   }
 
-  async function insertOptimizedEditorImage(file) {
+  const insertOptimizedEditorImage = useCallback(async file => {
     uploads.current += 1; setUploading(true)
     try {
       const quill = quillRef.current?.getEditor()
@@ -95,6 +116,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
       )
       const imageUrl = await uploadCmsImage(optimized.blob, 'news')
 
+      if (quillRef.current?.getEditor() !== quill) return
       quill.focus()
       const selection = quill.getSelection(true)
       const insertIndex = selection ? selection.index : quill.getLength()
@@ -105,9 +127,9 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
       console.error('Failed to prepare inline news image', err)
       setSaveError(err.message || 'Kunde inte förbereda bilden för uppladdning.')
     } finally { uploads.current -= 1; setUploading(uploads.current > 0) }
-  }
+  }, [])
 
-  async function handleEditorImageSelection() {
+  const handleEditorImageSelection = useCallback(() => {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = 'image/*'
@@ -127,7 +149,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
     )
 
     input.click()
-  }
+  }, [insertOptimizedEditorImage])
 
   const modules = useMemo(() => ({
     toolbar: {
@@ -138,7 +160,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
         },
       },
     },
-  }), [])
+  }), [handleEditorImageSelection])
 
   useEffect(() => {
     if (!isEditing) {
@@ -195,7 +217,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
       root.removeEventListener('dragover', handleDragOver)
       root.removeEventListener('drop', handleDrop)
     }
-  }, [isEditing])
+  }, [insertOptimizedEditorImage, isEditing])
 
   async function handleDelete(item) {
     if (pending.current || uploads.current) return
@@ -208,6 +230,7 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
     try {
       const savedNews = await saveNews(updated, { revision: revision.current })
       revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
+      setStatus('Nyheten har tagits bort.')
     } catch (err) {
       setNews(news)
       setSaveError(err.message || 'Kunde inte ta bort nyheten.')
@@ -255,55 +278,38 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
       const savedNews = await saveNews(updatedNews, { revision: revision.current })
       revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
       setIsEditing(false)
+      setStatus('Nyheten sparades.')
     } catch (err) {
       console.error('Failed to save news', err)
       setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
     } finally { pending.current = false; setSaving(false) }
   }
 
-  // --- PREVIEW MODAL ---
   if (previewItem) {
-    return (
-      <div className="manager-card position-relative">
-        <div className="admin-page-header layout-row-between editor-header">
-          <h2>Förhandsgranska nyhet</h2>
-          <button disabled={saving || uploading} aria-label="Stäng" className="btn-icon" onClick={() => setPreviewItem(null)}>
-            <X size={24} />
-          </button>
-        </div>
+    return <section className="cms-editorial-workspace" onKeyDown={event => {
+      if (event.key === 'Escape') setPreviewItem(null)
+    }}>
+      <CmsWorkspaceHeader title="Förhandsvisa nyhet" titleRef={workspaceTitle}
+        backLabel="Aktuellt" onBack={() => setPreviewItem(null)} />
+      <article className="manager-card cms-preview-document">
         <div className="cms-public-preview">
           <div className="news-preview-header">
-            <h1 className="news-preview-title">{previewItem.title}</h1>
-            <small className="news-meta">{previewItem.date}</small>
+            <h2 className="news-preview-title">{previewItem.title}</h2>
+            <time className="news-meta" dateTime={previewItem.date}>{previewItem.date}</time>
             <p className="news-excerpt">{previewItem.excerpt}</p>
           </div>
-          <div
-            className="ql-editor"
-            dangerouslySetInnerHTML={{
-              __html: sanitizeRichTextHtml(previewItem.content),
-            }}
-          />
+          <div className="ql-editor" dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(previewItem.content) }} />
         </div>
-      </div>
-    )
+      </article>
+    </section>
   }
-
-  // --- EDIT MODE ---
-  if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
 
   if (isEditing) {
     return (
-      <div className="manager-card cms-editor-card">
-        <div className="layout-row-between editor-header cms-editor-header">
-          <h2>{hasItemId(formData.id) ? 'Redigera nyhet' : 'Nyhet'}</h2>
-          <button type="button" disabled={saving || uploading} aria-label="Stäng"
-            className="btn-icon"
-            onClick={() => setIsEditing(false)}
-          >
-            <X size={24} />
-          </button>
-        </div>
-
+      <section className="cms-editorial-workspace">
+        <CmsWorkspaceHeader title={hasItemId(formData.id) ? 'Redigera nyhet' : 'Lägg till nyhet'} titleRef={workspaceTitle}
+          backLabel="Aktuellt" busy={saving || uploading} onBack={closeEditor} />
+        <div className="manager-card cms-editor-card">
         <CmsEditorLayout previewLabel="Så visas nyheten i listan" preview={
           <article className="news-card">
             <div className="news-wrapper">
@@ -354,25 +360,18 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
             </div>
 
             <div className="form-group span-2">
-              <span className="form-label" id="news-editor-label">Innehåll</span>
-              <div className="quill-wrapper" role="group" aria-labelledby="news-editor-label">
-                <ReactQuill
-                  readOnly={saving}
-                  ref={quillRef}
-                  theme="snow"
-                  modules={modules}
-                  value={formData.content}
-                  onChange={(val) => setFormData({ ...formData, content: val })}
-                  className="quill-editor-custom"
-                />
-              </div>
+              <CmsRichText label="Innehåll" labelId="news-editor-label"
+                readOnly={saving} editorRef={quillRef} modules={modules} value={formData.content}
+                onChange={(content, _delta, source) => {
+                  if (source === 'user') setFormData(previous => ({ ...previous, content }))
+                }} />
             </div>
 
             <div className="span-2 cms-form-actions form-actions layout-flex gap-regular">
               {uploading && <p role="status" className="cms-field-help">Bearbetar bilden…</p>}
               <button disabled={saving || uploading}
                 type="button"
-                onClick={() => setIsEditing(false)}
+                onClick={closeEditor}
                 className="btn-secondary"
               >
                 Avbryt
@@ -381,77 +380,25 @@ export default function NewsManager({ onSaved, onDeletingChange }) {
             </div>
           </form>
         </CmsEditorLayout>
-      </div>
+        </div>
+      </section>
     )
   }
 
-  return (
-    <div>
-      <div className="admin-page-header layout-row-between">
-        <h1>Aktuellt</h1>
-        <button disabled={saving || uploading} className="btn-primary btn-flex" onClick={handleAddNew}>
-          <Plus size={18} /> Lägg till nyhet
-        </button>
-      </div>
-
-      <div role="status">{removing && 'Tar bort nyheten…'}</div>
+  return <section>
+    <CmsPageHeader title="Aktuellt" titleRef={listTitle} context={pageActions}
+      actions={loadState === 'ready' && <button id="cms-add-news" type="button" disabled={saving || uploading}
+        className="btn-primary" onClick={handleAddNew}>
+        <Plus size={18} aria-hidden="true" /> Lägg till nyhet
+      </button>} />
+    {loadState === 'error' ? <LoadError /> : loadState === 'loading' ? <p role="status">Laddar nyheter…</p> : <>
+      <p className="cms-content-feedback" role="status">{removing ? 'Tar bort nyheten…' : status}</p>
       {saveError && <p role="alert">{saveError}</p>}
-      <div className="manager-grid cms-editorial-grid">
-        {news.map((item) => (
-          <div
-            key={item.id}
-            className="manager-card event-card cursor-pointer cms-editorial-item"
-            onClick={saving ? undefined : () => setPreviewItem(item)}
-          >
-            <div className="layout-row-between margin-bottom-small">
-              <h2 className="news-item-title margin-none">{item.title}</h2>
-            </div>
-            <small className="news-meta display-block margin-bottom-medium">
-              {item.date}
-            </small>
-            <p className="news-item-excerpt margin-bottom-large">
-              {item.excerpt}
-            </p>
-            <div className="card-actions-bottom">
-              <button disabled={saving || uploading} aria-label="Förhandsgranska"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setPreviewItem(item)
-                }}
-                className="btn-icon"
-                title="Förhandsgranska"
-              >
-                <Eye size={18} />
-              </button>
-              <button disabled={saving || uploading} aria-label="Redigera"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleEdit(item)
-                }}
-                className="btn-icon cms-row-edit"
-                title="Redigera"
-              >
-                <Edit2 size={16} aria-hidden="true" /><span className="cms-row-action-label">Redigera</span>
-              </button>
-              <button disabled={saving || uploading} aria-label="Ta bort"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleDelete(item)
-                }}
-                className="btn-icon text-alert"
-                title="Ta bort"
-              >
-                <Trash2 size={18} />
-              </button>
-            </div>
-          </div>
-        ))}
-        {news.length === 0 && (
-          <div className="full-width-card text-align-center text-color-muted margin-top-large">
-            Inga händelser inlagda.
-          </div>
-        )}
-      </div>
-    </div>
-  )
+      <CmsEditorialList entries={news.map(item => ({
+        source: item, key: item.id, title: item.title, date: item.date, excerpt: item.excerpt,
+      }))} emptyLabel="Inga nyheter ännu." disabled={saving || uploading}
+        onEdit={handleEdit} onPreview={(item, trigger) => { openerId.current = trigger; setPreviewItem(item) }}
+        onDelete={(_, item) => { setStatus(''); void handleDelete(item) }} />
+    </>}
+  </section>
 }

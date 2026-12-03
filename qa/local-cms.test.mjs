@@ -40,6 +40,10 @@ test('create, hide, delete and restore use stable IDs and retain local history',
   const id = '33333333-3333-4333-8333-333333333333'
   const created = await store.save(id, { item: bottle(id, 'New bottle'), revision: null })
   const hidden = await store.save(id, { item: { ...bottle(id, 'New bottle'), is_active: false }, revision: created.revision })
+  const comparison = await store.historyVersion(id, created.commit)
+  assert.equal(comparison.value.is_active, true)
+  assert.equal(comparison.current.is_active, false)
+  assert.equal(comparison.revision, hidden.revision)
   assert.equal(createPublicCatalogue(await store.list()).items.length, 2)
   await assert.rejects(store.remove(id, created.revision), error => error.status === 409)
   await store.remove(id, hidden.revision)

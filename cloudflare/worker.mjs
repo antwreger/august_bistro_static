@@ -72,8 +72,8 @@ export function createWorker({ auth = authenticate, gitFactory = env => new Gith
         }
         if (!action && request.method === 'PUT') return json(await store.saveDocument(key, await body(request)))
         if (action === 'history' && request.method === 'GET') {
-          await git.snapshot()
-          return json(await store.history(file))
+          const snapshot = await git.snapshot(), version = url.searchParams.get('version')
+          return json(version === null ? await store.history(file) : await store.historyVersion(file, version, snapshot))
         }
         if (action === 'restore' && request.method === 'POST') { const data = await body(request); return json(await store.restoreDocument(key, data.commit, data.revision)) }
         throw fail(405, 'Metoden stöds inte.')
@@ -84,8 +84,8 @@ export function createWorker({ auth = authenticate, gitFactory = env => new Gith
         if (!action && request.method === 'PUT') return json(await store.save(id, await body(request)))
         if (!action && request.method === 'DELETE') return json(await store.remove(id, request.headers.get('If-Match')))
         if (action === 'history' && request.method === 'GET') {
-          await git.snapshot()
-          return json(await store.history(file))
+          const snapshot = await git.snapshot(), version = url.searchParams.get('version')
+          return json(version === null ? await store.history(file) : await store.historyVersion(file, version, snapshot))
         }
         if (action === 'restore' && request.method === 'POST') { const data = await body(request); return json(await store.restore(id, data.commit, data.revision)) }
         throw fail(405, 'Metoden stöds inte.')

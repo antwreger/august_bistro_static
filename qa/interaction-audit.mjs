@@ -71,12 +71,12 @@ await scenario('Failed public content loading',{failReads:true},async p=>{
   const pages=[];for(const route of ['/meny','/aktuellt','/dryckesprovningar']){await p.goto(base+route,{waitUntil:'networkidle'});pages.push({route,text:await p.locator('body').innerText()})}return {pages}
 })
 await scenario('Failed admin load can overwrite menu',{admin:true,failReads:true},async(p,writes)=>{
-  await p.goto(base+'/ab-admin-portal/menu',{waitUntil:'networkidle'});return {writes,editControls:await p.getByPlaceholder('Ny Sektionsrubrik (t.ex. Efterrätter)').count(),retryVisible:await p.getByRole('button',{name:'Försök igen',exact:true}).isVisible()}
+  await p.goto(base+'/ab-admin-portal/menu',{waitUntil:'networkidle'});return {writes,editControls:await p.getByRole('button',{name:'Lägg till sektion',exact:true}).count(),retryVisible:await p.getByRole('button',{name:'Försök igen',exact:true}).isVisible()}
 })
 await scenario('Failed food-menu save mutates state',{admin:true,failWrites:true},async p=>{
   await p.goto(base+'/ab-admin-portal/menu',{waitUntil:'networkidle'});p.on('dialog',d=>d.accept())
   const before=await p.locator('.menu-item-row').count();await p.getByTitle('Ta bort',{exact:true}).first().click();await p.waitForTimeout(300)
-  await p.getByPlaceholder('Ny Sektionsrubrik (t.ex. Efterrätter)').fill('force render')
+  await p.getByRole('button',{name:'Lägg till sektion',exact:true}).click();await p.getByLabel('Sektionsrubrik',{exact:true}).fill('force render')
   return {before,afterFailedSave:await p.locator('.menu-item-row').count()}
 })
 await scenario('Reduced motion carousel',{context:{reducedMotion:'reduce'}},async p=>{

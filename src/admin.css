@@ -856,8 +856,44 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   padding: 15px 20px;
   border-bottom: 1px solid #222;
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
+}
+
+.section-header-actions,
+.section-move-options:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-move-options {
+  flex-basis: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--cms-line, #333);
+}
+
+.section-move-options span {
+  color: var(--cms-muted, #aaa);
+  font-size: 0.875rem;
+  margin-inline-end: 4px;
+}
+
+.section-move-status:not(:empty) {
+  padding: 6px 16px 0;
+  color: var(--cms-success, #a6d7b4);
+  font-size: 0.875rem;
+}
+
+.menu-editor:disabled .section-move-status {
+  color: var(--cms-muted, #aaa);
+}
+
+.section-move-error {
+  margin-inline: 16px;
 }
 
 .section-title-input {
@@ -1447,24 +1483,6 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 .bottle-editor-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .bottle-public-preview { background: #0d0d0d; color: #fff; padding: 16px; border-radius: 8px; }
-
-.cms-publication-notice {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: min(440px, calc(100% - 32px));
-  height: fit-content;
-  margin: auto;
-  padding: 16px;
-}
-
-.cms-publication-notice p {
-  margin: 0;
-  color: #fff;
-}
 
 .deleted-bottles-dialog {
   width: min(660px, calc(100% - 32px));

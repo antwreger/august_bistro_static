@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
+import useCmsUnsavedChanges from '../../src/hooks/useCmsUnsavedChanges'
 import CmsSaveButton from '../../src/components/admin/CmsSaveButton'
+import CmsPageHeader from '../../src/components/admin/CmsPageHeader'
 import { localCmsRequest } from '../../src/utils/localCmsData'
 
 const fieldGroups = [
@@ -9,41 +11,70 @@ const fieldGroups = [
     { field: 'city', label: 'Ort' },
   ] },
   { title: 'Kontakt', fields: [
-    { field: 'telephone', label: 'Telefon (+landsnummer)', help: 'Används när en besökare trycker på telefonlänken.' },
-    { field: 'phoneDisplay', label: 'Telefon (visning)', help: 'Så skrivs numret på hemsidan.' },
+    { field: 'telephone', label: 'Nummer för telefonlänk', help: 'Ange inklusive landsnummer, till exempel +46701234567.', type: 'tel' },
+    { field: 'phoneDisplay', label: 'Nummer som visas', help: 'Skriv så som numret ska visas, till exempel 070-123 45 67.', type: 'tel' },
     { field: 'email', label: 'E-post', wide: true },
   ] },
 ]
-export default function ContactManager({ onSaved }) {
+export default function ContactManager({ onSaved, onDirtyChange, pageActions }) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [fieldErrors, setFieldErrors] = useState({})
   const pending = useRef(false)
-  useEffect(() => { let active = true; localCmsRequest('/content/contact').then(result => { if (active) setData(result) }).catch(err => { if (active) setError(err.message) }); return () => { active = false } }, [])
+  const savedValue = useRef(null)
+  useCmsUnsavedChanges(data !== null && JSON.stringify(data.value) !== savedValue.current, onDirtyChange)
+
+  useEffect(() => {
+    let active = true
+    localCmsRequest('/content/contact').then(result => {
+      if (!active) return
+      savedValue.current = JSON.stringify(result.value)
+      setData(result)
+    }).catch(err => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [attempt])
   async function save(event) {
     event.preventDefault(); if (pending.current) return
     pending.current = true; setBusy(true); setError(''); setSaved(false)
-    try { setData(await localCmsRequest('/content/contact', { method: 'PUT', body: data })); setSaved(true); onSaved?.() }
+    try {
+      const result = await localCmsRequest('/content/contact', { method: 'PUT', body: data })
+      savedValue.current = JSON.stringify(result.value)
+      setData(result)
+      setSaved(true)
+      onSaved?.()
+    }
     catch (err) { setError(err.message) }
     finally { pending.current = false; setBusy(false) }
   }
   return <div className="admin-content-area max-width-container">
-    <div className="admin-page-header"><h1>Kontaktuppgifter</h1></div>
-    {error && <p role="alert">{error}</p>}
+    <CmsPageHeader title="Kontaktuppgifter" context={pageActions} />
+    {!data && error && <div>
+      <p role="alert">{error}</p>
+      <button type="button" className="btn-secondary" onClick={() => { setError(''); setAttempt(value => value + 1) }}>Försök igen</button>
+    </div>}
     {!data && !error && <p role="status">Laddar kontaktuppgifter…</p>}
     {data && <form className="manager-card cms-contact-form" onSubmit={save}>
       {fieldGroups.map(({ title, fields }) => (
         <fieldset key={title} disabled={busy} className="bottle-editor-fields cms-contact-group">
           <legend className="cms-field-section">{title}</legend>
           <div className="grid-form-2 cms-form-grid">
-            {fields.map(({ field, label, help, wide }) => (
+            {fields.map(({ field, label, help, wide, type }) => (
               <div className={`form-group${wide ? ' span-2' : ''}`} key={field}>
                 <label className="form-label" htmlFor={`contact-${field}`}>{label}</label>
-                <input required id={`contact-${field}`} type={field === 'email' ? 'email' : 'text'} className="form-control"
-                  aria-describedby={help ? `contact-help-${field}` : undefined}
+                <input required id={`contact-${field}`} type={type || (field === 'email' ? 'email' : 'text')} className="form-control"
+                  aria-invalid={fieldErrors[field] ? true : undefined}
+                  aria-describedby={[help && `contact-help-${field}`, fieldErrors[field] && `contact-error-${field}`].filter(Boolean).join(' ') || undefined}
+                  onInvalid={event => {
+                    const message = event.currentTarget.validity.valueMissing ? `Fyll i ${label.toLocaleLowerCase('sv-SE')}.` : 'Ange en giltig e-postadress.'
+                    setFieldErrors(previous => ({ ...previous, [field]: message }))
+                  }}
                   value={data.value[field]} onChange={event => {
                     setData({ ...data, value: { ...data.value, [field]: event.target.value } })
                     setSaved(false)
+                    setFieldErrors(previous => ({ ...previous, [field]: '' }))
                   }} />
                 {help && <p className="cms-field-help" id={`contact-help-${field}`}>{help}</p>}
+                {fieldErrors[field] && <p className="cms-field-error" id={`contact-error-${field}`}>{fieldErrors[field]}</p>}
               </div>
             ))}
           </div>
@@ -53,6 +84,7 @@ export default function ContactManager({ onSaved }) {
         <p role="status">{saved && 'Kontaktuppgifter sparade. Publicera separat.'}</p>
         <CmsSaveButton saving={busy} />
       </div>
+      {error && <p role="alert">{error}</p>}
     </form>}
   </div>
 }

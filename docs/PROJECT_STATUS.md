@@ -1,5 +1,21 @@
 # Projektstatus – August Bistro Static
 
+## Gemensamma arbetsvyer i CMS genomförda lokalt 2026-12-03
+
+Matmeny, Öppettider, Kontaktuppgifter, Aktuellt och Provningar följer nu Dryckeslistans sidhuvud och åtgärdshierarki. Matmenyn har sektionsskapande i dialog. Aktuellt och Provningar har kompakta listor, egna redigeringsvyer och tillgänglig svensk riktextkontroll. Öppettider och redaktörsvyer visar förhandsvisningsknappen ovanför formuläret på smal skärm. Historiken visar aktuell version och en jämförelse före återställning. Publicering sker fortfarande separat. Verifierat med isolerade data i Chrome och WebKit samt lokala och driftade CMS-fixturer, utan driftsättning.
+
+## Referensvy för CMS genomförd lokalt 2026-12-03
+
+Dryckeslistan har en responsiv tabell med pris, kategorival, sökning, träffantal och samlade radåtgärder. Bara dolda flaskor märks i listan. Nya flaskor är synliga som standard och kan döljas i redigeraren. Skapa och redigera flaska använder en egen arbetsvy med grupperade fält. Publiceringsstatus ligger i en kompakt gemensam yta. Alla sex redigerare varnar före förlust av osparat arbete, och sparfältet ligger i dokumentflödet. Isolerade Chrome- och WebKit-prov, 22 CMS-tester, lokala flödestester för katalog och redaktionellt innehåll samt Astro- och Vite-byggen passerade.
+
+## Fokusmarkering för dryckessökning justerad lokalt 2026-12-03
+
+Sökfälten i Astro-CMS och den publika dryckeskatalogen använder kopparfärg på den befintliga ramen vid fokus. I högkontrastläge används systemets fokusfärg. Tryck, tangentbord och rensning verifierades i Chrome på 320, 390 och 1440 px samt WebKit på 390 px. Astro-bygget passerade.
+
+## Sektionsflytt i Matmenyn genomförd lokalt 2026-12-03
+
+**Flytta sektion** visar aktuell placering och alternativen **Flytta upp** och **Flytta ned** i sektionsrubriken. En sparad flytt bekräftar den nya placeringen och återför fokus till den flyttade sektionen. Vid sparfel visas felet i sektionen och alternativen ligger kvar. Chrome på 320, 390 och 1440 px, WebKit på 390 px, sex CMS-tester samt Astro- och Vite-byggen passerade med isolerat innehåll.
+
 ## Driftsatt och grundflöde verifierat 2026-12-02
 
 Hemsidan och CMS:et kör nu bakom Cloudflare Access: `https://august-bistro-beta.antwreger.workers.dev` respektive `/ab-admin-portal/`. Detta ersätter historiska uppgifter nedan om att endast kontrollsidan är driftsatt.

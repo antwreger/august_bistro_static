@@ -26,10 +26,10 @@ await check('200 percent text resize',{viewport:{width:390,height:844}},async p=
 for(const section of ['news','menu','bottles','tastings']){
 await check('Admin editor '+section,{admin:true,viewport:{width:320,height:568}},async p=>{
  await p.goto(base+'/ab-admin-portal/'+section,{waitUntil:'networkidle'})
- const labels={news:'Lägg till nyhet',menu:'Lägg till rätt',bottles:'Lägg till ny',tastings:'Ny provning'}
+ const labels={news:'Lägg till nyhet',menu:'Lägg till rätt',bottles:'Lägg till flaska',tastings:'Ny provning'}
  await p.getByRole('button',{name:labels[section],exact:true}).first().click();await p.waitForTimeout(200)
  const m=await measure(p)
- const modal=await p.locator('.modal-content').evaluateAll(es=>es.map(e=>({rect:e.getBoundingClientRect().toJSON(),clientHeight:e.clientHeight,scrollHeight:e.scrollHeight,clientWidth:e.clientWidth,scrollWidth:e.scrollWidth})))
+ const modal=await p.locator('.modal-content, .cms-bottle-editor .cms-editor-card, .cms-editorial-workspace .cms-editor-card').evaluateAll(es=>es.map(e=>({rect:e.getBoundingClientRect().toJSON(),clientHeight:e.clientHeight,scrollHeight:e.scrollHeight,clientWidth:e.clientWidth,scrollWidth:e.scrollWidth})))
  await p.screenshot({path:out+`/screenshots/${engine}-editor-${section}-320.png`})
  return {measure:m,modal}
 })}
