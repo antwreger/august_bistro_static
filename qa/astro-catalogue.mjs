@@ -61,6 +61,12 @@ try {
     await page.screenshot({ path: `${out}/astro-${width}.png`, animations: 'disabled' })
     results.comparisons.push({ width, differences })
     assert.deepEqual(differences, [])
+    if (width <= 800) {
+      assert.equal(await page.evaluate(() =>
+        document.querySelector('.dryck-content-container').getBoundingClientRect().top -
+        document.querySelector('header').getBoundingClientRect().bottom
+      ), 0, 'Mobile catalogue content starts directly below the header')
+    }
     assert.deepEqual(await page.locator('.dryck-name').allTextContents(), [...data.whiskey, ...data.rums].map(item => item.namn))
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), 'https://augustbistro.se/dryck')
     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex, nofollow')
@@ -111,6 +117,15 @@ try {
     await page.getByRole('button', { name: 'Rensa alla filter' }).click()
     assert.equal(await page.locator('.dryck-item').count(), total)
     results.checks.push(`${width}px: categories, keyboard disclosure, search, empty state, grouped OR/AND filters, URL reload, clear filters`)
+    if (width <= 800) {
+      const anchorPage = await ctx.newPage()
+      await ready(anchorPage, astro + '/dryck/#catalogue')
+      await anchorPage.waitForFunction(() => window.scrollY > 0 && Math.abs(
+        document.querySelector('.dryck-top-bar').getBoundingClientRect().top -
+        document.querySelector('header').getBoundingClientRect().bottom
+      ) <= 1)
+      results.checks.push(`${width}px: mobile catalogue anchor aligns the controls below the header`)
+    }
     await ctx.close()
   }
   const ctx = await context(390, 844, { javaScriptEnabled: false }), page = await ctx.newPage()

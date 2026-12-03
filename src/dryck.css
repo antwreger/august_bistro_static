@@ -748,8 +748,7 @@
     min-height: auto;
   }
   .dryck-content-wrapper {
-    padding-top: calc(var(--site-header-height) + var(--space-3));
-    padding-bottom: 0;
+    padding-top: var(--site-header-height);
   }
   .dryck-content-container {
     padding: 12px 12px 24px;
