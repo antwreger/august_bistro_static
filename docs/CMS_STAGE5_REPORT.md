@@ -1,8 +1,8 @@
 # CMS-etapp 5 – Samtidig redigering och publicering
 
-2026-12-05 · Lokal implementation från `2acdaa9` i August Bistro Static. Tester och byggprov använder syntetiskt innehåll, lokala Git-repon och kontrollerade leverantörssvar. Publiceringsmallen i kodrepot är ändrad lokalt. Inget har pushats, konfigurerats eller driftsatts. Den separata databassajten ingår inte.
+2026-12-05 · Verifierad lokalt och driftsatt på August Bistro Static-betan efter godkännande. De lokala proven använder syntetiskt innehåll, lokala Git-repon och kontrollerade leverantörssvar. Betaprovet använde en tillfällig, dold testflaska. Den dynamiska sajten ingår inte.
 
-**NO-GO för lokal implementation av etapp 6.** De lokala säkerhetsregressionerna passerar. Det återstår att bevisa i en separat miljö att varje väg till betans Worker måste passera samma kontroll, att en fördröjd driftsättning inte kan gå om en senare och att operatören har en verifierbar väg vidare om Cloudflare varken bekräftar eller definitivt avvisar en redan reserverad driftsättning.
+**NO-GO för lokal implementation av etapp 6.** De ordinarie kod- och innehållsflödena är verifierade med GitHub Actions och Cloudflare på betan. En säkert verifierad väg vidare återstår när både driftsättningssvaret och beskedet om pågående aktivering saknas efter att jobbet fått ensamrätt.
 
 ## Arbetsrevision och publiceringsrevision
 
@@ -31,9 +31,17 @@
 | Kodjobb mot innehållsjobb | Båda ordningsföljderna med konkurrens vid Git-commit. Endast en reservation åt gången. Kod med gammal innehållsrevision och ett omspel av redan betjänad innehållsbegäran avvisas. Den faktiska slutkontrollens konfigurations- och API-kontrakt testas med syntetiska svar. |
 | Faktisk kundvy och senare sparning | Astro bygger vald commit och gör kandidatflaskan synlig i den simulerat driftsatta kundvyn. Flaskan sparad efter begäran finns bara på arbetsgrenen. Slutläget kontrollerar 13 flaskfiler i den valda revisionen, 14 rader i arbetskatalogen, exakt ett opublicerat objekt samt fingeravtrycket och begärans ID. |
 | UI och plattform | Chrome verifierar utkast genom sektionsbyten under publicering, sparning, spärr av nästa publicering och en kvarvarande ändring vid bekräftelse. Bundlad Worker körs i workerd med signerad syntetisk Access och CSRF, både med äldre beteende och `pinned-v1`. |
-| Verklig Actions och Cloudflare | Ej körda. API-svar, fel, bruten anslutning och fördröjd publicering simuleras. Ingen innehålls- eller Worker-driftsättning gjordes. |
+| Verklig Actions och Cloudflare | Kodpublicering, innehållspublicering och radering under pågående publicering är verifierade på den statiska betan. Avsiktliga leverantörsfel kördes lokalt. |
 
 120 ordinarie tester och 4 separata regressioner och byggintegrationer passerade. Astro-bygget, Workerd i båda lägena och de tre Chrome-körningarna passerade. Tidigare P1-assertions är oförändrade. Nya tester finns i [API-regressioner](../qa/cms-stage5.test.mjs), [byggintegration](../qa/cms-stage5-build.integration.mjs) och [Chrome-prov](../qa/helpers/cms-stage5-browser.mjs). Äldre browser- och runtime-sviter behåller sina tidigare assertions. Etapp 5 aktiveras med en separat testflagga.
+
+## Verifiering på den statiska betan
+
+Kod `018f01f` installerade `pinned-v1` på Workern. Den skyddade koddriftsättningen tog 101 sekunder från jobbstart och behöll innehållsrevision `fdb628d`. Betans workflow använder en kortlivad GitHub-token med skrivbehörighet i det privata betainnehållsrepot för att spara driftsättningsreservationen. [Koddriftsättningen](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47553025136)
+
+En dold testflaska skapades och publiceringen låste revision `48412bc`. Flaskan raderades medan Actions fortfarande körde. Git visade flaskan i den låsta revisionen och enbart en borttagningspost i arbetsrevisionen. Cloudflare betjänade den begärda revisionen efter 91 sekunder från jobbstart. CMS visade därefter en opublicerad ändring. Kundvyn visade fortsatt 150 whiskeyflaskor och gav noll träffar på testnamnet. [Första innehållspubliceringen](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47553456628)
+
+Nästa publicering tog 90 sekunder från jobbstart och låste revision `36bf8eb`, utan testflaskan. Aktiv Worker-version `21e0a880-2e8e-465f-939b-58effd1e1847` och Git-reservationen matchade begäran och det ursprungliga innehållsfingeravtrycket `0396e65656d8beb5c4009587279bfacf57959bbc07ebf9e7931a4f08ce1562c1`. Arbetskatalogen innehöll åter 173 flaskor totalt och CMS visade **Webbplatsen är uppdaterad**. Testpostens historik finns kvar i det privata betarepot. [Avslutande innehållspublicering](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47553653646)
 
 ## Prestanda
 
@@ -72,9 +80,9 @@ Byggproven körs sekventiellt i samma kopia eftersom Astro delar sin `.astro`-ka
 
 ## Risker, aktivering och rollback
 
-1. **P1 · Kontrollens täckning i verklig drift.** Den lokala garantin gäller de två vägar som använder samma workflow, privata Git-branch och slutkontroll. En äldre workflow eller en direkt Wrangler-/dashboard-driftsättning har möjlighet att gå förbi kontrollen. Verifiera i ett separat repo och en separat Worker med syntetiska data att samtliga driftsättningsvägar använder samma sekvens och att den aktiva Cloudflare-versionen kan läsas med rätt behörighet. Framkalla båda ordningsföljderna mellan kod- och innehållsjobb, en avbruten runner och ett förlorat driftsättningssvar. Kontrollera både aktiv Worker-version och det faktiskt betjänade innehållet.
+1. **P1 · Kontrollens täckning i verklig drift.** Garantin, som verifierats lokalt och provats för normal publicering på betan, gäller de två vägar som använder samma workflow, privata Git-branch och slutkontroll. En äldre workflow eller en direkt Wrangler-/dashboard-driftsättning har möjlighet att gå förbi kontrollen. Betans ordinarie vägar använde samma workflow och verifierade aktiv Cloudflare-version med rätt behörighet. Direkt drift via privilegierade konton kan förbigå den. Båda konkurrensordningarna och osäkra slutbesked verifierades med kontrollerade fel lokalt. Ett avsiktligt leverantörsavbrott kördes inte på betan.
 2. **P1 · Lås efter oavgjord driftsättning.** När en reservation finns och Cloudflare aldrig ger ett säkert slutläge kvarstår publiceringsspärren. Operatören kan återta obekräftade begäranden före reservation och bekräfta en positiv matchning efteråt. En negativ avstämning efter en redan registrerad reservation kräver ett verifierbart leverantörsbesked och en provad operativ procedur. En manuell radering av spärren kan annars göra det möjligt för äldre innehåll att ersätta en nyare publicering.
 3. **P2 · Utrullning och versioner under propagation.** En senare aktivering kräver samordning med mallen i det privata innehållsrepot. Avsluta eller stäm av äldre begäranden och körningar först. Verifiera sedan den uppdaterade mallen med körningens kortlivade `GITHUB_TOKEN` och `contents: write` i det privata innehållsrepot. Workflowet skickar token till kontrollerna och till den atomiska reservationen före Wrangler. Cloudflare-token behöver rätt att läsa aktiva versioner och driftsätta betan. Aktiveringen ska först gå via den skyddade kodvägen med den redan betjänade innehållsrevisionen. Verifiera att den nya Workern och den installerade mallen är i synk innan publicering öppnas för redaktörer.
 4. **Rollback.** Pausa publiceringsstarter och avsluta eller stäm av pågående reservationer. Återställ kod och UI genom ett nytt, skyddat kodjobb som fortsätter använda betjänad innehållsrevision och `pinned-v1`-kontrollen. Bevara Git-HEAD, revisionshistorik, kvitton och all publiceringsmetadata. En full avveckling av protokollet och den skyddade mallen kräver en separat, koordinerad övergång med verifierat slutläge och stoppade äldre jobb. Skulle Cloudflare fortfarande vara osäkert gäller driftinstruktionens punkt 3.
 
-**Grind för etapp 6.** Bekräfta båda P1-punkterna i en verklig isolerad integration innan lokal etapp 6 startas. Etapp 6 har inte påbörjats.
+**Grind för etapp 6.** Visa att den operativa återhämtningen fungerar även vid ett oavgjort utfall efter reservation, samtidigt som äldre jobb fortsatt är spärrade. Etapp 6 har inte påbörjats.

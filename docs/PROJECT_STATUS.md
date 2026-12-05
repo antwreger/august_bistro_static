@@ -1,8 +1,8 @@
 # Projektstatus – August Bistro Static
 
-## CMS-etapp 5 implementerad och testad lokalt 2026-12-05
+## CMS-etapp 5 driftsatt på den statiska betan 2026-12-05
 
-CMS kan spara under publicering av en låst innehållsrevision. En atomisk reservation samordnar innehålls- och koddriftsättningar. Etapp 6 har NO-GO i väntan på en isolerad Actions- och Cloudflare-verifiering samt säker återhämtning vid ett oavgjort driftsättningsutfall. Etapp 5 är inte driftsatt. [Slutrapport](CMS_STAGE5_REPORT.md).
+Kod `018f01f` och publiceringsflödet med låst innehållsrevision är verifierade med GitHub Actions och Cloudflare. En dold testflaska raderades under publicering. Betan publicerade därefter den återställda arbetsrevisionen med ursprungligt innehållsfingeravtryck. Etapp 6 har fortsatt NO-GO tills återhämtningen vid ett oavgjort driftsättningsutfall har verifierats. [Slutrapport](CMS_STAGE5_REPORT.md) · [Avslutande körning](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47553653646).
 
 ## Kodleverans för CMS-etapp 1–4 till Cloudflare-betan 2026-12-05
 
