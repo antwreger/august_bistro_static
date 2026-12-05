@@ -68,6 +68,15 @@ try {
     return route.continue()
   })
   const page = await context.newPage()
+  async function checkDialogButtonFocus(button, fill = 'rgb(38, 38, 38)') {
+    await page.keyboard.press('Tab')
+    await button.focus()
+    assert.deepEqual(await button.evaluate(element => {
+      const style = getComputedStyle(element)
+      return { focused: element.matches(':focus-visible'), outline: style.outlineStyle, shadow: style.boxShadow,
+        fill: style.backgroundColor }
+    }), { focused: true, outline: 'none', shadow: 'none', fill })
+  }
   diagnosticPage = page
   page.setDefaultTimeout(10000)
   page.on('console', msg => {
@@ -117,6 +126,9 @@ try {
   await page.screenshot({ path: join(out, 'cms-desktop.png'), fullPage: false })
   await card.getByRole('button', { name: `Fler åtgärder för ${first.namn}`, exact: true }).click()
   await page.getByRole('group', { name: `Fler åtgärder för ${first.namn}`, exact: true }).getByRole('button', { name: 'Historik', exact: true }).click()
+  const historyDialog = page.getByRole('dialog', { name: /^Historik/ })
+  await checkDialogButtonFocus(historyDialog.getByRole('button', { name: 'Stäng historik' }))
+  await historyDialog.screenshot({ path: join(out, 'history-focus-desktop.png') })
   await page.getByRole('button', { name: 'Jämför version', exact: true }).last().click()
   await page.getByRole('heading', { name: 'Ändringar vid återställning' }).waitFor()
   const restore = page.getByRole('button', { name: 'Återställ denna version', exact: true })
@@ -198,13 +210,8 @@ try {
     const bounds = dialog.getBoundingClientRect()
     return bounds.left >= 0 && bounds.right <= innerWidth && dialog.scrollWidth <= dialog.clientWidth
   }))
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Shift+Tab')
-  assert.deepEqual(await cancelDeletion.evaluate(button => ({
-    focused: button === document.activeElement,
-    outline: getComputedStyle(button).outlineStyle,
-    highlight: getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)',
-  })), { focused: true, outline: 'none', highlight: true })
+  await checkDialogButtonFocus(deletionDialog.getByRole('button', { name: 'Ta bort', exact: true }), 'rgb(255, 170, 163)')
+  await checkDialogButtonFocus(cancelDeletion)
   await deletionDialog.screenshot({ path: join(out, 'confirmation-mobile.png') })
   results.checks.push('Deletion confirmation fits desktop and 320px, starts on Cancel, describes the bottle and restores focus on Escape')
   const deletionSaved = page.waitForResponse(response =>
@@ -218,6 +225,8 @@ try {
   await page.getByRole('button', { name: 'Fler åtgärder för flaskorna', exact: true }).click()
   await page.getByRole('button', { name: 'Borttagna flaskor', exact: true }).click()
   await page.getByRole('heading', { name: 'Borttagna flaskor', exact: true }).waitFor()
+  await checkDialogButtonFocus(page.getByRole('button', { name: 'Stäng borttagna flaskor' }))
+  results.checks.push('Dialog buttons use fills for keyboard focus in history, confirmation and the deleted picker')
   assert.ok(await page.getByRole('dialog').getByText(created.name, { exact: true }).isVisible())
   await page.screenshot({ path: join(out, 'deleted-mobile.png'), fullPage: false })
   await page.getByRole('button', { name: 'Återställ flaska', exact: true }).click()
@@ -241,7 +250,9 @@ try {
   await page.locator('.menu-editor').getByRole('button', { name: /^Redigera rätt / }).first().click()
   await page.getByLabel('Maträtt', { exact: true }).fill('QA-menyrätt')
   await page.getByLabel('Pris', { exact: true }).fill('199kr')
-  await page.locator('.cms-editor-dialog').getByRole('button', { name: 'Spara', exact: true }).click()
+  const saveDish = page.locator('.cms-editor-dialog').getByRole('button', { name: 'Spara', exact: true })
+  await checkDialogButtonFocus(saveDish, 'rgb(223, 180, 135)')
+  await saveDish.click()
   await page.locator('.cms-editor-dialog').waitFor({ state: 'detached' })
   const menuSaved = await store.readDocument('menu')
   assert.equal(menuSaved.value.sections[0].items[0].name, 'QA-menyrätt')

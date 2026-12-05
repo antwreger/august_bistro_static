@@ -27,6 +27,7 @@ body:has(.admin-layout.cms-admin) {
   --cms-accent-ink: #000;
   --cms-focus: #e6b584;
   --cms-danger: #f28c85;
+  --cms-danger-hover: #ffaaa3;
   --cms-danger-bg: #2a1515;
   --cms-success: #a6d7b4;
   --cms-s1: 4px;
@@ -251,16 +252,10 @@ body:has(.admin-layout.cms-admin) {
   color: var(--cms-accent-ink);
 }
 .cms-confirmation-dialog .btn-primary[data-destructive]:hover:not(:disabled) {
-  background: #ffaaa3;
+  background: var(--cms-danger-hover);
 }
 @media (max-width: 480px) {
   .cms-confirmation-actions > button { flex: 1 1 0; min-width: 0; }
-}
-@media (max-width: 480px) and (forced-colors: none) {
-  .cms-admin.cms-confirmation-dialog .btn-secondary:focus-visible {
-    outline: none;
-    background: var(--cms-hover);
-  }
 }
 @media (forced-colors: active) {
   .cms-confirmation-dialog .btn-primary[data-destructive] { border-color: ButtonText; }
@@ -320,6 +315,27 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin .cms-image-select:has(input:focus-visible) {
   outline: 2px solid var(--cms-focus);
   outline-offset: 3px;
+}
+
+:is(.cms-admin dialog[open], dialog.cms-admin[open]) button:focus {
+  outline: none;
+  box-shadow: none;
+}
+:is(.cms-admin dialog[open], dialog.cms-admin[open]) button:focus-visible {
+  background-color: var(--cms-dialog-focus-fill, var(--cms-hover));
+}
+:is(.cms-admin dialog[open], dialog.cms-admin[open]) :is(.btn-primary, .btn-gold):focus-visible {
+  --cms-dialog-focus-fill: var(--cms-accent-hover);
+}
+:is(.cms-admin dialog[open], dialog.cms-admin[open]) .btn-primary[data-destructive]:focus-visible {
+  --cms-dialog-focus-fill: var(--cms-danger-hover);
+}
+@media (forced-colors: active) {
+  :is(.cms-admin dialog[open], dialog.cms-admin[open]) button:focus-visible {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 .cms-admin .form-group { margin: 0 0 var(--cms-s4); min-width: 0; }
