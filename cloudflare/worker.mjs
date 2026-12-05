@@ -97,6 +97,9 @@ export function createWorker({ auth = authenticate, gitFactory = githubFactory()
       if (path === '/publication/retire' && request.method === 'POST') {
         return json(await publisher.retireUnclaimed((await body(request))?.requestId))
       }
+      if (path === '/publication/release/retire' && request.method === 'POST') {
+        return json(await publisher.retirePrepared((await body(request))?.releaseId))
+      }
       if (path === '/publish' && request.method === 'POST') { await body(request); return json(await publisher.publish(), 202) }
       if (path === '/publication' && request.method === 'GET') {
         return json(url.searchParams.get('detail') === 'summary'

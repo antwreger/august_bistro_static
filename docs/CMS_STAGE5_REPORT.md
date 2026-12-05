@@ -43,6 +43,27 @@ En dold testflaska skapades och publiceringen låste revision `48412bc`. Flaskan
 
 Nästa publicering tog 90 sekunder från jobbstart och låste revision `36bf8eb`, utan testflaskan. Aktiv Worker-version `21e0a880-2e8e-465f-939b-58effd1e1847` och Git-reservationen matchade begäran och det ursprungliga innehållsfingeravtrycket `0396e65656d8beb5c4009587279bfacf57959bbc07ebf9e7931a4f08ce1562c1`. Arbetskatalogen innehöll åter 173 flaskor totalt och CMS visade **Webbplatsen är uppdaterad**. Testpostens historik finns kvar i det privata betarepot. [Avslutande innehållspublicering](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47553653646)
 
+## Lokal uppföljning av återhämtning 2026-12-05
+
+Betan kör den tidigare verifierade versionen. Förändringarna nedan är verifierade lokalt med syntetiska data. Inget har pushats eller driftsatts i denna uppföljning.
+
+1. Workflowet laddar först upp en oföränderlig Worker-version med dess statiska filer. Uppladdningen ändrar inte trafiken. Slutsteget läser exakt det versions-ID som Wrangler returnerade och kontrollerar att den uppladdade versionen har rätt release-ID, begärans UUID, Git-commit, fingeravtryck och versionsbindning. [Workflowmallen](../cloudflare/content-repository/publish-beta.yml) · [Wrangler versions upload](https://developers.cloudflare.com/workers/wrangler/commands/workers/#versions-upload)
+2. Git sparar först driftsättningsreservationen med Cloudflares versions-ID. En separat atomisk Git-commit markerar att aktivering ska påbörjas. Därpå görs ett aktiveringsanrop till Cloudflare, utan automatisk omsändning. Ett återtag och markeringen kan inte båda vinna på samma Git-HEAD. [Git-reservation](../cloudflare/publication-release.mjs) · [Aktiveringsanrop](../scripts/beta-active-deployment.mjs) · [Cloudflare Create Worker Deployment](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/create/)
+
+| Tillstånd | Säker åtgärd |
+| --- | --- |
+| Begäran har ännu ingen reservation | Återta exakt publiceringsbegäran enligt driftinstruktionen ovan. |
+| Versionen har reserverats och aktiveringen har inte påbörjats | Läs `releaseId` från `GET /_cms/publication?detail=summary`. Skicka `POST /_cms/publication/release/retire` med `{"releaseId":"<det verifierade driftsättnings-ID:t>"}`, JSON och den inloggade sessionens `X-CMS-CSRF`. Vid bekräftat återtag kan en ny begäran göras. En försenad runner kan inte aktivera den övergivna versionen. |
+| Cloudflare avvisade själva aktiveringen | Endast ett direkt 401/403-svar med Cloudflares verifierade felkod `10000` och utan resultat sparas som avvisning för den exakta releasen. En ny normal publicering får därefter använda en ny begäran. |
+| Aktiveringen påbörjades och svaret försvann | Läs den faktiskt betjänande Worker-versionen och matcha versions-ID, release-ID, publiceringsbegäran, innehållscommit och fingeravtryck. En exakt matchning frigör nästa publicering. Rätt innehåll i en annan Worker-version räcker inte. |
+| Varken aktivering eller definitiv avvisning går att bekräfta | Behåll reservationen. Skrivningar kan fortsätta. Utför ingen manuell frigöring baserad på tidsgräns, jobbstatus eller tom driftsättningshistorik. Det gäller även om Git hann spara aktiveringsmarkeringen och dess svar försvann innan körningen kunde skicka Cloudflare-anropet. |
+
+133 ordinarie tester och 4 separata regressioner och byggintegrationer passerade, inklusive tidigare P1-assertions. Den nya sviten testar bland annat fel version, förlorat svar både från Git och Cloudflare, bägge ordningsföljderna för återtag och aktivering, uteblivet leverantörsbesked samt ett återtag av ett kodjobb som låter en köad innehållsbegäran ligga kvar. Astro-bygget, bundlad Worker med syntetisk Access och `wrangler versions upload --dry-run` på syntetiskt innehåll passerade. Kör de nya testerna med `node --test qa/cms-stage5-recovery.test.mjs`. [Återhämtningsregressioner](../qa/cms-stage5-recovery.test.mjs) · [Cloudflare-version i Worker-runtime](https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/) · [Cloudflares autentiseringsavvisning](https://developers.cloudflare.com/changelog/post/2026-08-20-contextual-403s/)
+
+Vid ett framtida godkänt införande kan den uppdaterade Workern först levereras genom den nuvarande mallen. Därefter kan mallen för uppdelad uppladdning och aktivering installeras när den tidigare driftsättningen bekräftats. Den nya mallen kräver uttryckligen en build med versionsmetadata före uppladdningen. Verifiera det nya flödet på riktigt innan den tillagda återhämtningsvägen räknas som tillgänglig för drift.
+
+**Kvarstående NO-GO.** Cloudflares dokumenterade aktiveringsanrop visar inget villkor mot föregående driftsättning som gör det säkert att frigöra en reservation när utfallet förblir okänt. För ett GO återstår bekräftad återhämtning utan en senare risk för att äldre innehåll tar över. [API-kontraktet för aktivering](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/create/)
+
 ## Prestanda
 
 Varje rad har 20 syntetiska mätningar med 183 initiala flaskor och 20 ms simulerad GitHub-latens per anrop. Status mäts på samma Git-HEAD efter uppvärmning. Sparprovet skapar en egen flaska per mätning. GitHub-kolumnen visar p50/p95 för antal anrop.

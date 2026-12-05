@@ -1,6 +1,6 @@
 import { DASHBOARD_TEST_BRANCH } from './github-content.mjs'
 import { documentKeys, encode, fail, fingerprint, uuid } from './validation.mjs'
-import { releaseIsServing, releasePath, releaseProtocol, requestPath } from './publication-release.mjs'
+import { releaseIsBlocking, releasePath, releaseProtocol, requestPath, retirePreparedRelease } from './publication-release.mjs'
 import { countPublicationChanges } from '../src/utils/cmsPublicationChanges.js'
 
 const startGraceMs = 120000
@@ -27,6 +27,12 @@ export class HostedPublisher {
       return [{ path: requestPath, expected: current.revision, bytes: encode({ ...current.value, retiredAt: new Date().toISOString() }) }]
     }, 'Retire unclaimed beta publication ' + id)
     return { retired: true, requestId: id }
+  }
+
+  async retirePrepared(id) {
+    if (!this.fenced || this.git.branch !== DASHBOARD_TEST_BRANCH) throw fail(409, 'Driftsättningen kan inte återtas.')
+    await retirePreparedRelease(this.git, id)
+    return { retired: true, releaseId: id }
   }
 
   async summary(snapshot) {
@@ -89,19 +95,22 @@ export class HostedPublisher {
       this.git.readJson(snapshot, releasePath),
     ])
     const request = record?.value, lease = releaseRecord?.value
-    const releaseBlocked = !!lease && !releaseIsServing(lease, this.env)
+    const releaseBlocked = releaseIsBlocking(lease, this.env)
     const pinned = request?.protocol === releaseProtocol
     const served = pinned
       ? request.id === this.env.PUBLISHED_REQUEST_ID && request.contentCommit === this.env.PUBLISHED_CONTENT_COMMIT &&
         request.fingerprint === this.env.PUBLISHED_CONTENT_FINGERPRINT
       : request?.fingerprint === this.env.PUBLISHED_CONTENT_FINGERPRINT
     if (releaseBlocked && lease.kind === 'content' && request?.id === lease.requestId) {
-      return { request, running: true, verifying: true, releaseBlocked, lastError: null }
+      return { request, lease, running: true, verifying: true, releaseBlocked, lastError: null }
     }
     let running = false, verifying = false, lastError = null
     if (request && !served && !request.retiredAt) {
+      if (request.deploymentRejectedAt) {
+        return { request, lease, running, verifying, releaseBlocked, lastError: 'Cloudflare avvisade driftsättningen.' }
+      }
       if (definiteRejections.has(request.rejectionStatus)) {
-        return { request, running, verifying, releaseBlocked, lastError: dispatchRejected }
+        return { request, lease, running, verifying, releaseBlocked, lastError: dispatchRejected }
       }
       const run = await this.findRun(request)
       if (!run) {
@@ -121,7 +130,7 @@ export class HostedPublisher {
       }
     }
 
-    return { request, running, verifying, releaseBlocked, lastError }
+    return { request, lease, running, verifying, releaseBlocked, lastError }
   }
 
   async findRun(request) {
@@ -152,7 +161,7 @@ export class HostedPublisher {
   }
 
   async statusForSnapshot(snapshot, savedFingerprint) {
-    const { request, running, verifying, releaseBlocked, lastError } = await this.requestState(snapshot)
+    const { request, lease, running, verifying, releaseBlocked, lastError } = await this.requestState(snapshot)
     return {
       savedCommit: snapshot.commit,
       publishedCommit: this.env.PUBLISHED_CONTENT_COMMIT || null,
@@ -160,7 +169,7 @@ export class HostedPublisher {
       pending: savedFingerprint !== this.env.PUBLISHED_CONTENT_FINGERPRINT,
       changesAfterRequest: !!request && savedFingerprint !== request.fingerprint,
       running, verifying, lastError,
-      ...(this.fenced ? { releaseBlocked, requestedId: request?.id || null, concurrentWrites: !request || request.protocol === releaseProtocol || !running } : {}),
+      ...(this.fenced ? { releaseBlocked, releaseId: lease?.id || null, requestedId: request?.id || null, concurrentWrites: !request || request.protocol === releaseProtocol || !running } : {}),
     }
   }
 

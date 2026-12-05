@@ -97,6 +97,7 @@ export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommi
   if (deployment) {
     if (!testMode || !expectedCommit || !expectedFingerprint || !validReleaseId(deployment.id) ||
         (deployment.requestId && !uuid.test(deployment.requestId))) throw Error('Invalid beta release bindings.')
+    config.version_metadata = { binding: 'CF_VERSION_METADATA' }
     Object.assign(config.vars, {
       CMS_PUBLICATION_PROTOCOL: releaseProtocol,
       PUBLISHED_RELEASE_ID: deployment.id,

@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Återhämtning efter CMS-publicering, lokal uppföljning 2026-12-05
+
+En uppladdad version kan återtas säkert före aktivering. Efter ett förlorat aktiveringssvar krävs matchande aktiv Worker-version eller en verifierad avvisning. Nya tester och den uppdelade workflowmallen är verifierade lokalt. Betan kör fortsatt den tidigare driftsatta versionen. Etapp 6 har fortsatt NO-GO vid ett permanent oavgjort utfall. [Återhämtningsrapport](CMS_STAGE5_REPORT.md#lokal-uppföljning-av-återhämtning-2026-12-05).
+
 ## CMS-etapp 5 driftsatt på den statiska betan 2026-12-05
 
 Kod `018f01f` och publiceringsflödet med låst innehållsrevision är verifierade med GitHub Actions och Cloudflare. En dold testflaska raderades under publicering. Betan publicerade därefter den återställda arbetsrevisionen med ursprungligt innehållsfingeravtryck. Etapp 6 har fortsatt NO-GO tills återhämtningen vid ett oavgjort driftsättningsutfall har verifierats. [Slutrapport](CMS_STAGE5_REPORT.md) · [Avslutande körning](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47553653646).

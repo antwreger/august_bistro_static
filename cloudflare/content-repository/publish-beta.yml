@@ -148,15 +148,25 @@ jobs:
           fi
           node scripts/beta-publication-check.mjs
           echo 'deploy=true' >> "$GITHUB_OUTPUT"
-      - name: Atomically deploy tested Worker and static assets
+      - name: Upload immutable Worker and static assets
+        if: steps.release.outputs.deploy == 'true'
+        working-directory: app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          config="$RUNNER_TEMP/august-beta-build/wrangler.json"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs"
+            const config = JSON.parse(readFileSync(process.argv[1], "utf8"))
+            if (config.version_metadata?.binding !== "CF_VERSION_METADATA") throw Error("Worker build lacks version-aware release support.")
+          ' "$config"
+          WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/beta-version-upload.jsonl" \
+            "$GITHUB_WORKSPACE/app/cloudflare/deploy-tools/node_modules/.bin/wrangler" versions upload --name august-bistro-beta --config "$config"
+      - name: Activate the verified Worker version once
         if: steps.release.outputs.deploy == 'true'
         working-directory: app
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
-        run: |
-          set -euo pipefail
-          config="$RUNNER_TEMP/august-beta-build/wrangler.json"
-          node scripts/beta-publication-claim.mjs "$config"
-          unset GITHUB_TOKEN
-          "$GITHUB_WORKSPACE/app/cloudflare/deploy-tools/node_modules/.bin/wrangler" deploy --config "$config"
+        run: node scripts/beta-publication-claim.mjs "$RUNNER_TEMP/august-beta-build/wrangler.json" "$RUNNER_TEMP/beta-version-upload.jsonl"
