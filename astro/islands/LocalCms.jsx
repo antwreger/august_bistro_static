@@ -632,7 +632,11 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
     </aside>
     <main className="admin-content-area">
       <section className="cms-publication-bar" aria-label="Publicering">
-        <p className="cms-topbar-crumb" aria-hidden="true">{sections[page].label}</p>
+        <p className="cms-topbar-crumb" aria-hidden="true">
+          {navGroups.find(([, keys]) => keys.includes(page))?.[0]}
+          {navGroups.some(([, keys]) => keys.includes(page)) && <span className="cms-topbar-crumb-sep"> / </span>}
+          {sections[page].label}
+        </p>
         <div className="cms-publication-details" id="cms-publication-details" role="status" aria-atomic="true">
           <p id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
             {publicationTone === 'published' ? <span className="cms-publication-confirmed">

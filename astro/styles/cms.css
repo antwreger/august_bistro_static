@@ -931,7 +931,9 @@ body:has(.admin-layout.cms-admin) {
   border-bottom: 1px solid var(--cms-line);
 }
 .cms-admin .cms-publication-bar::before { display: none; }
-.cms-admin .cms-topbar-crumb { margin: 0; color: var(--cms-text); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cms-admin .cms-topbar-crumb { margin: 0; color: var(--cms-muted); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Group / page: the page name stays the strongest part, the group gives context. */
+.cms-admin .cms-topbar-crumb-sep { color: var(--cms-line-strong); }
 .cms-admin .cms-publication-details { justify-items: end; text-align: end; }
 .cms-admin .cms-publication-state { font-size: 0.8125rem; font-weight: 500; }
 .cms-admin .cms-publication-note { font-size: 0.8125rem; }
