@@ -176,12 +176,42 @@ try {
   assert.equal(await page.evaluate(() => window.scrollY), 0)
   assert.equal(await page.locator('.admin-sidebar').evaluate(el => el.getBoundingClientRect().top), sidebarTop)
   results.checks.push('Back to list is in the viewport when opening a bottle from a scrolled mobile list and restores focus')
+  const deletionDialog = page.getByRole('dialog', { name: 'Bekräfta borttagning' })
+  const deleteTrigger = page.getByRole('button', { name: 'Ta bort flaska', exact: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await addedCard.getByRole('button', { name: `Fler åtgärder för ${created.name}`, exact: true }).click()
+  await deleteTrigger.click()
+  await deletionDialog.waitFor()
+  const cancelDeletion = deletionDialog.getByRole('button', { name: 'Avbryt', exact: true })
+  assert.ok(await cancelDeletion.evaluate(button => button === document.activeElement))
+  assert.ok((await deletionDialog.boundingBox()).width <= 480)
+  assert.match(await deletionDialog.evaluate(dialog =>
+    document.getElementById(dialog.getAttribute('aria-describedby'))?.textContent), /CMS regression Recovery test/)
+  await deletionDialog.screenshot({ path: join(out, 'confirmation-desktop.png') })
+  await page.keyboard.press('Escape')
+  await deletionDialog.waitFor({ state: 'detached' })
+  assert.ok(await deleteTrigger.evaluate(button => button === document.activeElement))
+  assert.equal((await store.read(created.id)).text, hidden.text)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await deleteTrigger.click()
+  assert.ok(await deletionDialog.evaluate(dialog => {
+    const bounds = dialog.getBoundingClientRect()
+    return bounds.left >= 0 && bounds.right <= innerWidth && dialog.scrollWidth <= dialog.clientWidth
+  }))
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  assert.deepEqual(await cancelDeletion.evaluate(button => ({
+    focused: button === document.activeElement,
+    outline: getComputedStyle(button).outlineStyle,
+    highlight: getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)',
+  })), { focused: true, outline: 'none', highlight: true })
+  await deletionDialog.screenshot({ path: join(out, 'confirmation-mobile.png') })
+  results.checks.push('Deletion confirmation fits desktop and 320px, starts on Cancel, describes the bottle and restores focus on Escape')
   const deletionSaved = page.waitForResponse(response =>
     response.request().method() === 'DELETE' && new URL(response.url()).pathname === `/_cms/items/${created.id}`
   )
-  await addedCard.getByRole('button', { name: `Fler åtgärder för ${created.name}`, exact: true }).click()
-  await page.getByRole('button', { name: 'Ta bort flaska', exact: true }).click()
-  await page.getByRole('dialog', { name: 'Bekräfta borttagning' }).getByRole('button', { name: 'Ta bort', exact: true }).click()
+  await deletionDialog.getByRole('button', { name: 'Ta bort', exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
   await addedCard.waitFor({ state: 'detached' })
   assert.ok((await deletionSaved).ok())
   assert.equal(await store.read(created.id), null)

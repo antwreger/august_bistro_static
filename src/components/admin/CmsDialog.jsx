@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export default function CmsDialog({ children, titleId, onClose, opener, busy, paused = false, closeOnBackdrop = false }) {
+export default function CmsDialog({ children, titleId, descriptionId, className = '', onClose, opener, busy, paused = false, closeOnBackdrop = false }) {
   const dialog = useRef(null)
 
   useEffect(() => {
@@ -15,7 +15,8 @@ export default function CmsDialog({ children, titleId, onClose, opener, busy, pa
   }, [opener, paused])
 
   return (
-    <dialog ref={dialog} className="bottle-editor-dialog cms-editor-dialog" aria-labelledby={titleId}
+    <dialog ref={dialog} className={`bottle-editor-dialog cms-editor-dialog ${className}`}
+      aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={event => {
         event.preventDefault()
         if (!busy) onClose()
