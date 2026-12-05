@@ -129,7 +129,7 @@ footer { padding-top: 0; }
 .dryck-details-grid .detail-value { color: #fff; font-size: 1rem; line-height: 1.5; margin: 0; }
 
 /* ---- Meny (R15) ---- */
-.menu-alt { margin: -40px 0 64px; font-size: 1rem; }
+.menu-alt { margin: 24px 0 64px; font-size: 1rem; }
 .menu-alt a { color: var(--CTA_Color); text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 800px) {
