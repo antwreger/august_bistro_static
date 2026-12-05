@@ -1,13 +1,15 @@
-import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
+import useCmsSectionRead from '../../hooks/useCmsSectionRead'
+import { useCmsConfirm, useCmsDiscard } from './CmsConfirmation'
+import { useCmsWriteLock } from './cmsWriteLock'
+import useCmsUnsavedChanges from '../../hooks/useCmsUnsavedChanges'
 import useCmsWorkspaceFocus from '../../hooks/useCmsWorkspaceFocus'
 import CmsEditorLayout from './CmsEditorLayout'
 import CmsEditorialList from './CmsEditorialList'
 import CmsPageHeader from './CmsPageHeader'
-import CmsRichText from './CmsRichText'
 import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
-import React, { useState, useEffect, useRef } from 'react'
+import React, { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import 'react-quill-new/dist/quill.snow.css'
 import {
   loadTastings,
@@ -20,6 +22,8 @@ import {
 } from '../../utils/imageProcessing'
 import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import { Plus, Trash2, Upload } from 'lucide-react'
+
+const CmsRichText = lazy(() => import('./CmsRichText'))
 
 const INITIAL_FORM = {
   title: '',
@@ -70,7 +74,10 @@ const TASTING_EDITOR_FORMATS = [
   'link',
 ]
 
-export default function TastingManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions }) {
+export default function TastingManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions, reload, onReadRevision }) {
+  const confirm = useCmsConfirm()
+  const confirmDiscardChanges = useCmsDiscard()
+  const writeLock = useCmsWriteLock()
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [removing, setRemoving] = useState(false)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
@@ -91,61 +98,55 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
   const initialForm = useRef(null)
   const dirty = editing && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
-  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
+  useEffect(() => { onSavingChange?.(saving || uploading) }, [saving, uploading, onSavingChange])
   const { listTitle, workspaceTitle, openerId } = useCmsWorkspaceFocus(editing || previewItem !== null)
 
   useEffect(() => {
     if (descriptionError && !saving) descriptionRef.current?.focus()
   }, [descriptionError, saving])
 
-  function closeEditor() {
-    if (!confirmDiscardChanges(dirty)) return
+  async function closeEditor() {
+    if (!await confirmDiscardChanges(dirty)) return
     setAdding(false)
     setEditingId(null)
   }
 
-  useEffect(() => {
-    let active = true
-
-    loadTastings({ admin: true })
-      .then((rows) => {
-        if (active) { revision.current = rows.revision; setItems(rows); setLoadState('ready') }
-      })
-      .catch(() => {
-        if (active) setLoadState('error')
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  useCmsSectionRead({
+    reload, blocked: dirty || saving || uploading || adding || editingId !== null, onReadRevision,
+    load: signal => loadTastings({ admin: true, signal }),
+    apply: rows => {
+      revision.current = rows.revision
+      setItems(rows)
+      setLoadState('ready')
+    },
+    fail: () => setLoadState(current => current === 'ready' ? current : 'error'),
+  })
 
   const handleSave = async (newData) => {
     try {
       const savedItems = await saveTastings(newData, { revision: revision.current })
-      revision.current = savedItems.revision; setItems(savedItems); onSaved?.()
+      revision.current = savedItems.revision; setItems(savedItems); onSaved?.(savedItems.revision)
       return true
     } catch (err) {
       console.error('Failed to save tastings', err)
-      setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
+      if (!err.unconfirmed) setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
       return false
     }
   }
 
   const handleDelete = async (event, item) => {
     event.stopPropagation()
-    if (pending.current || uploads.current) return
-    if (!window.confirm(`Vill du ta bort ”${item.title}”?`)) return
+    if (writeLock || pending.current || uploads.current) return
+    if (!await confirm(`Vill du ta bort ”${item.title}”?`)) return
     pending.current = true; setSaving(true); setSaveError('')
     setRemoving(true)
     onDeletingChange?.(true)
     const updated = items.filter(tasting => tasting.id !== item.id)
-    setItems(updated)
+    if (!pageActions) setItems(updated)
     setStatus('')
     try {
-      if (!(await handleSave(updated))) {
-        setItems(items)
-      } else setStatus('Provningen har tagits bort.')
+      if (await handleSave(updated)) setStatus('Provningen har tagits bort.')
+      else if (!pageActions) setItems(items)
     } finally {
       pending.current = false
       setSaving(false)
@@ -238,13 +239,14 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
   }
 
   const handleSubmit = async event => {
-    event.preventDefault(); if (pending.current || uploads.current) return
+    event.preventDefault(); if (writeLock || pending.current || uploads.current) return
     pending.current = true; setSaving(true); setSaveError('')
     try { await submitForm(event) } finally { pending.current = false; setSaving(false) }
   }
 
   const renderTastingForm = () => {
     const handleImageUpload = async (e) => {
+    if (writeLock) return
       const file = e.target.files?.[0]
       e.target.value = ''
 
@@ -351,7 +353,7 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
               <label className="upload-box-label cms-image-select">
                 <Upload size={16} aria-hidden="true" />
                 {formData.thumbnail ? 'Byt bild' : 'Ladda upp bild'}
-                <input type="file" disabled={saving || uploading} onChange={handleImageUpload}
+                <input type="file" disabled={saving || uploading || !!writeLock} onChange={handleImageUpload}
                   accept="image/*" />
               </label>
               {formData.thumbnail && (
@@ -381,14 +383,16 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
         </div>
 
         <div className="form-group span-2">
-          <CmsRichText label="Beskrivning" labelId="tasting-editor-label" editorRef={descriptionRef}
-            invalid={descriptionError} errorId="tasting-description-error"
-            readOnly={saving} modules={TASTING_EDITOR_MODULES} formats={TASTING_EDITOR_FORMATS} value={formData.details}
-            onChange={(details, _delta, source) => {
-              if (source !== 'user') return
-              setDescriptionError(false)
-              setFormData(previous => ({ ...previous, details }))
-            }} />
+          <Suspense fallback={<p role="status">Laddar textredigeraren…</p>}>
+            <CmsRichText label="Beskrivning" labelId="tasting-editor-label" editorRef={descriptionRef}
+              invalid={descriptionError} errorId="tasting-description-error"
+              readOnly={saving} modules={TASTING_EDITOR_MODULES} formats={TASTING_EDITOR_FORMATS} value={formData.details}
+              onChange={(details, _delta, source) => {
+                if (source !== 'user') return
+                setDescriptionError(false)
+                setFormData(previous => ({ ...previous, details }))
+              }} />
+          </Suspense>
           {descriptionError && <p className="cms-field-error" id="tasting-description-error">Fyll i en beskrivning.</p>}
         </div>
 
@@ -475,7 +479,7 @@ export default function TastingManager({ onSaved, onDeletingChange, onDirtyChang
       <CmsEditorialList entries={items.map((item, index) => ({
         source: item, key: item.id ?? index, title: item.title, date: item.date, excerpt: item.excerpt,
         meta: [item.time, `${item.price} kr`, `${item.spots} platser`].filter(Boolean).join(' · '),
-      }))} emptyLabel="Inga provningar ännu." disabled={saving || uploading}
+      }))} emptyLabel="Inga provningar ännu." disabled={saving || uploading} deleteBlocked={!!writeLock}
         onEdit={openEdit} onPreview={(item, trigger) => { openerId.current = trigger; setPreviewItem(item) }}
         onDelete={handleDelete} />
     </>}

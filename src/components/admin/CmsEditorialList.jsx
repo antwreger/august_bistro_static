@@ -3,7 +3,7 @@ import { Edit2, Ellipsis } from 'lucide-react'
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium', timeZone: 'UTC' })
 
-export default function CmsEditorialList({ entries, emptyLabel, disabled, onEdit, onPreview, onDelete }) {
+export default function CmsEditorialList({ entries, emptyLabel, disabled, deleteBlocked, onEdit, onPreview, onDelete }) {
   const [openId, setOpenId] = useState(null)
   const namespace = useId()
   if (!entries.length) return <p className="cms-list-empty">{emptyLabel}</p>
@@ -46,7 +46,7 @@ export default function CmsEditorialList({ entries, emptyLabel, disabled, onEdit
           }}>
           <button type="button" className="btn-secondary" disabled={disabled}
             onClick={() => onPreview(source, buttonId)}>Förhandsvisa</button>
-          <button type="button" className="btn-secondary danger" disabled={disabled}
+          <button type="button" className="btn-secondary danger" disabled={disabled || deleteBlocked}
             onClick={event => onDelete(event, source)}>Ta bort</button>
         </div>}
       </li>

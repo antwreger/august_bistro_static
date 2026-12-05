@@ -5,12 +5,56 @@ export class HostedStore {
   constructor(git, { cleanHtml, assertEditable } = {}) {
     this.git = git; this.cleanHtml = cleanHtml; this.assertEditable = assertEditable
   }
-  commit(prepare, message) {
-    return this.git.commit(async snapshot => {
+  async operation(snapshot, { id, owner }) {
+    const record = (await this.git.readJson(snapshot, `operations/${id}.json`))?.value
+    if (!record) return { state: 'unknown' }
+    if (record.owner !== owner) throw fail(404, 'Åtgärden finns inte.')
+    return record
+  }
+  async operationStatus(operation, cancel = false) {
+    let record
+    if (cancel) {
+      await this.git.commit(async snapshot => {
+        record = await this.operation(snapshot, operation)
+        if (record.state !== 'unknown') return []
+        await this.assertEditable?.(snapshot)
+        record = { state: 'cancelled', owner: operation.owner }
+        return [this.change(snapshot, `operations/${operation.id}.json`, record)]
+      }, 'Cancel unconfirmed CMS operation ' + operation.id)
+    } else record = await this.operation(await this.git.snapshot(), operation)
+    const { state, result, error, status } = record
+    return { state, result, error, status }
+  }
+  async mutate(prepare, message, operation) {
+    let record
+    const gitResult = await this.git.commit(async snapshot => {
+      if (operation) {
+        record = await this.operation(snapshot, operation)
+        if (record.state === 'cancelled') throw fail(409, 'Åtgärden avbröts.')
+        if (record.state !== 'unknown') {
+          if (record.binding !== operation.binding) throw fail(409, 'Åtgärds-ID används redan för en annan ändring.')
+          return []
+        }
+      }
       // A ref conflict reruns this check on the new snapshot before writing.
       await this.assertEditable?.(snapshot)
-      return prepare(snapshot)
+      let changes
+      try {
+        const { changes: prepared, value } = await prepare(snapshot)
+        changes = prepared
+        record = { state: 'confirmed', result: value }
+      } catch (error) {
+        if (!operation || ![400, 404, 409, 413, 415].includes(error.status)) throw error
+        changes = []
+        record = { state: 'rejected', status: error.status, error: error.message }
+      }
+      if (!operation) return changes
+      // The receipt and content share one expectedHeadOid transaction.
+      return [...changes, this.change(snapshot, `operations/${operation.id}.json`, { ...record, owner: operation.owner, binding: operation.binding })]
     }, message)
+    if (record.state === 'rejected') throw Object.assign(fail(record.status, record.error), { operationState: 'rejected' })
+    // A replay can run on a later head. Only unkeyed callers receive Git transaction metadata.
+    return operation ? record.result : { ...gitResult, ...record.result }
   }
   get testMode() { return this.git.branch === DASHBOARD_TEST_BRANCH }
   path(id) { if (!uuid.test(id)) throw fail(400, 'Ogiltigt flask-ID.'); return `bottles/${id}.json` }
@@ -26,36 +70,61 @@ export class HostedStore {
     if ([...snapshot.files.keys()].filter(path => path.startsWith('bottles/')).length !== rows.length) throw fail(409, 'Katalogens privata index är ofullständigt.')
     return rows
   }
-  async save(id, { item, revision } = {}) {
-    const path = this.path(id); let resultRow
-    const result = await this.commit(async snapshot => {
+  save(id, input, operation, restoreVersion) {
+    const path = this.path(id)
+    return this.mutate(async snapshot => {
+      const { item, revision, commit } = restoreVersion ? await restoreVersion() : input || {}
       const rows = await this.list(snapshot), old = rows.find(row => row.id === id)
-      const row = bottleValue(id, item, old), bytes = encode(row), nextRevision = await blobSha(bytes)
-      resultRow = { ...row, revision: nextRevision }
-      if (old?.revision === nextRevision) return [] // Safe retry after a lost response.
+      const row = bottleValue(id, item, old)
+      const restoreCommit = restoreVersion && revision === null ? commit : null
+      const unchanged = old?.revision === await blobSha(encode(row))
+      if (restoreCommit && old && (old.restoredFrom !== restoreCommit || !unchanged)) {
+        throw fail(409, 'Flaskan har redan återställts eller ändrats.')
+      }
+      if (unchanged && (!operation || old.revision === revision || restoreCommit)) {
+        return { changes: [], value: { id, revision: old.revision } }
+      }
       if ((old?.revision || null) !== revision) throw fail(409, 'Flaskan har ändrats. Ladda om innan du sparar igen.')
       const deleted = (await this.git.readJson(snapshot, 'deleted.json'))?.value || { items: [] }
+      const deletedBottle = deleted.items.find(entry => entry.id === id)
+      if (restoreCommit) {
+        // Check the deletion record on every Git retry, alongside the restored file.
+        if (deletedBottle?.restoreCommit !== restoreCommit) throw fail(409, 'Borttagningen har ändrats. Hämta listan igen innan du återställer.')
+        row.restoredFrom = restoreCommit
+      } else if (deletedBottle) {
+        throw fail(409, 'Flaskan har tagits bort. Återställ den från listan över borttagna flaskor.')
+      }
+      row.mutationGeneration = crypto.randomUUID()
+      const bytes = encode(row), nextRevision = await blobSha(bytes)
+      const resultRow = { ...row, revision: nextRevision }
       const changes = [
         { path, expected: revision, bytes },
         this.change(snapshot, 'catalogue.json', { schemaVersion: 2, items: [...rows.filter(row => row.id !== id), resultRow].sort((a,b) => a.id.localeCompare(b.id)) }),
       ]
-      if (deleted.items.some(row => row.id === id)) {
-        changes.push(this.change(snapshot, 'deleted.json', { items: deleted.items.filter(row => row.id !== id) }))
-      }
-      return changes
-    }, 'Save beta bottle ' + id)
-    return { id, revision: resultRow.revision, commit: result.commit }
+      if (deletedBottle) changes.push(this.change(snapshot, 'deleted.json', { items: deleted.items.filter(row => row.id !== id) }))
+      return { changes, value: { id, revision: nextRevision } }
+    }, 'Save beta bottle ' + id, operation)
   }
-  async remove(id, revision) {
+  remove(id, revision, operation) {
     const path = this.path(id)
-    return this.commit(async snapshot => {
+    let sawExisting = false
+    return this.mutate(async snapshot => {
       const rows = await this.list(snapshot), row = rows.find(row => row.id === id)
-      if (!row) throw fail(404, 'Flaskan finns inte.')
+      if (!row) {
+        const deleted = (await this.git.readJson(snapshot, 'deleted.json'))?.value
+        if (!sawExisting && revision && deleted?.items.some(entry => entry.id === id && entry.revision === revision)) return { changes: [], value: { id } }
+        throw fail(404, 'Flaskan finns inte.')
+      }
+      sawExisting = true
       if (!revision || revision !== row.revision) throw fail(409, 'Flaskan har ändrats. Ladda om innan borttagning.')
       if (!this.testMode && rows.length <= 1) throw fail(409, 'Den sista flaskan får inte tas bort.')
       const deleted = (await this.git.readJson(snapshot, 'deleted.json'))?.value || { items: [] }
-      return [this.change(snapshot, path, null), this.change(snapshot, 'catalogue.json', { schemaVersion: 2, items: rows.filter(row => row.id !== id) }), this.change(snapshot, 'deleted.json', { items: [...deleted.items.filter(row => row.id !== id), { id, name: row.name, category: row.category, deletedAt: new Date().toISOString(), restoreCommit: snapshot.commit }] })]
-    }, 'Delete beta bottle ' + id)
+      return { value: { id }, changes: [
+        this.change(snapshot, path, null),
+        this.change(snapshot, 'catalogue.json', { schemaVersion: 2, items: rows.filter(row => row.id !== id) }),
+        this.change(snapshot, 'deleted.json', { items: [...deleted.items.filter(row => row.id !== id), { id, name: row.name, category: row.category, revision: row.revision, deletedAt: new Date().toISOString(), restoreCommit: snapshot.commit }] }),
+      ] }
+    }, 'Delete beta bottle ' + id, operation)
   }
   async readAt(path, commit) {
     if (!/^[a-f0-9]{40}$/.test(commit)) throw fail(400, 'Ogiltig historikversion.')
@@ -79,33 +148,46 @@ export class HostedStore {
     if (!current || !value) throw fail(404, 'Innehållet finns inte i båda versionerna.')
     return { current: current.value, value, revision: current.revision }
   }
-  async restore(id, commit, revision) {
-    const path = this.path(id), snapshot = await this.git.snapshot()
-    const tombstones = (await this.git.readJson(snapshot, 'deleted.json'))?.value.items || []
-    if (!tombstones.some(row => row.id === id && row.restoreCommit === commit) && !(await this.historyEntries(path)).some(entry => entry.sha === commit)) throw fail(400, 'Versionen tillhör inte denna flaska.')
-    const item = await this.readAt(path, commit)
-    if (!item || item.id !== id) throw fail(400, 'Versionen innehåller ingen flaska att återställa.')
-    return this.save(id, { item, revision })
+  restore(id, commit, revision, operation) {
+    const path = this.path(id)
+    return this.save(id, null, operation, async () => {
+      if (revision !== null && !(await this.historyEntries(path)).some(entry => entry.sha === commit)) {
+        throw fail(400, 'Versionen tillhör inte denna flaska.')
+      }
+      const item = await this.readAt(path, commit)
+      if (!item || item.id !== id) throw fail(400, 'Versionen innehåller ingen flaska att återställa.')
+      return { item, revision, commit }
+    })
   }
-  async saveDocument(key, { value, revision } = {}) {
-    const clean = await documentValue(key, value, this.cleanHtml, { allowEmpty: this.testMode }), bytes = encode(clean), nextRevision = await blobSha(bytes)
-    const result = await this.commit(snapshot => {
-      const path = `content/${key}.json`, actual = snapshot.files.get(path)
-      if (!actual) throw fail(404, 'Innehållet finns inte.')
-      if (actual === nextRevision) return []
-      if (!revision || revision !== actual) throw fail(409, 'Innehållet har ändrats. Dina ändringar finns kvar; ladda om innan du försöker igen.')
-      return [{ path, expected: revision, bytes }]
-    }, 'Save beta content ' + key)
-    return { value: clean, revision: nextRevision, commit: result.commit }
-  }
-  async restoreDocument(key, commit, revision) {
+  saveDocument(key, input, operation, restoreVersion) {
     const path = `content/${key}.json`
-    if (!(await this.historyEntries(path)).some(entry => entry.sha === commit)) throw fail(400, 'Ogiltig historikversion.')
-    return this.saveDocument(key, { value: await this.readAt(path, commit), revision })
+    return this.mutate(async snapshot => {
+      const { value, revision } = restoreVersion ? await restoreVersion() : input || {}
+      const clean = await documentValue(key, value, this.cleanHtml, { allowEmpty: this.testMode })
+      const old = await this.git.readJson(snapshot, path)
+      if (!old) throw fail(404, 'Innehållet finns inte.')
+      const unchanged = JSON.stringify(old.value) === JSON.stringify(clean)
+      if (unchanged && (!operation || revision === old.revision)) return { changes: [], value: { value: clean, revision: old.revision } }
+      if (!revision || revision !== old.revision) throw fail(409, 'Innehållet har ändrats. Dina ändringar finns kvar; ladda om innan du försöker igen.')
+      // JSON whitespace carries the mutation generation without changing the existing document schema.
+      const marker = [...crypto.getRandomValues(new Uint8Array(16))]
+        .map(byte => byte.toString(2).padStart(8, '0')).join('').replace(/0/g, ' ').replace(/1/g, '\t')
+      const bytes = new TextEncoder().encode(JSON.stringify(clean, null, 2) + '\n' + marker + '\n')
+      const nextRevision = await blobSha(bytes)
+      return { changes: [{ path, expected: revision, bytes }], value: { value: clean, revision: nextRevision } }
+    }, 'Save beta content ' + key, operation)
   }
-  async saveMedia(bytes, type) {
-    const extension = imageExtension(bytes, type), name = hex(await crypto.subtle.digest('SHA-256', bytes)) + '.' + extension, path = 'media/' + name
-    await this.commit(snapshot => snapshot.files.has(path) ? [] : [{ path, expected: null, bytes }], 'Add beta image ' + name)
-    return { url: '/_cms/media/' + name }
+  restoreDocument(key, commit, revision, operation) {
+    const path = `content/${key}.json`
+    return this.saveDocument(key, null, operation, async () => {
+      if (!(await this.historyEntries(path)).some(entry => entry.sha === commit)) throw fail(400, 'Ogiltig historikversion.')
+      return { value: await this.readAt(path, commit), revision }
+    })
+  }
+  async saveMedia(bytes, type, operation) {
+    return this.mutate(async snapshot => {
+      const extension = imageExtension(bytes, type), name = hex(await crypto.subtle.digest('SHA-256', bytes)) + '.' + extension, path = 'media/' + name
+      return { changes: snapshot.files.has(path) ? [] : [{ path, expected: null, bytes }], value: { url: '/_cms/media/' + name } }
+    }, 'Add beta image', operation)
   }
 }

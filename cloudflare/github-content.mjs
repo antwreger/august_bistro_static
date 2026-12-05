@@ -3,7 +3,7 @@ import { blobSha } from './validation.mjs'
 
 const shaPattern = /^[a-f0-9]{40}$/
 const bottle = '[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}'
-const permittedPath = new RegExp(`^(?:bottles/${bottle}\\.json|content/(?:menu|hours|contact|news|tastings)\\.json|media/[a-f0-9]{64}\\.(?:png|jpg|webp)|catalogue\\.json|deleted\\.json|publication/(?:request|status|baseline)\\.json)$`)
+const permittedPath = new RegExp(`^(?:bottles/${bottle}\\.json|content/(?:menu|hours|contact|news|tastings)\\.json|media/[a-f0-9]{64}\\.(?:png|jpg|webp)|catalogue\\.json|deleted\\.json|operations/${bottle}\\.json|publication/(?:request|status|baseline)\\.json)$`)
 const commitMutation = `mutation CommitContent($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid } }
 }`
@@ -23,7 +23,17 @@ export function assertContentBranch(branch = 'main') {
   return branch
 }
 
+function remember(cache, key, value, limit) {
+  cache.set(key, value)
+  if (cache.size > limit) cache.delete(cache.keys().next().value)
+}
+
 export class GithubContent {
+  #snapshots = new Map()
+  #readSnapshots = new WeakSet()
+  #json = new Map()
+  #counts = new Map()
+
   constructor({ owner, repository, token, branch, fetch: fetcher = (...args) => globalThis.fetch(...args) }) {
     if (!/^[a-zA-Z0-9-]+$/.test(owner || '') || !/^[a-zA-Z0-9_.-]+$/.test(repository || '') || !token) throw fail(503, 'Privat innehållslagring är inte konfigurerad.')
     if (['august_bistro_static', 'august-2.0'].includes(repository.toLowerCase())) throw fail(503, 'Kod- och originalrepo får inte användas som innehållslagring.')
@@ -54,12 +64,30 @@ export class GithubContent {
     if (response.status === 204) return null
     try { return await response.json() } catch { throw fail(503, 'Innehållslagringen gav ett ogiltigt svar.') }
   }
-  async snapshot() {
+  async currentHead() {
     // Check on every transaction: changing repository visibility must stop writes.
     const [repository, ref] = await Promise.all([this.api(), this.api('/git/ref/heads/' + this.branch)])
     if (repository.private !== true || repository.archived || repository.disabled || repository.full_name?.toLowerCase() !== this.fullName) throw fail(503, 'Innehållsrepot måste vara privat och aktivt.')
-    return this.snapshotAt(ref.object?.sha)
+    return checkedSha(ref?.object?.sha)
   }
+  async snapshot() {
+    return this.snapshotAt(await this.currentHead())
+  }
+  async readSnapshot() {
+    return this.readSnapshotAt(await this.currentHead())
+  }
+  async readSnapshotAt(ref) {
+    const commit = checkedSha(ref)
+    const cached = this.#snapshots.get(commit)
+    if (cached) return cached
+    const snapshot = await this.snapshotAt(commit)
+    this.#readSnapshots.add(snapshot)
+    // Only completed Git data is shared across Worker requests.
+    if (snapshot.files.size <= 4096) remember(this.#snapshots, commit, snapshot, 8)
+    return snapshot
+  }
+  completedCount(key) { return this.#counts.get(key) }
+  rememberCount(key, value) { remember(this.#counts, key, value, 16) }
   async snapshotAt(ref) {
     const commit = checkedSha(ref)
     const current = await this.api('/git/commits/' + commit)
@@ -85,10 +113,21 @@ export class GithubContent {
     return { bytes, revision: sha }
   }
   async readJson(snapshot, path) {
-    const entry = await this.read(snapshot, path)
-    if (!entry) return null
-    try { return { value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(entry.bytes)), revision: entry.revision } }
-    catch { throw fail(503, 'Innehållsfilen innehåller ogiltig JSON.') }
+    const revision = snapshot.files.get(checkedPath(path))
+    if (!revision) return null
+    const cacheable = this.#readSnapshots.has(snapshot)
+    const cached = cacheable ? this.#json.get(revision) : undefined
+    try {
+      if (cached !== undefined) return { value: JSON.parse(cached), revision }
+      const entry = await this.read(snapshot, path)
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(entry.bytes)
+      const value = JSON.parse(text)
+      if (cacheable && text.length <= 256 * 1024) remember(this.#json, revision, text, 24)
+      return { value, revision }
+    } catch (error) {
+      if (error.status) throw error
+      throw fail(503, 'Innehållsfilen innehåller ogiltig JSON.')
+    }
   }
   async commit(prepare, message) {
     if (typeof prepare !== 'function' || typeof message !== 'string' || !message.trim() || message.length > 160 || /[\r\n]/.test(message)) throw fail(400, 'Ogiltig sparoperation.')

@@ -421,7 +421,7 @@ export function getNews() {
   return []
 }
 export async function loadNews(options = {}) {
-  if (LOCAL_CMS && options.admin) return editorItems(await localCmsRequest('/content/news'))
+  if (LOCAL_CMS && options.admin) return editorItems(await localCmsRequest('/content/news', { signal: options.signal }))
   const items = await loadArrayContent('news', options)
   const publicItems =
     PAGINATION_PREVIEW_ENABLED && options.admin !== true
@@ -673,8 +673,8 @@ export async function getTenantItems(options = {}) {
   }
 }
 
-export async function deleteTenantItem(itemId, revision) {
-  if (LOCAL_CMS) return localCmsRequest(`/items/${encodeURIComponent(itemId)}`, { method: 'DELETE', revision })
+export async function deleteTenantItem(itemId, revision, signal, operationLabel) {
+  if (LOCAL_CMS) return localCmsRequest(`/items/${encodeURIComponent(itemId)}`, { method: 'DELETE', revision, signal, operationLabel })
   return deleteJson(
     buildAdminTenantApiUrl(`items/${encodeURIComponent(itemId)}`),
     {
@@ -721,8 +721,8 @@ export async function getPublicHours() {
   }
 }
 
-export async function getAdminHours() {
-  if (LOCAL_CMS) { const result = await localCmsRequest('/content/hours'); return { ...result.value, revision: result.revision } }
+export async function getAdminHours(options = {}) {
+  if (LOCAL_CMS) { const result = await localCmsRequest('/content/hours', { signal: options.signal }); return { ...result.value, revision: result.revision } }
   try {
     const payload = await fetchJson(buildAdminTenantApiUrl('hours'), {
       noCache: true,
@@ -738,7 +738,10 @@ export async function getAdminHours() {
 }
 
 export async function getBottles(options = {}) {
-  if (LOCAL_CMS && options.admin === true) return groupBottles(await localCmsRequest('/items'))
+  if (LOCAL_CMS && options.admin === true) {
+    const rows = await localCmsRequest('/items', { signal: options.signal })
+    return Object.defineProperty(groupBottles(rows), 'readRevision', { value: rows.readRevision })
+  }
   const rows = await fetchTenantItemsRaw({
     activeOnly: options.activeOnly ?? true,
     admin: options.admin === true,
@@ -746,9 +749,15 @@ export async function getBottles(options = {}) {
   return groupBottles(rows)
 }
 
+export async function readCmsBottle(itemId, hosted) {
+  if (!hosted) return getBottles({ activeOnly: false, admin: true })
+  const { item } = await localCmsRequest(`/items/${encodeURIComponent(itemId)}`, { signal: AbortSignal.timeout(15000) })
+  return groupBottles(item ? [item] : [])
+}
+
 export async function saveBottle(item, category) {
   if (LOCAL_CMS) {
-    const result = await localCmsRequest(`/items/${encodeURIComponent(item.id)}`, { method: 'PUT', body: { item: bottleUiToApiItem(item, category), revision: item.revision ?? null } })
+    const result = await localCmsRequest(`/items/${encodeURIComponent(item.id)}`, { method: 'PUT', operationLabel: item.namn, body: { item: bottleUiToApiItem(item, category), revision: item.revision ?? null } })
     if (!result.revision || result.id !== item.id) throw new Error('Sparningen kunde inte bekräftas. Dina ändringar finns kvar i formuläret.')
     return { ...item, revision: result.revision }
   }
@@ -768,7 +777,7 @@ export function getTastings() {
   return []
 }
 export async function loadTastings(options = {}) {
-  if (LOCAL_CMS && options.admin) return editorItems(await localCmsRequest('/content/tastings'))
+  if (LOCAL_CMS && options.admin) return editorItems(await localCmsRequest('/content/tastings', { signal: options.signal }))
   const items = await loadArrayContent('tastings', options)
   const publicItems =
     PAGINATION_PREVIEW_ENABLED && options.admin !== true
@@ -788,7 +797,7 @@ export function getMenu() {
   return []
 }
 export async function loadMenu(options = {}) {
-  if (LOCAL_CMS && options.admin) { const result = await localCmsRequest('/content/menu'); return Object.assign(result.value.sections, { revision: result.revision }) }
+  if (LOCAL_CMS && options.admin) { const result = await localCmsRequest('/content/menu', { signal: options.signal }); return Object.assign(result.value.sections, { revision: result.revision }) }
   const sections = await loadArrayContent('menu', options)
   if (!sections.every(section => section && typeof section.title === 'string' &&
     Array.isArray(section.items) && section.items.every(item => item &&

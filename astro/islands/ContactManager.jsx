@@ -1,3 +1,5 @@
+import useCmsSectionRead from '../../src/hooks/useCmsSectionRead'
+import { useCmsWriteLock } from '../../src/components/admin/cmsWriteLock'
 import { useEffect, useState, useRef } from 'react'
 import useCmsUnsavedChanges from '../../src/hooks/useCmsUnsavedChanges'
 import CmsSaveButton from '../../src/components/admin/CmsSaveButton'
@@ -16,35 +18,38 @@ const fieldGroups = [
     { field: 'email', label: 'E-post', wide: true },
   ] },
 ]
-export default function ContactManager({ onSaved, onDirtyChange, onSavingChange, pageActions }) {
+export default function ContactManager({ onSaved, onDirtyChange, onSavingChange, pageActions, reload, onReadRevision }) {
+  const writeLock = useCmsWriteLock()
   const [data, setData] = useState(null), [error, setError] = useState(''), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [fieldErrors, setFieldErrors] = useState({})
   const pending = useRef(false)
   const savedValue = useRef(null)
-  useCmsUnsavedChanges(data !== null && JSON.stringify(data.value) !== savedValue.current, onDirtyChange)
+  const dirty = data !== null && JSON.stringify(data.value) !== savedValue.current
+  useCmsUnsavedChanges(dirty, onDirtyChange)
   useEffect(() => { onSavingChange?.(busy) }, [busy, onSavingChange])
 
-  useEffect(() => {
-    let active = true
-    localCmsRequest('/content/contact').then(result => {
-      if (!active) return
+  useCmsSectionRead({
+    reload, attempt, blocked: dirty || busy, onReadRevision,
+    load: signal => localCmsRequest('/content/contact', { signal }),
+    apply: result => {
       savedValue.current = JSON.stringify(result.value)
       setData(result)
-    }).catch(err => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [attempt])
+      setError('')
+    },
+    fail: err => setError(err.message),
+  })
   async function save(event) {
-    event.preventDefault(); if (pending.current) return
+    event.preventDefault(); if (writeLock || pending.current) return
     pending.current = true; setBusy(true); setError(''); setSaved(false)
     try {
       const result = await localCmsRequest('/content/contact', { method: 'PUT', body: data })
       savedValue.current = JSON.stringify(result.value)
       setData(result)
       setSaved(true)
-      onSaved?.()
+      onSaved?.(result.revision)
     }
-    catch (err) { setError(err.message) }
+    catch (err) { if (!err.unconfirmed) setError(err.message) }
     finally { pending.current = false; setBusy(false) }
   }
   return <div className="admin-content-area max-width-container">

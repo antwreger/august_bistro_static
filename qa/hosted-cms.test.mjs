@@ -182,7 +182,7 @@ test('publication pins one request and waits for the serving Worker while new ed
   await f.store.remove(id,(await f.store.list(await f.client.snapshot())).find(row=>row.id===id).revision)
   assert.equal((await after.status()).pendingCount,3)
   assert.equal((await after.status()).pendingCount,3)
-  assert.equal(f.calls.slice(calls).filter(call=>call.path==='/git/commits/'+request.contentCommit).length,1)
+  assert.equal(f.calls.slice(calls).filter(call=>call.path==='/git/commits/'+request.contentCommit).length,0)
 
   const regular=await setup()
   await assert.rejects(new HostedPublisher(regular.client,{}).publish(),error=>error.status===409)

@@ -2,6 +2,12 @@
 
 Run `npm test` and `npm run build` from the repository root for current Astro and CMS checks. The notes below document the legacy browser audit.
 
+For the static CMS, see the [stage 1 performance baseline and test matrix](../docs/CMS_STAGE1_BASELINE.md). It documents the isolated browser and Worker runs and the separate command for known failures.
+
+The [stage 3 report](../docs/CMS_STAGE3_REPORT.md) documents the regression matrix, CRUD benchmarks and the Workerd/Chrome checks. Use `QA_STAGE3=1` for the current browser baseline.
+
+The [stage 4 report](../docs/CMS_STAGE4_REPORT.md) documents navigation, cache invalidation and publication reads. Use `QA_STAGE4=1` for the current browser baseline.
+
 ## Legacy quality-audit harness
 
 Current results: **`qa/design/`**, on `design-revision`. See [DESIGN_REVISION_FIXES.md](DESIGN_REVISION_FIXES.md) for fixes, final checks and limitations. Root-level results and `qa/after/` are historical and superseded.

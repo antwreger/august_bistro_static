@@ -1,3 +1,5 @@
+import useCmsSectionRead from '../../hooks/useCmsSectionRead'
+import { useCmsWriteLock } from './cmsWriteLock'
 import useCmsUnsavedChanges from '../../hooks/useCmsUnsavedChanges'
 import CmsEditorLayout from './CmsEditorLayout'
 import CmsPageHeader from './CmsPageHeader'
@@ -7,7 +9,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { getAdminHours, saveHours } from '../../utils/dataProvider'
 import { Trash2, Plus } from 'lucide-react'
 
-export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, pageActions }) {
+export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, pageActions, reload, onReadRevision }) {
+  const writeLock = useCmsWriteLock()
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [data, setData] = useState({
@@ -20,29 +23,21 @@ export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, p
   const [msg, setMsg] = useState('')
   const [saveError, setSaveError] = useState('')
   const savedData = useRef(null)
-  useCmsUnsavedChanges(loadState === 'ready' && JSON.stringify(data) !== savedData.current, onDirtyChange)
+  const dirty = loadState === 'ready' && JSON.stringify(data) !== savedData.current
+  useCmsUnsavedChanges(dirty, onDirtyChange)
   useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
 
-  useEffect(() => {
-    let active = true
-
-    getAdminHours()
-      .then((loaded) => {
-        if (!active) return
-        if (!loaded.extraLines) loaded.extraLines = []
-        savedData.current = JSON.stringify(loaded)
-        setData(loaded)
-        setLoadState('ready')
-      })
-      .catch(() => {
-        if (!active) return
-        setLoadState('error')
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  useCmsSectionRead({
+    reload, blocked: dirty || saving, onReadRevision,
+    load: signal => getAdminHours({ signal }),
+    apply: rows => {
+      if (!rows.extraLines) rows.extraLines = []
+      savedData.current = JSON.stringify(rows)
+      setData(rows)
+      setLoadState('ready')
+    },
+    fail: () => setLoadState(current => current === 'ready' ? current : 'error'),
+  })
 
   const handleChange = (key, val) => {
     setData((prev) => ({ ...prev, [key]: val }))
@@ -71,19 +66,19 @@ export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, p
 
   const handleSave = (e) => {
     e.preventDefault()
-    if (pending.current) return
+    if (writeLock || pending.current) return
     pending.current = true; setSaving(true)
     setSaveError('')
     setMsg('')
     saveHours(data)
       .then((saved) => {
         savedData.current = JSON.stringify(saved)
-        setData(saved); onSaved?.()
+        setData(saved); onSaved?.(saved.revision)
         setMsg('Öppettiderna sparades.')
       })
       .catch((err) => {
         console.error('Failed to save hours', err)
-        setSaveError(err.message || 'Kunde inte spara öppettiderna.')
+        if (!err.unconfirmed) setSaveError(err.message || 'Kunde inte spara öppettiderna.')
       }).finally(() => { pending.current = false; setSaving(false) })
   }
 

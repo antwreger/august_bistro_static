@@ -1,0 +1,1614 @@
+{
+  "metadata": {
+    "revision": "b2d98ce-stage3-local",
+    "node": "v24.22.3",
+    "browser": "158.0.8127.108",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M1",
+    "samples": 20,
+    "latencyMs": 20,
+    "seedBottles": 183,
+    "stage": 3,
+    "externalRequestsBlockedByDns": [
+      "fonts.googleapis.com"
+    ]
+  },
+  "operations": [
+    {
+      "operation": "initial/cold",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 57.7,
+        "p50": 67.01,
+        "p95": 86.89,
+        "max": 114.65
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 282.08,
+        "p50": 297.83,
+        "p95": 316.26,
+        "max": 363.06
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 4,
+        "p50": 4,
+        "p95": 4,
+        "max": 4
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "initial/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 27.19,
+        "p50": 32.72,
+        "p95": 49.65,
+        "max": 106.2
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 151.07,
+        "p50": 226.05,
+        "p95": 243.18,
+        "max": 244.38
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "navigate/menu/warm-session",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 37.45,
+        "p50": 50.64,
+        "p95": 70.55,
+        "max": 130.85
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 124.4,
+        "p50": 136.75,
+        "p95": 151.59,
+        "max": 204
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "navigate/hours/warm-session",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 34.69,
+        "p50": 41.94,
+        "p95": 61.1,
+        "max": 66.05
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 129.58,
+        "p50": 137.19,
+        "p95": 165.07,
+        "max": 168.06
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "navigate/contact/warm-session",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 32.67,
+        "p50": 41.71,
+        "p95": 83.01,
+        "max": 85.07
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 120.45,
+        "p50": 127.11,
+        "p95": 157.36,
+        "max": 166.68
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "navigate/news/warm-session",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 42.87,
+        "p50": 48.36,
+        "p95": 62.09,
+        "max": 307.73
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 196.53,
+        "p50": 203.32,
+        "p95": 234.18,
+        "max": 436.35
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "navigate/tastings/warm-session",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 47.46,
+        "p50": 56.25,
+        "p95": 71.96,
+        "max": 76.1
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 196.18,
+        "p50": 203.1,
+        "p95": 220.62,
+        "max": 220.66
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "navigate/bottles/warm-session",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 44.84,
+        "p50": 58.84,
+        "p95": 72.38,
+        "max": 77.41
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 158.53,
+        "p50": 175.04,
+        "p95": 190.7,
+        "max": 195.38
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 9,
+        "p50": 9,
+        "p95": 9,
+        "max": 9
+      }
+    },
+    {
+      "operation": "filter/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 26.59,
+        "p50": 38.84,
+        "p95": 46.8,
+        "max": 48.37
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 26.6,
+        "p50": 38.84,
+        "p95": 46.8,
+        "max": 48.37
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      }
+    },
+    {
+      "operation": "search/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 6.76,
+        "p50": 7.47,
+        "p95": 11.07,
+        "max": 12.62
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 6.76,
+        "p50": 7.47,
+        "p95": 11.07,
+        "max": 12.62
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      }
+    },
+    {
+      "operation": "create/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 28.79,
+        "p50": 31.67,
+        "p95": 38.52,
+        "max": 43.03
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 178.44,
+        "p50": 180.16,
+        "p95": 183,
+        "max": 183.41
+      },
+      "committedMs": {
+        "n": 20,
+        "min": 207.61,
+        "p50": 211.79,
+        "p95": 218.68,
+        "max": 225.46
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 414.17,
+        "p50": 418.24,
+        "p95": 422.13,
+        "max": 477.54
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 2,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 11,
+        "p50": 11,
+        "p95": 11,
+        "max": 13
+      }
+    },
+    {
+      "operation": "edit/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 35.55,
+        "p50": 40.46,
+        "p95": 46.02,
+        "max": 49.31
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 177.47,
+        "p50": 180.17,
+        "p95": 181.9,
+        "max": 182.64
+      },
+      "committedMs": {
+        "n": 20,
+        "min": 215.45,
+        "p50": 220.63,
+        "p95": 226.07,
+        "max": 230.1
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 418.13,
+        "p50": 423.33,
+        "p95": 427.69,
+        "max": 431.27
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 2,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 11,
+        "p50": 11,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "operation": "delete/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 26.07,
+        "p50": 29.21,
+        "p95": 31.18,
+        "max": 31.91
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 143.08,
+        "p50": 151.12,
+        "p95": 156.52,
+        "max": 156.56
+      },
+      "committedMs": {
+        "n": 20,
+        "min": 169.3,
+        "p50": 181.14,
+        "p95": 186.11,
+        "max": 186.79
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 423.07,
+        "p50": 426.16,
+        "p95": 430.2,
+        "max": 430.24
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 2,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 11,
+        "p50": 11,
+        "p95": 11,
+        "max": 11
+      }
+    },
+    {
+      "operation": "restore/warm",
+      "n": 20,
+      "firstMs": {
+        "n": 20,
+        "min": 110.3,
+        "p50": 117.57,
+        "p95": 124.83,
+        "max": 126.14
+      },
+      "observedBlockedMs": {
+        "n": 20,
+        "min": 161.19,
+        "p50": 170.21,
+        "p95": 180.33,
+        "max": 180.72
+      },
+      "committedMs": {
+        "n": 20,
+        "min": 275.83,
+        "p50": 288.48,
+        "p95": 299.89,
+        "max": 302.62
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 532.05,
+        "p50": 536.94,
+        "p95": 543.58,
+        "max": 545.9
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 3,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 17,
+        "p50": 17,
+        "p95": 17,
+        "max": 17
+      }
+    },
+    {
+      "operation": "publication/status/pending",
+      "n": 20,
+      "totalMs": {
+        "n": 20,
+        "min": 63.1,
+        "p50": 65.94,
+        "p95": 67.49,
+        "max": 67.84
+      },
+      "apiCalls": {
+        "n": 20,
+        "min": 1,
+        "p50": 1,
+        "p95": 1,
+        "max": 1
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 4,
+        "p50": 4,
+        "p95": 4,
+        "max": 4
+      }
+    },
+    {
+      "operation": "publication/dispatch/pending",
+      "n": 1,
+      "firstMs": {
+        "n": 1,
+        "min": 54.58,
+        "p50": 54.58,
+        "max": 54.58
+      },
+      "totalMs": {
+        "n": 1,
+        "min": 164.16,
+        "p50": 164.16,
+        "max": 164.16
+      },
+      "apiCalls": {
+        "n": 1,
+        "min": 1,
+        "p50": 1,
+        "max": 1
+      },
+      "githubCalls": {
+        "n": 1,
+        "min": 6,
+        "p50": 6,
+        "max": 6
+      }
+    }
+  ],
+  "routes": [
+    {
+      "route": "GET /_cms/session",
+      "workerMs": {
+        "n": 161,
+        "min": 0.29,
+        "p50": 1.04,
+        "p95": 4.35,
+        "max": 14.63
+      },
+      "browserMs": {
+        "n": 161,
+        "min": 1.06,
+        "p50": 2.58,
+        "p95": 6.28,
+        "max": 20.1
+      },
+      "githubCalls": {
+        "n": 161,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      }
+    },
+    {
+      "route": "POST /_cms/session",
+      "workerMs": {
+        "n": 21,
+        "min": 0.73,
+        "p50": 0.87,
+        "p95": 1.6,
+        "max": 2.09
+      },
+      "browserMs": {
+        "n": 21,
+        "min": 1.59,
+        "p50": 1.89,
+        "p95": 3.01,
+        "max": 3.43
+      },
+      "githubCalls": {
+        "n": 21,
+        "min": 0,
+        "p50": 0,
+        "p95": 0,
+        "max": 0
+      }
+    },
+    {
+      "route": "GET /_cms/publication",
+      "workerMs": {
+        "n": 261,
+        "min": 60.97,
+        "p50": 65.62,
+        "p95": 68.36,
+        "max": 156.73
+      },
+      "browserMs": {
+        "n": 241,
+        "min": 61.63,
+        "p50": 66.95,
+        "p95": 70.64,
+        "max": 158.88
+      },
+      "githubCalls": {
+        "n": 261,
+        "min": 4,
+        "p50": 4,
+        "p95": 4,
+        "max": 6
+      },
+      "githubPerCallMs": {
+        "n": 1046,
+        "min": 19.32,
+        "p50": 21.18,
+        "p95": 22.21,
+        "max": 106.11
+      }
+    },
+    {
+      "route": "GET /_cms/items",
+      "workerMs": {
+        "n": 61,
+        "min": 84.22,
+        "p50": 87.22,
+        "p95": 91.82,
+        "max": 97.18
+      },
+      "browserMs": {
+        "n": 61,
+        "min": 85.32,
+        "p50": 88.5,
+        "p95": 93.24,
+        "max": 99.8
+      },
+      "githubCalls": {
+        "n": 61,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 305,
+        "min": 19.22,
+        "p50": 20.72,
+        "p95": 22.38,
+        "max": 24.5
+      }
+    },
+    {
+      "route": "GET /_cms/content/menu",
+      "workerMs": {
+        "n": 20,
+        "min": 81.98,
+        "p50": 84.68,
+        "p95": 88.89,
+        "max": 90.16
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 83.33,
+        "p50": 85.89,
+        "p95": 90.31,
+        "max": 95.79
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 19.46,
+        "p50": 20.75,
+        "p95": 22.31,
+        "max": 22.64
+      }
+    },
+    {
+      "route": "GET /_cms/content/hours",
+      "workerMs": {
+        "n": 20,
+        "min": 80.93,
+        "p50": 84.07,
+        "p95": 88.18,
+        "max": 90.21
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 82.09,
+        "p50": 85.18,
+        "p95": 90.16,
+        "max": 94.07
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 19.34,
+        "p50": 20.52,
+        "p95": 22.44,
+        "max": 23.38
+      }
+    },
+    {
+      "route": "GET /_cms/content/contact",
+      "workerMs": {
+        "n": 20,
+        "min": 81.8,
+        "p50": 84.41,
+        "p95": 92.61,
+        "max": 100.69
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 82.84,
+        "p50": 85.47,
+        "p95": 93.72,
+        "max": 104.92
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 19.19,
+        "p50": 20.61,
+        "p95": 22.13,
+        "max": 24.35
+      }
+    },
+    {
+      "route": "GET /_cms/content/news",
+      "workerMs": {
+        "n": 20,
+        "min": 83.45,
+        "p50": 86.67,
+        "p95": 89.82,
+        "max": 106.06
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 84.97,
+        "p50": 88.2,
+        "p95": 91.22,
+        "max": 113.07
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 19.56,
+        "p50": 21.23,
+        "p95": 22.73,
+        "max": 35.49
+      }
+    },
+    {
+      "route": "GET /_cms/content/tastings",
+      "workerMs": {
+        "n": 20,
+        "min": 84.02,
+        "p50": 85.42,
+        "p95": 89.36,
+        "max": 89.36
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 85.21,
+        "p50": 86.59,
+        "p95": 90.49,
+        "max": 90.71
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 20.11,
+        "p50": 21.19,
+        "p95": 22.27,
+        "max": 22.53
+      }
+    },
+    {
+      "route": "PUT /_cms/items/:id",
+      "workerMs": {
+        "n": 40,
+        "min": 130.87,
+        "p50": 132.95,
+        "p95": 135.53,
+        "max": 136.78
+      },
+      "browserMs": {
+        "n": 40,
+        "min": 131.96,
+        "p50": 134.15,
+        "p95": 136.68,
+        "max": 137.9
+      },
+      "githubCalls": {
+        "n": 40,
+        "min": 7,
+        "p50": 7,
+        "p95": 7,
+        "max": 7
+      },
+      "githubPerCallMs": {
+        "n": 280,
+        "min": 19.35,
+        "p50": 20.85,
+        "p95": 21.75,
+        "max": 22.88
+      }
+    },
+    {
+      "route": "DELETE /_cms/items/:id",
+      "workerMs": {
+        "n": 20,
+        "min": 130.3,
+        "p50": 133.23,
+        "p95": 135.93,
+        "max": 136.66
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 131.47,
+        "p50": 134.45,
+        "p95": 137.18,
+        "max": 137.91
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 7,
+        "p50": 7,
+        "p95": 7,
+        "max": 7
+      },
+      "githubPerCallMs": {
+        "n": 140,
+        "min": 19.58,
+        "p50": 20.99,
+        "p95": 21.64,
+        "max": 22.1
+      }
+    },
+    {
+      "route": "GET /_cms/items/deleted",
+      "workerMs": {
+        "n": 20,
+        "min": 82.53,
+        "p50": 84.47,
+        "p95": 85.56,
+        "max": 85.94
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 83.82,
+        "p50": 85.63,
+        "p95": 86.78,
+        "max": 87.25
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 19.42,
+        "p50": 20.86,
+        "p95": 21.59,
+        "max": 21.92
+      }
+    },
+    {
+      "route": "POST /_cms/items/:id/restore",
+      "workerMs": {
+        "n": 20,
+        "min": 152.33,
+        "p50": 155.84,
+        "p95": 158.14,
+        "max": 158.5
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 153.41,
+        "p50": 156.98,
+        "p95": 159.39,
+        "max": 159.81
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 8,
+        "p50": 8,
+        "p95": 8,
+        "max": 8
+      },
+      "githubPerCallMs": {
+        "n": 160,
+        "min": 19.2,
+        "p50": 21.15,
+        "p95": 21.64,
+        "max": 21.96
+      }
+    },
+    {
+      "route": "GET /_cms/items/:id",
+      "workerMs": {
+        "n": 20,
+        "min": 82.09,
+        "p50": 84.16,
+        "p95": 84.99,
+        "max": 85.45
+      },
+      "browserMs": {
+        "n": 20,
+        "min": 83.2,
+        "p50": 85.37,
+        "p95": 86.36,
+        "max": 86.7
+      },
+      "githubCalls": {
+        "n": 20,
+        "min": 5,
+        "p50": 5,
+        "p95": 5,
+        "max": 5
+      },
+      "githubPerCallMs": {
+        "n": 100,
+        "min": 19.41,
+        "p50": 20.57,
+        "p95": 21.4,
+        "max": 22.13
+      }
+    },
+    {
+      "route": "POST /_cms/publish",
+      "workerMs": {
+        "n": 1,
+        "min": 106.29,
+        "p50": 106.29,
+        "max": 106.29
+      },
+      "browserMs": {
+        "n": 1,
+        "min": 107.67,
+        "p50": 107.67,
+        "max": 107.67
+      },
+      "githubCalls": {
+        "n": 1,
+        "min": 6,
+        "p50": 6,
+        "max": 6
+      },
+      "githubPerCallMs": {
+        "n": 6,
+        "min": 19.73,
+        "p50": 20.74,
+        "max": 21.73
+      }
+    }
+  ],
+  "workflow": {
+    "id": "bb5fde3a-3b21-4580-b0f6-6932d035d329",
+    "revision": "76615af2220d8f547baf1c3c4d59832b195b9016",
+    "rejectedPreflightMs": 295.8275419999991,
+    "buildMs": 2695.3073339999974,
+    "toDeploymentMs": 3155.787375,
+    "deploymentToCmsMs": 2348.4476250000007,
+    "totalMs": 5504.244166999997,
+    "confirmationRequests": 1,
+    "confirmationGithubCalls": 5
+  },
+  "stress": [
+    "navigate",
+    "reload",
+    "close",
+    "delete-burst",
+    "delete-lost-response",
+    {
+      "scenario": "publish-burst",
+      "browserPosts": 1,
+      "dispatchedJobs": 1
+    },
+    "status-failure-reconnect-and-retained-draft",
+    "history-reversed-response-order",
+    "different-bottle-save-during-delete",
+    "delete-unconfirmed-before-commit"
+  ],
+  "documents": {
+    "before": {
+      "samples": 20,
+      "latencyMs": 20,
+      "node": "v24.22.3",
+      "results": [
+        {
+          "key": "menu",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 92.53,
+                "p95": 94.45
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 92.08,
+                "p95": 94
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 91.08,
+                "p95": 93.93
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 135.65,
+                "p95": 137.63
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 7,
+                "p95": 7
+              }
+            }
+          }
+        },
+        {
+          "key": "hours",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 92.56,
+                "p95": 94.36
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 92.19,
+                "p95": 94.43
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 91.69,
+                "p95": 94.27
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 135.41,
+                "p95": 138.29
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 7,
+                "p95": 7
+              }
+            }
+          }
+        },
+        {
+          "key": "contact",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 92.2,
+                "p95": 94.41
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 92.31,
+                "p95": 94.19
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 91.7,
+                "p95": 94.26
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 135.96,
+                "p95": 137.71
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 7,
+                "p95": 7
+              }
+            }
+          }
+        },
+        {
+          "key": "news",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 92.49,
+                "p95": 94.04
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 92.28,
+                "p95": 93.97
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 91.34,
+                "p95": 93.95
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 135.59,
+                "p95": 137.86
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 7,
+                "p95": 7
+              }
+            }
+          }
+        },
+        {
+          "key": "tastings",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 92.47,
+                "p95": 94.84
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 92.24,
+                "p95": 94.18
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 91.42,
+                "p95": 94.56
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 5,
+                "p95": 5
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 135.82,
+                "p95": 137.42
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 7,
+                "p95": 7
+              }
+            }
+          }
+        }
+      ]
+    },
+    "after": {
+      "samples": 20,
+      "latencyMs": 20,
+      "node": "v24.22.3",
+      "results": [
+        {
+          "key": "menu",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 112.92,
+                "p95": 118.67
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 112.73,
+                "p95": 114.75
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 113.03,
+                "p95": 116.37
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 155.87,
+                "p95": 160.46
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 8,
+                "p95": 8
+              }
+            }
+          }
+        },
+        {
+          "key": "hours",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 112.85,
+                "p95": 118.84
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 113.04,
+                "p95": 114.65
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 113.6,
+                "p95": 116.45
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 155.74,
+                "p95": 159.1
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 8,
+                "p95": 8
+              }
+            }
+          }
+        },
+        {
+          "key": "contact",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 112.72,
+                "p95": 119.02
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 113.18,
+                "p95": 115.26
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 113.39,
+                "p95": 115.99
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 155.99,
+                "p95": 159.43
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 8,
+                "p95": 8
+              }
+            }
+          }
+        },
+        {
+          "key": "news",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 112.63,
+                "p95": 119.05
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 113.22,
+                "p95": 116.7
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 113.06,
+                "p95": 115.94
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 155.88,
+                "p95": 159.9
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 8,
+                "p95": 8
+              }
+            }
+          }
+        },
+        {
+          "key": "tastings",
+          "operations": {
+            "create-or-set": {
+              "workerMs": {
+                "p50": 113.25,
+                "p95": 118.81
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "edit": {
+              "workerMs": {
+                "p50": 113.16,
+                "p95": 115.39
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "delete-or-reset": {
+              "workerMs": {
+                "p50": 113.57,
+                "p95": 116.43
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 6,
+                "p95": 6
+              }
+            },
+            "restore": {
+              "workerMs": {
+                "p50": 155.82,
+                "p95": 159.02
+              },
+              "apiCalls": 1,
+              "githubCalls": {
+                "p50": 8,
+                "p95": 8
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

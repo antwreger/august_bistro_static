@@ -1,13 +1,15 @@
-import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
+import useCmsSectionRead from '../../hooks/useCmsSectionRead'
+import { useCmsConfirm, useCmsDiscard } from './CmsConfirmation'
+import { useCmsWriteLock } from './cmsWriteLock'
+import useCmsUnsavedChanges from '../../hooks/useCmsUnsavedChanges'
 import useCmsWorkspaceFocus from '../../hooks/useCmsWorkspaceFocus'
 import CmsEditorLayout from './CmsEditorLayout'
 import CmsEditorialList from './CmsEditorialList'
 import CmsPageHeader from './CmsPageHeader'
-import CmsRichText from './CmsRichText'
 import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import CmsSaveButton from './CmsSaveButton'
 import LoadError from '../LoadError'
-import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react'
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import 'react-quill-new/dist/quill.snow.css'
 import { loadNews, saveNews, uploadCmsImage } from '../../utils/dataProvider'
 import {
@@ -17,6 +19,8 @@ import {
 } from '../../utils/imageProcessing'
 import { sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import { Plus } from 'lucide-react'
+
+const CmsRichText = lazy(() => import('./CmsRichText'))
 
 const toolbarOptions = [
   [{ header: [1, 2, false] }],
@@ -31,7 +35,12 @@ const toolbarOptions = [
   ['clean'],
 ]
 
-export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions }) {
+export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, onSavingChange, pageActions, reload, onReadRevision }) {
+  const confirm = useCmsConfirm()
+  const confirmDiscardChanges = useCmsDiscard()
+  const writeLock = useCmsWriteLock()
+  const lockRef = useRef(writeLock)
+  useEffect(() => { lockRef.current = writeLock }, [writeLock])
   const revision = useRef(null), pending = useRef(false), newItemId = useRef(null)
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState('')
   const uploads = useRef(0)
@@ -48,27 +57,22 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
   const initialForm = useRef(null)
   const dirty = isEditing && JSON.stringify(formData) !== initialForm.current
   useCmsUnsavedChanges(dirty, onDirtyChange)
-  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
+  useEffect(() => { onSavingChange?.(saving || uploading) }, [saving, uploading, onSavingChange])
 
-  function closeEditor() {
-    if (confirmDiscardChanges(dirty)) setIsEditing(false)
+  async function closeEditor() {
+    if (await confirmDiscardChanges(dirty)) setIsEditing(false)
   }
 
-  useEffect(() => {
-    let active = true
-
-    loadNews({ admin: true })
-      .then((rows) => {
-        if (active) { revision.current = rows.revision; setNews(rows); setLoadState('ready') }
-      })
-      .catch(() => {
-        if (active) setLoadState('error')
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
+  useCmsSectionRead({
+    reload, blocked: dirty || saving || uploading || isEditing, onReadRevision,
+    load: signal => loadNews({ admin: true, signal }),
+    apply: rows => {
+      revision.current = rows.revision
+      setNews(rows)
+      setLoadState('ready')
+    },
+    fail: () => setLoadState(current => current === 'ready' ? current : 'error'),
+  })
 
   function initialFormState() {
     return {
@@ -103,6 +107,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
   }
 
   const insertOptimizedEditorImage = useCallback(async file => {
+    if (lockRef.current) return
     uploads.current += 1; setUploading(true)
     try {
       const quill = quillRef.current?.getEditor()
@@ -126,11 +131,12 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
       quill.setSelection(insertIndex + 1, 0, 'silent')
     } catch (err) {
       console.error('Failed to prepare inline news image', err)
-      setSaveError(err.message || 'Kunde inte förbereda bilden för uppladdning.')
+      if (!err.unconfirmed) setSaveError(err.message || 'Kunde inte förbereda bilden för uppladdning.')
     } finally { uploads.current -= 1; setUploading(uploads.current > 0) }
   }, [])
 
   const handleEditorImageSelection = useCallback(() => {
+    if (lockRef.current) return
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = 'image/*'
@@ -163,17 +169,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
     },
   }), [handleEditorImageSelection])
 
-  useEffect(() => {
-    if (!isEditing) {
-      return undefined
-    }
-
-    const quill = quillRef.current?.getEditor()
-
-    if (!quill) {
-      return undefined
-    }
-
+  const attachImageHandlers = useCallback(quill => {
     const root = quill.root
 
     const handlePaste = (event) => {
@@ -218,23 +214,23 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
       root.removeEventListener('dragover', handleDragOver)
       root.removeEventListener('drop', handleDrop)
     }
-  }, [insertOptimizedEditorImage, isEditing])
+  }, [insertOptimizedEditorImage])
 
   async function handleDelete(item) {
-    if (pending.current || uploads.current) return
-    if (!window.confirm(`Vill du ta bort ”${item.title}”?`)) return
+    if (writeLock || pending.current || uploads.current) return
+    if (!await confirm(`Vill du ta bort ”${item.title}”?`)) return
     pending.current = true; setSaving(true); setSaveError('')
     setRemoving(true)
     onDeletingChange?.(true)
     const updated = news.filter(article => article.id !== item.id)
-    setNews(updated)
+    if (!pageActions) setNews(updated)
     try {
       const savedNews = await saveNews(updated, { revision: revision.current })
-      revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
+      revision.current = savedNews.revision; setNews(savedNews); onSaved?.(savedNews.revision)
       setStatus('Nyheten har tagits bort.')
     } catch (err) {
-      setNews(news)
-      setSaveError(err.message || 'Kunde inte ta bort nyheten.')
+      if (!pageActions) setNews(news)
+      if (!err.unconfirmed) setSaveError(err.message || 'Kunde inte ta bort nyheten.')
     } finally {
       pending.current = false
       setSaving(false)
@@ -245,7 +241,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
 
   async function handleSave(e) {
     e.preventDefault()
-    if (pending.current || uploads.current) return
+    if (writeLock || pending.current || uploads.current) return
     pending.current = true; setSaving(true); setSaveError('')
     try {
       const normalizedContent = await normalizeEmbeddedImages(
@@ -277,12 +273,12 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
       }
 
       const savedNews = await saveNews(updatedNews, { revision: revision.current })
-      revision.current = savedNews.revision; setNews(savedNews); onSaved?.()
+      revision.current = savedNews.revision; setNews(savedNews); onSaved?.(savedNews.revision)
       setIsEditing(false)
       setStatus('Nyheten sparades.')
     } catch (err) {
       console.error('Failed to save news', err)
-      setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
+      if (!err.unconfirmed) setSaveError(err.message || 'Kunde inte spara. Dina ändringar finns kvar.')
     } finally { pending.current = false; setSaving(false) }
   }
 
@@ -361,11 +357,13 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
             </div>
 
             <div className="form-group span-2">
-              <CmsRichText label="Innehåll" labelId="news-editor-label"
-                readOnly={saving} editorRef={quillRef} modules={modules} value={formData.content}
-                onChange={(content, _delta, source) => {
-                  if (source === 'user') setFormData(previous => ({ ...previous, content }))
-                }} />
+              <Suspense fallback={<p role="status">Laddar textredigeraren…</p>}>
+                <CmsRichText label="Innehåll" labelId="news-editor-label"
+                  readOnly={saving} editorRef={quillRef} onEditorReady={attachImageHandlers} modules={modules} value={formData.content}
+                  onChange={(content, _delta, source) => {
+                    if (source === 'user') setFormData(previous => ({ ...previous, content }))
+                  }} />
+              </Suspense>
             </div>
 
             <div className="span-2 cms-form-actions form-actions layout-flex gap-regular">
@@ -397,7 +395,7 @@ export default function NewsManager({ onSaved, onDeletingChange, onDirtyChange, 
       {saveError && <p role="alert">{saveError}</p>}
       <CmsEditorialList entries={news.map(item => ({
         source: item, key: item.id, title: item.title, date: item.date, excerpt: item.excerpt,
-      }))} emptyLabel="Inga nyheter ännu." disabled={saving || uploading}
+      }))} emptyLabel="Inga nyheter ännu." disabled={saving || uploading} deleteBlocked={!!writeLock}
         onEdit={handleEdit} onPreview={(item, trigger) => { openerId.current = trigger; setPreviewItem(item) }}
         onDelete={(_, item) => { setStatus(''); void handleDelete(item) }} />
     </>}

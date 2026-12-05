@@ -7,7 +7,7 @@ const categories = [['whiskey', 'Whiskey'], ['rums', 'Rom']]
 
 export default function BottleList({
   visible, titleRef, activeTab, onCategoryChange, categorySize, searchTerm, onSearch,
-  items, expandedId, onPreview, onAdd, onEdit, onHistory, onDelete, deleting,
+  items, expandedId, onPreview, onAdd, onEdit, onHistory, onDelete, isLocked, deleteBlocked, pendingAction,
   deleteError, status, formatAge, pageActions,
 }) {
   const search = useRef(null)
@@ -46,7 +46,7 @@ export default function BottleList({
       <p className="cms-result-count" role="status">
         {filtered ? `${items.length} av ${categorySize} flaskor` : `${items.length} ${items.length === 1 ? 'flaska' : 'flaskor'}`}
       </p>
-      <button type="button" className="btn-secondary cms-list-add" aria-label="Lägg till flaska" onClick={onAdd} disabled={deleting}>
+      <button type="button" className="btn-secondary cms-list-add" aria-label="Lägg till flaska" onClick={onAdd}>
         <Plus size={16} aria-hidden="true" /> Lägg till
       </button>
     </div>
@@ -89,11 +89,11 @@ export default function BottleList({
                 {item.pris !== undefined && item.pris !== null && item.pris !== '' ? `${item.pris} kr/cl` : '—'}
               </td>
               <td role="cell" className="cms-bottle-row-actions">
-                <button type="button" className="btn-secondary cms-table-edit" disabled={deleting}
-                  aria-label={`Redigera ${item.namn}`} onClick={event => onEdit(event, item)}>
+                <button type="button" className="btn-secondary cms-table-edit"
+                  aria-label={`Redigera ${item.namn}`} disabled={isLocked(item.id)} onClick={event => onEdit(event, item)}>
                   <Edit2 size={16} aria-hidden="true" /> <span>Redigera</span>
                 </button>
-                <button id={buttonId} type="button" className="btn-icon" disabled={deleting}
+                <button id={buttonId} type="button" className="btn-icon"
                   aria-expanded={actionsOpen} aria-controls={actionsOpen ? actionsId : undefined}
                   aria-label={`Fler åtgärder för ${item.namn}`}
                   onKeyDown={event => {
@@ -112,10 +112,10 @@ export default function BottleList({
                     setActionId(null)
                     document.getElementById(buttonId)?.focus()
                   }}>
-                  {onHistory && <button type="button" className="btn-secondary" disabled={deleting}
+                  {onHistory && <button type="button" className="btn-secondary"
                     onClick={event => onHistory(item, event.currentTarget)}>Historik</button>}
-                  <button type="button" className="btn-secondary danger" disabled={deleting}
-                    onClick={event => onDelete(event, item)}>Ta bort flaska</button>
+                  <button type="button" className="btn-secondary danger" disabled={isLocked(item.id) || deleteBlocked}
+                    onClick={event => onDelete(event, item)}>{pendingAction(item.id) === 'delete' ? 'Tar bort…' : 'Ta bort flaska'}</button>
                 </div>
               </td>
             </tr>}

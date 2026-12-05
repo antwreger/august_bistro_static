@@ -24,7 +24,7 @@ function HistoryChanges({ changes }) {
   </ul>
 }
 
-export default function CmsHistoryDialog({ history, opener, busy, paused, onClose, onRestore }) {
+export default function CmsHistoryDialog({ history, opener, busy, writeLock, onClose, onRestore }) {
   const [selected, setSelected] = useState(null)
   const [comparison, setComparison] = useState(null)
   const [error, setError] = useState('')
@@ -67,7 +67,7 @@ export default function CmsHistoryDialog({ history, opener, busy, paused, onClos
     if (message) setError(message)
   }
 
-  return <CmsDialog titleId="history-title" opener={opener} busy={busy} paused={paused} onClose={onClose}>
+  return <CmsDialog titleId="history-title" opener={opener} onClose={onClose}>
     <div className="manager-card modal-content cms-history-panel">
       <h2 id="history-title">Historik – {history.item.namn}</h2>
       <section hidden={!!selected}>
@@ -93,13 +93,14 @@ export default function CmsHistoryDialog({ history, opener, busy, paused, onClos
           : <p>Versionen har samma innehåll som den aktuella.</p>)
           : !error && <p role="status">Laddar jämförelse…</p>}
         {error && <p role="alert">{error}</p>}
+        {writeLock && <p className="cms-field-help">{writeLock}</p>}
         <div className="cms-form-actions">
           {error && <button type="button" className="btn-secondary" onClick={() => {
             setComparison(null)
             setError('')
             setRetry(value => value + 1)
           }}>Hämta jämförelsen igen</button>}
-          <button type="button" className="btn-primary" disabled={busy || !!error || !comparison?.changes.length}
+          <button type="button" className="btn-primary" disabled={busy || !!writeLock || !!error || !comparison?.changes.length} title={writeLock || undefined}
             onClick={restore}>{busy ? 'Återställer…' : 'Återställ denna version'}</button>
         </div>
       </section>}

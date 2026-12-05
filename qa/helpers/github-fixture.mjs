@@ -74,5 +74,9 @@ export function fixture(branch = 'main') {
     throw Error('Unexpected fixture API request: ' + path)
   }
   const client = new GithubContent({ owner: 'example', repository: 'august-content-beta', token: 'fixture-secret', branch, fetch: fetcher })
-  return { client, state, calls, files: currentFiles, value: path => JSON.parse(blobs.get(currentFiles().get(path))) }
+  const entriesAt = ref => {
+    const files = trees.get(commits.get(ref).tree.sha)
+    return [...files].map(([path, id]) => [path, Buffer.from(blobs.get(id))])
+  }
+  return { client, state, calls, files: currentFiles, entriesAt, value: path => JSON.parse(blobs.get(currentFiles().get(path))) }
 }

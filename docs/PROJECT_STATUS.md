@@ -1,5 +1,29 @@
 # Projektstatus – August Bistro Static
 
+## Kodleverans för CMS-etapp 1–4 till Cloudflare-betan 2026-12-05
+
+Kodleveransen omfattar prestandabaslinjen, säkrare publicerings- och sparflöden samt snabbare navigering och läsningar. Betans kodworkflow bygger vidare med den redan publicerade innehållsrevisionen. [Cloudflare-workflowets körningar](https://github.com/antwreger/august_bistro_static/actions/workflows/deploy-cloudflare.yml).
+
+## CMS-etapp 4 genomförd lokalt 2026-12-05
+
+Sektionsbyten behåller arbetsytan och besökta vyer. Workern återanvänder verifierade Git-objekt och beräknar opublicerade ändringar separat från publiceringsstatus. Isolerade prov stödjer start av etapp 5 lokalt. Ingen driftsättning har gjorts. [Slutrapport](CMS_STAGE4_REPORT.md).
+
+## CMS-etapp 3 genomförd lokalt 2026-12-05
+
+Flaskåtgärder har egna lås, dokument behåller sin skrivgräns och Workern använder atomiska Git-kvitton för säkra omförsök och obekräftade svar. Samtliga tre återstående granskningsfynd är korrigerade på Worker-vägen. Isolerade regressioner stödjer start av etapp 4 lokalt. Ingen driftsättning har gjorts. [Slutrapport](CMS_STAGE3_REPORT.md).
+
+## CMS-revisionens P1-fynd åtgärdade lokalt 2026-12-05
+
+Två blockerande samtidighetsfel efter etapp 2 är åtgärdade lokalt. En osäker publicering behåller skrivspärren och den ursprungliga begäran tills jobbutfallet kan verifieras. Återställning av en flaska kontrollerar samma borttagningspost vid varje Git-omförsök. [Resultat och lokalt startbeslut](CMS_STAGE2_REPORT.md#p1-uppföljning-2026-12-05).
+
+## Koddriftsättning till befintlig Cloudflare-adress 2026-12-03
+
+Pushar till kodrepots `main` startar Cloudflare-driftsättningen med redan publicerat CMS-innehåll. Hela kedjan verifierades via manuell start av samma GitHub-arbetsflöde. Kod `b2d98ce` driftsattes med innehåll `f5dd7703`, och alla 70 tester passerade. CMS-publicering startas fortfarande i CMS. GitHub-nyckeln som används av `CLOUDFLARE_WORKFLOW_TOKEN` löper ut 2 januari 2027. [Verifierad körning](https://github.com/antwreger/august_bistro_static/actions/runs/47193627392).
+
+## Snabbare CMS-skrivningar driftsatta på Cloudflare 2026-12-03
+
+Kod `9b1890b` och den uppdaterade publiceringsworkflowen driftsattes från `dashboard-test` med tidigare publicerat innehåll `8dc22b7f`. Flaskor verifierades i CMS. Första Actions-körningen tog 79 sekunder efter jobbstart, inklusive 57 sekunder för installation med ny cachenyckel. Wrangler installerades på 11 sekunder och Actions sparade cachen. Skrivtiderna verifierades med isolerade testdata före driftsättning. [Publiceringskörning 47188989958](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47188989958).
+
 ## Publiceringsräknaren räknar enskilda CMS-poster 2026-12-03
 
 Kod `3611ea5` driftsattes med den tidigare publicerade innehållsversionen `2836d02d`. Publiceringsstatusen räknar tillagda, ändrade och borttagna poster i Aktuellt, Provningar och Matmenyn mot den publicerade versionen. Räknaren verifierades via betans CMS-API samt med isolerade tester lokalt. [Publiceringskörning 47185602915](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47185602915).

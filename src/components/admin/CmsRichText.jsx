@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import ReactQuill from 'react-quill-new'
 
 const toolbarLabels = {
@@ -17,8 +17,12 @@ const toolbarLabels = {
 }
 const textStyles = { 1: 'Rubrik 1', 2: 'Rubrik 2' }
 
-export default function CmsRichText({ label, labelId, editorRef, invalid, errorId, ...props }) {
+export default function CmsRichText({ label, labelId, editorRef, onEditorReady, invalid, errorId, ...props }) {
   const wrapper = useRef(null)
+  useEffect(() => {
+    const editor = editorRef?.current?.getEditor()
+    if (editor) return onEditorReady?.(editor)
+  }, [editorRef, onEditorReady])
   useLayoutEffect(() => {
     const root = wrapper.current?.querySelector('.ql-editor')
     if (!root) return

@@ -1,9 +1,13 @@
+import useCmsSectionRead from '../../hooks/useCmsSectionRead'
+import useCmsOperations from '../../hooks/useCmsOperations'
+import { useCmsConfirm, useCmsDiscard } from './CmsConfirmation'
+import { useCmsWriteLock } from './cmsWriteLock'
 import DrinkCard from '../DrinkCard'
 import { focusCmsWorkspaceTarget } from '../../utils/cmsWorkspaceFocus'
 import CmsSaveButton from './CmsSaveButton'
 import CmsWorkspaceHeader from './CmsWorkspaceHeader'
 import BottleList from './BottleList'
-import useCmsUnsavedChanges, { confirmDiscardChanges } from '../../hooks/useCmsUnsavedChanges'
+import useCmsUnsavedChanges from '../../hooks/useCmsUnsavedChanges'
 import '../../dryck.css'
 import LoadError from '../LoadError'
 import React, { useState, useEffect, useRef } from 'react'
@@ -88,7 +92,17 @@ function buildFormData(item = {}) {
   }
 }
 
-export default function BottleManager({ onHistory, onSaved, onDeletingChange, onDirtyChange, onSavingChange, workspace = false, pageActions }) {
+function mergeBottleUpdates(previous, changes) {
+  return Object.fromEntries(Object.entries(previous).map(([category, rows]) => [
+    category, [...rows.filter(row => !changes.some(([id]) => id === row.id)),
+      ...changes.flatMap(([id, groups]) => groups[category].filter(row => row.id === id))].sort(compareBottleNames),
+  ]))
+}
+
+export default function BottleManager({ onHistory, onSaved, onDeletingChange, onDirtyChange, onSavingChange, workspace = false, pageActions, bottleUpdates, restoring, hosted, reload, onReadRevision }) {
+  const confirm = useCmsConfirm()
+  const confirmDiscardChanges = useCmsDiscard()
+  const writeLock = useCmsWriteLock()
   const [loadState, setLoadState] = useState('loading')
   const [data, setData] = useState({ whiskey: [], rums: [] })
   const [activeTab, setActiveTab] = useState('whiskey')
@@ -97,7 +111,25 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
   // UI State
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
-  const [deletingId, setDeletingId] = useState(null)
+  const [pendingIds, setPendingIds] = useState({})
+  const pendingMutations = useRef(new Set())
+  const operations = useCmsOperations()
+  const seenUpdates = useRef(bottleUpdates)
+  const updatesDuringLoad = useRef(new Map())
+  const editBase = useRef(null)
+  const [failedDrafts, setFailedDrafts] = useState({})
+  const mutationLock = id => !!pendingIds[id] || !!restoring?.['bottles/' + id] ||
+    (hosted && operations.some(entry => entry.scope === 'bottles/' + id))
+  function setPending(id, action) {
+    if (action) pendingMutations.current.add(id)
+    else pendingMutations.current.delete(id)
+    setPendingIds(previous => {
+      const next = { ...previous }
+      if (action) next[id] = action
+      else delete next[id]
+      return next
+    })
+  }
   const [deleteError, setDeleteError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -115,32 +147,42 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
   const listTitle = useRef(null)
   const editorTitle = useRef(null)
   const editorOpener = useRef(null)
-  const dirty = isEditorOpen && JSON.stringify(formData) !== initialForm.current
+  const dirty = Object.keys(failedDrafts).length > 0 || (isEditorOpen && JSON.stringify(formData) !== initialForm.current)
   useCmsUnsavedChanges(dirty, onDirtyChange)
-  useEffect(() => { onSavingChange?.(saving) }, [saving, onSavingChange])
+  const pendingActions = Object.values(pendingIds)
+  const anySaving = saving || pendingActions.includes('save')
+  const anyDeleting = pendingActions.includes('delete')
+  useEffect(() => { onSavingChange?.(anySaving) }, [anySaving, onSavingChange])
+  useEffect(() => { onDeletingChange?.(anyDeleting) }, [anyDeleting, onDeletingChange])
   useEffect(() => {
-    if (!workspace || !message || deletingId !== null) return
+    const changed = Object.entries(bottleUpdates || {}).filter(([id, groups]) => seenUpdates.current?.[id] !== groups)
+    seenUpdates.current = bottleUpdates
+    if (!changed.length) return
+    if (loadState === 'loading') {
+      for (const [id, groups] of changed) updatesDuringLoad.current.set(id, groups)
+    } else setData(previous => mergeBottleUpdates(previous, changed))
+  }, [bottleUpdates, loadState])
+  useEffect(() => {
+    if (!workspace || !message || anyDeleting) return
     const timer = setTimeout(() => setMessage(''), 6000)
     return () => clearTimeout(timer)
-  }, [workspace, message, deletingId])
+  }, [workspace, message, anyDeleting])
   const hasEditingId = editingId !== null && editingId !== undefined
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  const loadData = async () => {
-    try {
-      const loaded = await getBottles({ activeOnly: false, admin: true })
-      setData(loaded)
+  useCmsSectionRead({
+    reload, blocked: isEditorOpen || anySaving || anyDeleting, onReadRevision,
+    load: signal => getBottles({ activeOnly: false, admin: true, signal }),
+    apply: loaded => {
+      const updates = [...updatesDuringLoad.current]
+      updatesDuringLoad.current.clear()
+      setData(updates.length ? mergeBottleUpdates(loaded, updates) : loaded)
       setLoadState('ready')
-    } catch (_err) {
-      setLoadState('error')
-    }
-  }
+    },
+    fail: () => setLoadState(current => current === 'ready' ? current : 'error'),
+  })
 
-  const closeEditor = () => {
-    if (!pendingSave.current && confirmDiscardChanges(dirty)) setIsEditorOpen(false)
+  const closeEditor = async () => {
+    if (!pendingSave.current && await confirmDiscardChanges(JSON.stringify(formData) !== initialForm.current)) setIsEditorOpen(false)
   }
 
   useEffect(() => {
@@ -181,40 +223,44 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
   // CRUD Operations
   const handleDelete = async (event, item) => {
     event.stopPropagation()
-    if (deletingId !== null || !window.confirm(`Vill du ta bort ${item.namn}?`)) return
-
-    if (workspace) listTitle.current?.focus()
-    const previousIndex = currentItems.findIndex(bottle => bottle.id === item.id)
-    setDeletingId(item.id)
-    onDeletingChange?.(true)
+    if (writeLock || mutationLock(item.id) || pendingMutations.current.has(item.id) || (!workspace && anyDeleting)) return
+    const opener = event.currentTarget
+    if (!await confirm(`Vill du ta bort ${item.namn}?`) || pendingMutations.current.has(item.id)) return
+    setPending(item.id, 'delete')
+    if (workspace) requestAnimationFrame(() => {
+      if (document.activeElement === opener || document.activeElement === document.body) {
+        focusCmsWorkspaceTarget(listTitle.current)
+      }
+    })
     setDeleteError('')
     setMessage(`Tar bort ${item.namn}…`)
-    setData(previous => ({
-      ...previous,
-      [activeTab]: previous[activeTab].filter(bottle => bottle.id !== item.id),
-    }))
+    const omitBottle = previous => Object.fromEntries(Object.entries(previous).map(([category, rows]) => [
+      category, rows.filter(bottle => bottle.id !== item.id),
+    ]))
+    if (!workspace) setData(omitBottle)
     try {
-      await deleteTenantItem(item.id, item.revision)
+      await deleteTenantItem(item.id, item.revision, workspace ? AbortSignal.timeout(60000) : undefined, item.namn)
+      if (workspace) setData(omitBottle)
       setExpandedId(previous => previous === item.id ? null : previous)
       setMessage(`${item.namn} har tagits bort i dashboarden.`)
       onSaved?.()
     } catch (error) {
-      setData(previous => ({
-        ...previous,
-        [activeTab]: [...previous[activeTab].slice(0, previousIndex), item, ...previous[activeTab].slice(previousIndex)],
-      }))
       setMessage('')
-      setDeleteError(error.message || 'Kunde inte ta bort flaskan.')
-    } finally {
-      setDeletingId(null)
-      onDeletingChange?.(false)
-    }
+      if (!error.unconfirmed) setDeleteError(error.message)
+      if (!workspace) {
+        try {
+          const groups = await getBottles({ activeOnly: false, admin: true })
+          setData(previous => mergeBottleUpdates(previous, [[item.id, groups]]))
+        } catch { setDeleteError('Borttagningen kunde inte bekräftas.') }
+      }
+    } finally { setPending(item.id, null) }
   }
 
   const openAddEditor = event => {
     editorOpener.current = event.currentTarget
     setMessage('')
     setEditingId(null)
+    editBase.current = null
     const next = buildFormData()
     initialForm.current = JSON.stringify(next)
     newItemId.current = crypto.randomUUID()
@@ -225,8 +271,10 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
 
   const openEditEditor = (event, item) => {
     event.stopPropagation()
+    if (mutationLock(item.id)) return
     editorOpener.current = event.currentTarget
     setMessage('')
+    editBase.current = item
     setEditingId(item.id)
     const next = buildFormData(item)
     initialForm.current = JSON.stringify(next)
@@ -241,11 +289,10 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (pendingSave.current) return
+    const id = hasEditingId ? editingId : newItemId.current
+    if (writeLock || pendingSave.current || mutationLock(id) || pendingMutations.current.has(id)) return
     setSaveError('')
-    const existingItem = hasEditingId
-      ? currentItems.find((item) => item.id === editingId)
-      : null
+    const existingItem = editBase.current
     const existingFormData = existingItem ? buildFormData(existingItem) : null
     const identityChanged = existingFormData
       ? ['destilleri', 'serie', 'flaska'].some(
@@ -283,12 +330,24 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
       buteljerare: formData.buteljerare,
       stil: formData.stil,
       isActive: formData.isActive,
-      id: hasEditingId ? editingId : newItemId.current,
+      id,
       revision: existingItem?.revision,
     }
 
-    pendingSave.current = true
-    setSaving(true)
+    const draft = { formData, base: existingItem, category: activeTab, initial: initialForm.current }
+    setPending(id, 'save')
+    if (workspace) {
+      setIsEditorOpen(false)
+      setMessage(`Sparar ${bottleName}…`)
+      setFailedDrafts(previous => {
+        const next = { ...previous }
+        delete next[id]
+        return next
+      })
+    } else {
+      pendingSave.current = true
+      setSaving(true)
+    }
     try {
       const saved = await saveBottle(itemToSave, activeTab === 'whiskey' ? 'whiskey' : 'rum')
       setData(previous => {
@@ -297,15 +356,32 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
           : [saved, ...previous[activeTab]]
         return { ...previous, [activeTab]: workspace ? updated.sort(compareBottleNames) : updated }
       })
-      setIsEditorOpen(false)
+      if (!workspace) setIsEditorOpen(false)
       if (workspace) setMessage(`${saved.namn} sparades.`)
       onSaved?.()
     } catch (error) {
-      setSaveError(error.message || 'Kunde inte spara. Dina ändringar finns kvar i formuläret.')
+      if (workspace) {
+        setMessage('')
+        setFailedDrafts(previous => ({ ...previous, [id]: { ...draft, name: bottleName, error: error.unconfirmed ? undefined : error.message } }))
+      } else setSaveError(error.message || 'Kunde inte spara. Dina ändringar finns kvar i formuläret.')
     } finally {
+      setPending(id, null)
       pendingSave.current = false
       setSaving(false)
     }
+  }
+
+  function reopenDraft(id, draft, event) {
+    if (mutationLock(id)) return
+    editorOpener.current = event.currentTarget
+    editBase.current = draft.base
+    initialForm.current = draft.initial
+    newItemId.current = id
+    setEditingId(draft.base?.id ?? null)
+    setActiveTab(draft.category)
+    setFormData(draft.formData)
+    setSaveError(draft.error)
+    setIsEditorOpen(true)
   }
 
   const editorLabel = `${hasEditingId ? 'Redigera flaska' : 'Lägg till flaska'} (${activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})`
@@ -522,7 +598,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
           >
             Avbryt
           </button>
-          <CmsSaveButton saving={saving} />
+          <CmsSaveButton saving={saving} disabled={mutationLock(editingId || newItemId.current)} />
         </div>
       </fieldset>
     </form>
@@ -530,9 +606,23 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
 
   return (
     <div className="admin-content-area max-width-container">
+      {workspace && !isEditorOpen && Object.entries(failedDrafts).map(([id, draft]) => <div key={id} className="manager-card">
+        <p role="status">{draft.name} · {draft.error || 'Utkastet är kvar.'}</p>
+        <div className="cms-form-actions">
+          <button type="button" className="btn-secondary" disabled={mutationLock(id)} onClick={event => reopenDraft(id, draft, event)}>Öppna utkastet</button>
+          <button type="button" className="btn-secondary" onClick={async () => {
+            if (!await confirmDiscardChanges(true)) return
+            setFailedDrafts(previous => {
+              const next = { ...previous }
+              delete next[id]
+              return next
+            })
+          }}>Ta bort utkastet</button>
+        </div>
+      </div>)}
       {workspace ? <BottleList
         visible={!isEditorOpen} titleRef={listTitle} activeTab={activeTab} categorySize={currentItems.length}
-        searchTerm={searchTerm} items={filteredItems} expandedId={expandedId} deleting={deletingId !== null}
+        searchTerm={searchTerm} items={filteredItems} expandedId={expandedId} isLocked={mutationLock} pendingAction={id => pendingIds[id]} deleteBlocked={!!writeLock}
         onCategoryChange={setActiveTab} onSearch={setSearchTerm} onPreview={toggleExpand}
         onAdd={openAddEditor} onEdit={openEditEditor} onHistory={onHistory} onDelete={handleDelete}
         deleteError={deleteError} status={message} formatAge={formatBottleAge} pageActions={pageActions}
@@ -640,7 +730,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
                   <button aria-label="Ta bort"
                     type="button"
                     className="btn-icon text-alert"
-                    disabled={deletingId !== null}
+                    disabled={anyDeleting || mutationLock(item.id)}
                     onClick={(e) => handleDelete(e, item)}
                     title="Ta bort"
                   >

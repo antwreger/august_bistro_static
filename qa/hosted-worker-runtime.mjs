@@ -34,11 +34,27 @@ try {
   const headers={Cookie:cookie,Origin:origin,'Content-Type':'application/json','X-CMS-CSRF':csrfToken}
   const itemsResponse=await call('/_cms/items',{headers})
   assert.equal(itemsResponse.status,200,await itemsResponse.clone().text())
+  const reuseStart=f.calls.length
+  const [inventory, summary]=await Promise.all([
+    call('/_cms/items',{headers}),call('/_cms/publication?detail=summary',{headers}),
+  ])
+  assert.equal(inventory.status,200)
+  const status=await summary.json()
+  assert.equal(inventory.headers.get('X-CMS-Read-Revision'),status.revisions.bottles)
+  assert.equal(Object.hasOwn(status,'pendingCount'),false)
+  assert.equal(f.calls.slice(reuseStart).length,4)
+  assert.ok(f.calls.slice(reuseStart).every(call=>!call.path || call.path==='/git/ref/heads/'+branch))
   assert.equal((await call('/_cms/content/contact',{method:'PUT',headers:{...headers,'X-CMS-CSRF':'bad'},body:'{}'})).status,403)
   const current=await f.client.readJson(await f.client.snapshot(),'content/news.json')
-  const result=await call('/_cms/content/news',{method:'PUT',headers,body:JSON.stringify({revision:current.revision,value:{items:[{id:'runtime-post',title:'Test',date:'2026-12-01',content:'<p onclick="bad()">Åäö<script>bad()</script><a href="javascript:bad()">Länk</a><img src="https://evil.test/image.png"><strong>Text</strong></p>'}]}})})
+  const operationId=crypto.randomUUID()
+  const result=await call('/_cms/content/news',{method:'PUT',headers:{...headers,'X-CMS-Operation':operationId},body:JSON.stringify({revision:current.revision,value:{items:[{id:'runtime-post',title:'Test',date:'2026-12-01',content:'<p onclick="bad()">Åäö<script>bad()</script><a href="javascript:bad()">Länk</a><img src="https://evil.test/image.png"><strong>Text</strong></p>'}]}})})
   assert.equal(result.status,200,await result.clone().text())
-  const clean=(await result.json()).value.items[0].content
+  const saved=await result.json()
+  const clean=saved.value.items[0].content
+  const operationReport=await call('/_cms/operations/'+operationId,{headers})
+  assert.equal(operationReport.status,200)
+  assert.equal((await operationReport.json()).result.revision,saved.revision)
+  assert.equal((await mf.dispatchFetch(origin+'/_cms/operations/'+operationId)).status,403)
   assert.match(clean,/Åäö/); assert.match(clean,/<strong>Text<\/strong>/)
   for(const unsafe of ['onclick','script','javascript:','evil.test']) assert.equal(clean.includes(unsafe),false)
   const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z5fsAAAAASUVORK5CYII=','base64')
@@ -51,5 +67,5 @@ try {
   assert.equal(publication.status,202,await publication.clone().text())
   assert.equal((await publication.json()).running,true)
   if(process.env.QA_SITE_DIR) await (await import('./helpers/hosted-browser.mjs')).runBrowser({mf,jwt,f,origin})
-  console.log(JSON.stringify({runtime:'Cloudflare workerd / Miniflare',signedAccess:true,sessionCsrf:true,nativeHtmlRewriter:true,privateMedia:true,separatePublicationDispatch:true,unexpectedOutboundRequests:0}))
+  console.log(JSON.stringify({runtime:'Cloudflare workerd / Miniflare',signedAccess:true,sessionCsrf:true,nativeHtmlRewriter:true,privateMedia:true,warmAuthorizedReadReuse:true,separatePublicationDispatch:true,unexpectedOutboundRequests:0}))
 } finally { await mf.dispose() }

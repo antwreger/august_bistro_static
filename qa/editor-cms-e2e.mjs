@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
 import { mkdtemp, cp, symlink, readFile, mkdir, writeFile, rm } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
@@ -10,7 +11,7 @@ import { createLocalCmsServer } from '../scripts/cms/local-server.mjs'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const root = process.cwd(), out = resolve(process.env.QA_OUT || 'qa/editor-cms')
 await mkdir(out, { recursive: true })
-const temporary = await mkdtemp(resolve('../../work/cms-e2e-'))
+const temporary = await mkdtemp(join(tmpdir(), 'cms-e2e-'))
 const project = join(temporary, 'project')
 await mkdir(project)
 for (const name of ['src', 'astro', 'build', 'astro.config.mjs', 'package.json']) await cp(join(root, name), join(project, name), { recursive: true })
@@ -63,6 +64,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   await context.route('**/*', route => {
     const url = new URL(route.request().url())
+    if (['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) return route.fulfill({ status: 204 })
     if (!['127.0.0.1', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) { results.requests.push(route.request().url()); return route.abort() }
     return route.continue()
   })
@@ -110,9 +112,9 @@ try {
   assert.ok((await readFile(join(publisher.output, 'images/cms', uploadedName))).length > 0)
   await page.screenshot({ path: join(out, 'news-desktop.png'), fullPage: false })
   const newsCard = page.locator('.cms-editorial-list > li').filter({ has: page.getByRole('heading', { name: 'QA-editorartikel', exact: true }) })
-  page.once('dialog', dialog => dialog.accept())
   await newsCard.getByRole('button', { name: /^Fler åtgärder/ }).click()
   await newsCard.getByRole('button', { name: 'Ta bort', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Bekräfta borttagning' }).getByRole('button', { name: 'Ta bort', exact: true }).click()
   await newsCard.waitFor({ state: 'detached' })
   await page.locator('#cms-publication-state').getByText('1 opublicerad ändring', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Publicera lokalt', exact: true }).click()
@@ -163,9 +165,9 @@ try {
   await page.getByLabel('Pris (kr)', { exact: true }).waitFor({ state: 'detached' })
   await addTasting.waitFor({ state: 'visible' })
   assert.equal((await store.readDocument('tastings')).value.items.find(item => item.id === tasting.id).price, 325)
-  page.once('dialog', dialog => dialog.accept())
   await tastingCard.getByRole('button', { name: /^Fler åtgärder/ }).click()
   await tastingCard.getByRole('button', { name: 'Ta bort', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Bekräfta borttagning' }).getByRole('button', { name: 'Ta bort', exact: true }).click()
   await tastingCard.waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Fler åtgärder för provningar', exact: true }).click()
   await page.getByRole('button', { name: 'Historik', exact: true }).click()
