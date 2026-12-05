@@ -81,7 +81,7 @@ En oberoende granskning av `048d00f` bekräftade NO-GO. Inom de kontrollerade v�
 
 Ett svar med bara id räknas nu som ett mottaget anrop men inte som en bekräftelse. Slutsteget bekräftar det genom att läsa den exakta betjänande versionen med samma läsbudget. Om versionen inte syns misslyckas jobbet, och spärren ligger kvar utan en andra aktivering. Ett avslag på 401 eller 403 har ännu inte observerats på riktigt.
 
-Lokalt passerade 143 ordinarie tester, 23 återhämtningstester, byggintegrationen och Astro-bygget. Nya tester omfattar fördröjd synlighet efter förlorat svar, uttömd läsbudget med kvarstående spärr, svar som inte går att tolka, loggning utan känsliga värden och grenspärren i mallen. Fas A är klar när rättningen för svar med bara id har driftsatts och en körning har nått den bekräftade grenen.
+Lokalt passerade 143 ordinarie tester, 23 återhämtningstester, byggintegrationen och Astro-bygget. Nya tester omfattar fördröjd synlighet efter förlorat svar, uttömd läsbudget med kvarstående spärr, svar som inte går att tolka, loggning utan känsliga värden och grenspärren i mallen. Kod `4fc001c` driftsattes därefter och nådde den bekräftade grenen för första gången. Cloudflares deployment-id `caaec2dd-fa22-43c1-9f49-6352563f0715` var samma i aktiveringssvaret och i den aktiva driftsättningen. Version `277be7ae-4129-4609-9ec2-e97fa98336ce` betjänar innehållsrevision `3adca03`. Fas A är genomförd. Kvar för GO är att begränsa Cloudflare-nyckeln och fas B–E med R2-pekaren. [Bekräftad koddriftsättning](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47572775320)
 
 ## Prestanda
 
