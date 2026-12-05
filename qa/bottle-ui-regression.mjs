@@ -82,7 +82,7 @@ try {
   await click(document.querySelector('[aria-label="Ta bort"]'))
   assert.deepEqual(globalThis.deleteCalls.at(-1), { id: 'a', revision: 'saved' })
   assert.deepEqual([...document.querySelectorAll('.bottle-summary h2')].map(heading => heading.textContent), ['Beta'])
-  assert.match(document.querySelector('.tab-btn.active').textContent, /Whiskey \(1\)/)
+  assert.match(document.querySelector('.tab-btn.active').textContent, /Whisky \(1\)/)
   assert.equal(document.querySelector('[role="alert"]'), null)
   console.log('PASS deletion removes the card immediately, restores it on failure and keeps it removed on success')
   await act(() => root.unmount())

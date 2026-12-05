@@ -19,8 +19,8 @@ export function getStaticPaths() {
 const { items, currentPage } = Astro.props
 ---
 <PublicLayout
-  title={`Whiskeyprovning nära göteborg${currentPage > 1 ? ` – sida ${currentPage}` : ''}`}
-  description="Boka whiskey- och romprovningar hos August Bistro. Utforska ett stort utbud av whisky och rom i en personlig bistromiljö nära Göteborg."
+  title={`Whiskyprovning nära göteborg${currentPage > 1 ? ` – sida ${currentPage}` : ''}`}
+  description="Boka whisky- och romprovningar hos August Bistro. Utforska ett stort utbud av whisky och rom i en personlig bistromiljö nära Göteborg."
   canonicalPath={tastingPageHref(currentPage)}
 >
   <div class="app-root">

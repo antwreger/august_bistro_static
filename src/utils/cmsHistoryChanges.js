@@ -25,7 +25,7 @@ const fields = {
 function display(value, key) {
   if (value === null || value === undefined || value === '') return '—'
   if (key === 'isActive') return value ? 'Synlig' : 'Dold'
-  if (key === 'category') return value === 'rum' ? 'Rom' : 'Whiskey'
+  if (key === 'category') return value === 'rum' ? 'Rom' : 'Whisky'
   if (key === 'content' || key === 'details') {
     const fragment = document.createElement('template')
     fragment.innerHTML = value

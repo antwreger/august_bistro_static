@@ -22,7 +22,7 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
           </li>
           <li>
             <Link to={{ pathname: '/dryck', hash: '#catalogue' }} aria-current={current('/dryck')}>
-              Whiskey & Rom
+              Whisky & Rom
             </Link>
           </li>
           <li>

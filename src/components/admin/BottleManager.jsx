@@ -384,7 +384,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
     setIsEditorOpen(true)
   }
 
-  const editorLabel = `${hasEditingId ? 'Redigera flaska' : 'Lägg till flaska'} (${activeTab === 'whiskey' ? 'Whiskey' : 'Rom'})`
+  const editorLabel = `${hasEditingId ? 'Redigera flaska' : 'Lägg till flaska'} (${activeTab === 'whiskey' ? 'Whisky' : 'Rom'})`
 
   if (loadState !== 'ready') return loadState === 'error' ? <LoadError /> : <p role="status">Laddar…</p>
 
@@ -634,7 +634,7 @@ export default function BottleManager({ onHistory, onSaved, onDeletingChange, on
               className={`tab-btn ${activeTab === 'whiskey' ? 'active' : ''}`}
               onClick={() => setActiveTab('whiskey')}
             >
-              Whiskey ({data.whiskey.length})
+              Whisky ({data.whiskey.length})
             </button>
             <button
               className={`tab-btn ${activeTab === 'rums' ? 'active' : ''}`}

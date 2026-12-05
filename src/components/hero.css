@@ -5,7 +5,7 @@
 }
 
 /* Stacked, equal-width CTA group. width: fit-content sizes the
-   group to its widest child ("Whiskey & Rom"); align-items: stretch
+   group to its widest child ("Whisky & Rom"); align-items: stretch
    then makes the shorter "Meny" button match that same width. The
    .btn base rule's own margin-top is neutralized below so the
    group's gap is the only thing controlling button-to-button

@@ -3,7 +3,7 @@ import { ChevronRight, Edit2, Ellipsis, Plus, Search, X } from 'lucide-react'
 import DrinkCard from '../DrinkCard'
 import CmsPageHeader from './CmsPageHeader'
 
-const categories = [['whiskey', 'Whiskey'], ['rums', 'Rom']]
+const categories = [['whiskey', 'Whisky'], ['rums', 'Rom']]
 
 export default function BottleList({
   visible, titleRef, activeTab, onCategoryChange, categorySize, searchTerm, onSearch,

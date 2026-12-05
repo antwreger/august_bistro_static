@@ -45,9 +45,9 @@ export default function DryckesprovningarPage() {
   return (
     <div className="app-root">
       <Seo
-        title="Whiskeyprovning nära göteborg"
-        description="Boka whiskey- och romprovningar hos August Bistro. Utforska ett stort utbud av whisky och rom i en personlig bistromiljö nära Göteborg."
-        keywords="whiskeyprovning Göteborg, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
+        title="Whiskyprovning nära göteborg"
+        description="Boka whisky- och romprovningar hos August Bistro. Utforska ett stort utbud av whisky och rom i en personlig bistromiljö nära Göteborg."
+        keywords="whiskyprovning Göteborg, romprovning Göteborg, dryckesprovning Göteborg, August Bistro, whiskybar"
       />
       <Header />
       <main>

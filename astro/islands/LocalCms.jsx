@@ -702,7 +702,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
                   <div>
                     <p className="deleted-bottle-name">{item.name}</p>
                     <p className="deleted-bottle-meta">
-                      {item.category === 'rum' ? 'Rom' : 'Whiskey'} · <time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Stockholm' })}</time>
+                      {item.category === 'rum' ? 'Rom' : 'Whisky'} · <time dateTime={item.deletedAt}>{new Date(item.deletedAt).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Stockholm' })}</time>
                     </p>
                   </div>
                   <button type="button" className="btn-secondary deleted-bottle-restore" disabled={!!writeLock || !!restoring[`bottles/${item.id}`] || operations.some(entry => entry.scope === `bottles/${item.id}`)} title={writeLock || undefined}

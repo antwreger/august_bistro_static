@@ -217,13 +217,13 @@ export default function CatalogueView({ data, loading = false, loadError = false
           <div className="dryck-content-container">
             <div className="dryck-intro">
               <h1>
-                {categoryFilter === 'whiskey' && 'Whiskey'}
+                {categoryFilter === 'whiskey' && 'Whisky'}
                 {categoryFilter === 'rom' && 'Rom'}
-                {categoryFilter === 'all' && <>Whiskey &amp; Rom</>}
+                {categoryFilter === 'all' && <>Whisky &amp; Rom</>}
               </h1>
               {categoryFilter === 'whiskey' && (
                 <p>
-                  Utforska vårt noggrant utvalda sortiment av whiskey,
+                  Utforska vårt noggrant utvalda sortiment av whisky,
                   eller boka en av våra uppskattade provningar.
                 </p>
               )}
@@ -235,7 +235,7 @@ export default function CatalogueView({ data, loading = false, loadError = false
               )}
               {categoryFilter === 'all' && (
                 <p>
-                  Utforska vårt noggrant utvalda sortiment av whiskey och
+                  Utforska vårt noggrant utvalda sortiment av whisky och
                   rom, eller boka en av våra uppskattade provningar.
                 </p>
               )}
@@ -261,7 +261,7 @@ export default function CatalogueView({ data, loading = false, loadError = false
                     aria-pressed={categoryFilter === 'whiskey'}
                     onClick={() => { setCategoryFilter('whiskey') }}
                   >
-                    Whiskey
+                    Whisky
                   </button>
                   <button
                     type="button"
@@ -398,7 +398,7 @@ export default function CatalogueView({ data, loading = false, loadError = false
 
             {categoryFilter === 'whiskey' && (
               <h2 className="dryck-cat-title">
-                Whiskey <span className="dryck-cat-count">{whiskey.length}</span>
+                Whisky <span className="dryck-cat-count">{whiskey.length}</span>
                 {isFiltered && (
                   <span className="dryck-cat-filtered">
                     Visar {filteredWhiskey.length}
@@ -433,7 +433,7 @@ export default function CatalogueView({ data, loading = false, loadError = false
                       onClick={() => setWhiskeyOpen(!whiskeyOpen)}
                       aria-expanded={whiskeyOpen}
                     >
-                      Whiskey{' '}
+                      Whisky{' '}
                       <span className="dryck-cat-count">
                         {whiskey.length}
                       </span>

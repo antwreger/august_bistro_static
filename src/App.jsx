@@ -45,7 +45,7 @@ export default function App() {
   return (
     <div className="app-root">
       <Seo
-        title="Whiskeyprovning och Bistro i Kungälv"
+        title="Whiskyprovning och Bistro i Kungälv"
         description="Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky."
         keywords="whiskybar Kungälv, whisky Göteborg, whiskyprovning, bistro Kungälv, August Bistro, ett stort utbud av whisky"
         jsonLd={localBusinessSchema}

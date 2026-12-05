@@ -38,13 +38,13 @@ export default function NewsListing({ news, currentPage = 1, loadError = false, 
           <ul>{past.slice(0, 3).map(item => <li key={item.id}><a href={`/tasting/${item.id}`}><span>{longDate(item.date)}</span> <b>{item.title}</b></a></li>)}</ul>
         </div>}
         <p className="tastings-page__private">Vi tar mycket gärna emot privata abonneringar. <a href="/#findus">Kontakta oss</a> för att planera er tillställning.</p>
-        <div className="btn_row"><a href="/dryck#catalogue" className="btn">Whiskey &amp; Rom</a></div>
+        <div className="btn_row"><a href="/dryck#catalogue" className="btn">Whisky &amp; Rom</a></div>
       </div>
     </section>
   }
   const image = background
   return <section className={`news-section${tastings ? '' : ' aktuellt-section'}`} id="news">
-    <BackgroundImage src={image.src || image} alt="whiskeyflaska på august bistro precis utanför göteborg" dim={0.65}>
+    <BackgroundImage src={image.src || image} alt="whiskyflaska på august bistro precis utanför göteborg" dim={0.65}>
       <div className="news-content aktuellt-content">
         <div className="news-text-content">
           <div className="news-header"><h1>{tastings ? 'Kommande dryckesprovningar' : 'Aktuellt hos August Bistro'}</h1></div>
