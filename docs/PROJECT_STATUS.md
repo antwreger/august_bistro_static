@@ -1,8 +1,8 @@
 # Projektstatus – August Bistro Static
 
-## Återhämtning efter CMS-publicering, lokal uppföljning 2026-12-05
+## Återhämtningsfix driftsatt på den statiska betan 2026-12-05
 
-En uppladdad version kan återtas säkert före aktivering. Efter ett förlorat aktiveringssvar krävs matchande aktiv Worker-version eller en verifierad avvisning. Nya tester och den uppdelade workflowmallen är verifierade lokalt. Betan kör fortsatt den tidigare driftsatta versionen. Etapp 6 har fortsatt NO-GO vid ett permanent oavgjort utfall. [Återhämtningsrapport](CMS_STAGE5_REPORT.md#lokal-uppföljning-av-återhämtning-2026-12-05).
+Betan verifierade att en uppladdad version kan återtas före aktivering och att ett försenat jobb därefter stoppas. Den vanliga publiceringen bekräftar ett tvetydigt svar mot exakt aktiv Worker-version. Kod `dedb4b9` återställde betans ursprungliga innehållsfingeravtryck efter provet. Etapp 6 har fortsatt NO-GO vid ett permanent oavgjort utfall. [Återhämtningsrapport](CMS_STAGE5_REPORT.md#uppföljning-av-återhämtning-2026-12-05) · [Avslutande verifiering](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47563917873).
 
 ## CMS-etapp 5 driftsatt på den statiska betan 2026-12-05
 
