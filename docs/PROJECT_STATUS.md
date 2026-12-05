@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Stavningen whisky på betan 2026-12-06
+
+All synlig text på sajten och i CMS skriver nu "Whisky". URL:er och datanycklar (`?category=whiskey`) och egennamn som W.D. O'Connell Whiskey Merchants är oförändrade. Kod `5fa1e94` driftsattes på betan. [Publiceringskörning 47582750339](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47582750339).
+
 ## Designrevisionens åtgärder på betan 2026-12-06
 
 Alla P1-, P2- och P3-åtgärder från den oberoende designrevisionen samt brödsmulan i CMS (C-12) är genomförda: rubrik- och avståndssystem, kontrollhöjder, hörnradier, datumformat och sammanslagna CMS-tokens. Filterknappen är oförändrad. Kod `3ada7ae` driftsattes på betan med befintligt innehåll från `dashboard-test`. Kodrepots bevakningssteg fick 404 direkt efter start, men själva publiceringen lyckades. Verifierat med `npm test` (143), `npm run build` och webbläsarkontroller i 320–1280 px. augustbistro.se är orörd. [Publiceringskörning 47581326499](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47581326499).
