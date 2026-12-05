@@ -69,6 +69,16 @@ Nästa publicering tog 90 sekunder från jobbstart och låste revision `36bf8eb`
 
 **Kvarstående NO-GO.** Cloudflares dokumenterade aktiveringsanrop visar inget villkor mot föregående driftsättning som gör det säkert att frigöra en reservation när utfallet förblir okänt. För ett GO återstår bekräftad återhämtning utan en senare risk för att äldre innehåll tar över. [API-kontraktet för aktivering](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/create/)
 
+## Väg till GO, fas A 2026-12-05
+
+En oberoende granskning av `048d00f` bekräftade NO-GO. Inom de kontrollerade vägarna hittades ingen väg där äldre innehåll ersätter en nyare verifierad revision. Tre fynd kvarstår.
+
+- **Den bekräftade aktiveringsgrenen har aldrig nåtts på betan.** Båda riktiga aktiveringarna gick till catch-blocket, och slutkörningen klarade sig bara genom avstämningen. Cloudflares dokumenterade svar har samma form som parsern kräver, så orsaken är okänd. Slutsteget loggar nu en sammanfattning av ett obekräftat svar: status, typer, nycklar, felkoder och om versionen matchar. Sammanfattningen innehåller inga nycklar eller innehållsvärden. Avstämningen läser nu den aktiva driftsättningen upp till sex gånger med fem sekunders mellanrum. Den skickar aldrig en andra aktivering. [Aktiveringsanrop](../scripts/beta-active-deployment.mjs) · [Avstämning](../scripts/beta-publication-claim.mjs)
+- **Kontrollen kunde kringgås via innehållsrepots `main`.** Där ligger en äldre workflow med direkt `wrangler deploy`. GitHub kräver en kopia av workflowfilen på standardbranchen för att dispatch ska fungera, så filen kan inte tas bort. Mallen har nu ett första steg som stoppar alla brancher utom `dashboard-test` innan någon hemlighet används. Samma mall ska installeras på både `main` och `dashboard-test`. [Workflowmallen](../cloudflare/content-repository/publish-beta.yml)
+- **Det oavgjorda läget saknar fortfarande en lösning som CMS kan avgöra.** Cloudflares API för att skapa en driftsättning har inget villkor mot föregående driftsättning. Den rekommenderade vägen är oföränderliga artefakter i R2 och en aktiv pekare som skrivs med S3 `PutObject` och `If-Match`. Pekaren har en unik generation och ett unikt `writeId`, och en avstämning skrivs som en villkorad spärr. Detta är fas B–E och har inte påbörjats.
+
+Lokalt passerade 141 ordinarie tester, 21 återhämtningstester, byggintegrationen och Astro-bygget. Nya tester omfattar fördröjd synlighet efter förlorat svar, uttömd läsbudget med kvarstående spärr, svar som inte går att tolka, loggning utan känsliga värden och grenspärren i mallen. Inget är driftsatt. Fas A är klar först när en riktig körning har gett ett loggat svar och mallen är installerad på båda brancherna.
+
 ## Prestanda
 
 Varje rad har 20 syntetiska mätningar med 183 initiala flaskor och 20 ms simulerad GitHub-latens per anrop. Status mäts på samma Git-HEAD efter uppvärmning. Sparprovet skapar en egen flaska per mätning. GitHub-kolumnen visar p50/p95 för antal anrop.

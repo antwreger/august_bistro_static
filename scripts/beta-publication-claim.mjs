@@ -48,7 +48,18 @@ export async function authorizeBetaDeploy(env, config, fetcher = fetch, versionI
   return git
 }
 
-export async function activateBetaDeploy(env, config, versionId, fetcher = fetch) {
+// Reads only. A missing or malformed activation reply may still become visible after a short delay.
+export async function awaitServingRelease(token, release, branch, fetcher = fetch, { attempts = 6, delayMs = 5000, sleep = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const active = await activeBetaVersion(token, fetcher).catch(() => null)
+    if (active?.versionMetadata && uuid.test(active.deploymentId || '') && active.bindings.BETA_CONTENT_BRANCH === branch &&
+        releaseIsServing(release, { ...active.bindings, CF_VERSION_METADATA: { id: active.id } })) return active
+    if (attempt < attempts) await sleep(delayMs)
+  }
+  return null
+}
+
+export async function activateBetaDeploy(env, config, versionId, fetcher = fetch, reconcile = {}) {
   if (!uuid.test(versionId || '')) throw Error('Invalid uploaded Worker version.')
   const { CMS_RELEASE_ID: id, CLOUDFLARE_API_TOKEN: token } = env
   const git = await authorizeBetaDeploy(env, config, fetcher, versionId)
@@ -59,14 +70,12 @@ export async function activateBetaDeploy(env, config, versionId, fetcher = fetch
     result = await activateBetaVersion(token, { id, versionId }, fetcher)
   } catch (error) {
     // The deploy may already be live even when the response is absent or malformed.
-    const active = await activeBetaVersion(token, fetcher).catch(() => null)
     const release = {
       id, versionId, commit: config.vars.PUBLISHED_CONTENT_COMMIT,
       fingerprint: config.vars.PUBLISHED_CONTENT_FINGERPRINT, requestId: config.vars.PUBLISHED_REQUEST_ID,
     }
-    if (!active?.versionMetadata || !uuid.test(active.deploymentId || '') ||
-        active.bindings.BETA_CONTENT_BRANCH !== env.BETA_CONTENT_BRANCH ||
-        !releaseIsServing(release, { ...active.bindings, CF_VERSION_METADATA: { id: active.id } })) throw error
+    const active = await awaitServingRelease(token, release, env.BETA_CONTENT_BRANCH, fetcher, reconcile)
+    if (!active) throw error
     return { deploymentId: active.deploymentId, reconciled: true }
   }
   if (result.rejectionStatus) {

@@ -54,7 +54,13 @@ export async function activateBetaVersion(token, { id, versionId }, fetcher = fe
       annotations: { 'workers/message': 'CMS beta release ' + id },
     }),
   })
-  const body = await response.json()
+  let body
+  try {
+    body = await response.json()
+  } catch (error) {
+    console.error('Unconfirmed activation reply: ' + JSON.stringify({ status: response.status, bodyType: 'unparseable' }))
+    throw error
+  }
   if (activationRejected(response.status) && body.success === false && body.result == null &&
       Array.isArray(body.errors) && body.errors.length && body.errors.every(error => error?.code === 10000)) {
     return { rejectionStatus: response.status }
@@ -63,7 +69,33 @@ export async function activateBetaVersion(token, { id, versionId }, fetcher = fe
   if (!response.ok || body.success !== true || !uuid.test(body.result?.id || '') ||
       !Array.isArray(delivered) || delivered.length !== 1 || delivered[0]?.version_id !== versionId ||
       delivered[0]?.percentage !== 100) {
+    // Evidence for the reply contract. The summary holds no tokens, bindings or content.
+    console.error('Unconfirmed activation reply: ' + JSON.stringify(describeActivationReply(response.status, body, versionId)))
     throw Error('Cloudflare did not confirm the requested activation.')
   }
   return { deploymentId: body.result.id }
+}
+
+const typeOf = value => value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value
+
+export function describeActivationReply(status, body, versionId) {
+  const result = body?.result, versions = result?.versions
+  return {
+    status,
+    bodyType: typeOf(body),
+    success: typeOf(body?.success) === 'boolean' ? body.success : typeOf(body?.success),
+    errorCodes: Array.isArray(body?.errors) ? body.errors.map(error => Number.isInteger(error?.code) ? error.code : typeOf(error?.code)).slice(0, 10) : typeOf(body?.errors),
+    resultType: typeOf(result),
+    resultKeys: result && typeof result === 'object' && !Array.isArray(result) ? Object.keys(result).sort().slice(0, 20) : [],
+    idType: typeOf(result?.id),
+    idMatchesUuidPattern: uuid.test(result?.id || ''),
+    idVersionDigit: typeof result?.id === 'string' && result.id.length === 36 ? result.id[14] : null,
+    versionsType: typeOf(versions),
+    versions: Array.isArray(versions) ? versions.slice(0, 5).map(entry => ({
+      keys: entry && typeof entry === 'object' ? Object.keys(entry).sort().slice(0, 10) : [],
+      versionMatches: entry?.version_id === versionId,
+      percentageType: typeOf(entry?.percentage),
+      percentage: typeof entry?.percentage === 'number' ? entry.percentage : null,
+    })) : [],
+  }
 }

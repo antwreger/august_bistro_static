@@ -54,6 +54,14 @@ jobs:
       CMS_PUBLICATION_PROTOCOL: pinned-v1
       CMS_RELEASE_ID: ${{ format('{0}-{1}', github.run_id, github.run_attempt) }}
     steps:
+      # The default branch must keep a copy of this file for dispatches to work.
+      # This guard stops every other branch before any secret is used.
+      - name: Allow deployments only from dashboard-test
+        run: |
+          if [[ "$GITHUB_REF" != 'refs/heads/dashboard-test' && "$VALIDATE_ONLY" != 'true' ]]; then
+            echo 'Beta deployments run only from dashboard-test.'
+            exit 1
+          fi
       - name: Set publication baseline path
         run: echo "BETA_BASELINE_FILE=$RUNNER_TEMP/beta-baseline.json" >> "$GITHUB_ENV"
       - name: Resolve main to an immutable source reference

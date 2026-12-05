@@ -3,6 +3,7 @@ import test from 'node:test'
 import { bottle, data, stage } from './helpers/cms-stage1.mjs'
 import { beginReleaseActivation, claimRelease, releasePath, releaseProtocol, requestPath } from '../cloudflare/publication-release.mjs'
 import { activateBetaDeploy, uploadedBetaVersion } from '../scripts/beta-publication-claim.mjs'
+import { describeActivationReply } from '../scripts/beta-active-deployment.mjs'
 
 const betaRepo = '/repos/antwreger/august_bistro_beta_content'
 const fakeRepo = '/repos/example/august-content-beta'
@@ -46,7 +47,7 @@ async function fixture() {
     CLOUDFLARE_API_TOKEN: 'fixture-cloudflare-token', CODE_ONLY: 'false',
   }
   const provider = {
-    active: original, deploymentId: crypto.randomUUID(), posts: [], send: deliver => reply(deliver()),
+    active: original, deploymentId: crypto.randomUUID(), posts: [], reads: 0, onRead: null, send: deliver => reply(deliver()),
   }
   const instances = [original, candidate]
   const gitFetch = f.client.fetcher
@@ -70,9 +71,13 @@ async function fixture() {
           return { id: provider.deploymentId, versions: [{ version_id: candidate.id, percentage: 100 }] }
         })
       }
-      if (pathname.endsWith('/deployments')) return reply({
-        deployments: [{ id: provider.deploymentId, created_on: '2026-12-05T19:00:00Z', versions: [{ version_id: provider.active.id, percentage: 100 }] }],
-      })
+      if (pathname.endsWith('/deployments')) {
+        provider.reads++
+        provider.onRead?.(provider.reads)
+        return reply({
+          deployments: [{ id: provider.deploymentId, created_on: '2026-12-05T19:00:00Z', versions: [{ version_id: provider.active.id, percentage: 100 }] }],
+        })
+      }
       const version = instances.find(instance => pathname.endsWith('/versions/' + instance.id))
       assert.ok(version)
       return reply({ id: version.id, resources: { bindings: [
@@ -92,7 +97,9 @@ async function fixture() {
     return gitFetch(url.replace(betaRepo, fakeRepo), options)
   }
 
-  return { f, api, request, prepared, candidate, provider, save, activate: () => activateBetaDeploy(env, config, candidate.id, fetcher) }
+  const sleeps = []
+  const activate = (reconcile = {}) => activateBetaDeploy(env, config, candidate.id, fetcher, { sleep: async ms => { sleeps.push(ms) }, ...reconcile })
+  return { f, api, request, prepared, candidate, provider, save, sleeps, activate }
 }
 
 const retire = (api, release) => api('/publication/release/retire', 'POST', { releaseId: release.id })
@@ -301,3 +308,87 @@ for (const replyType of ['incomplete response', 'lost response']) {
     assert.ok(f.value(releasePath).activationStartedAt)
   })
 }
+
+test('a lost reply is reconciled by bounded reads once the exact version becomes visible, without a second activation', async () => {
+  const { candidate, f, provider, sleeps, activate } = await fixture()
+  let arrive
+  provider.send = deliver => { arrive = deliver; throw Error('Provider response lost') }
+  // Cloudflare makes the deployment visible only after the runner has read the old state twice.
+  provider.onRead = reads => { if (reads === 4) arrive() }
+  assert.deepEqual(await activate(), { deploymentId: provider.deploymentId, reconciled: true })
+  assert.equal(provider.posts.length, 1)
+  assert.equal(provider.active, candidate)
+  assert.equal(provider.reads, 4) // one authorization read and three reconciliation reads
+  assert.deepEqual(sleeps, [5000, 5000])
+  assert.ok(f.value(releasePath).activationStartedAt)
+})
+
+test('an activation that never becomes visible fails after the read budget and keeps the place blocked', async () => {
+  const { f, api, prepared, provider, sleeps, activate } = await fixture()
+  provider.send = () => { throw Error('Provider response lost') }
+  await assert.rejects(activate, /Provider response lost/)
+  assert.equal(provider.posts.length, 1)
+  assert.equal(provider.reads, 1 + 6)
+  assert.equal(sleeps.length, 5)
+  assert.equal((await data(await api('/publication'))).releaseBlocked, true)
+  await data(await retire(api, prepared), 409)
+  await data(await api('/publish', 'POST', {}), 202)
+  assert.equal(runs(f), 1)
+})
+
+test('an unparseable activation reply is logged by shape and reconciled from the active deployment', async t => {
+  const { candidate, provider, activate } = await fixture()
+  const logged = []
+  t.mock.method(console, 'error', message => logged.push(String(message)))
+  provider.send = deliver => { deliver(); return new Response('<html>gateway</html>', { status: 200 }) }
+  assert.equal((await activate()).reconciled, true)
+  assert.equal(provider.active, candidate)
+  assert.equal(provider.posts.length, 1)
+  assert.deepEqual(logged.map(line => JSON.parse(line.replace('Unconfirmed activation reply: ', ''))), [{ status: 200, bodyType: 'unparseable' }])
+})
+
+test('an unexpected activation reply shape is logged without values that could carry secrets or content', async t => {
+  const { candidate, provider, activate } = await fixture()
+  const logged = []
+  t.mock.method(console, 'error', message => logged.push(String(message)))
+  provider.send = deliver => {
+    const delivery = deliver()
+    return reply({ ...delivery, id: '0190f1c2-3d4e-7f00-8a00-000000000001', secretBinding: 'fixture-cloudflare-token', author_email: 'editor@example.test' })
+  }
+  assert.equal((await activate()).reconciled, true)
+  assert.equal(provider.posts.length, 1)
+  assert.equal(logged.length, 1)
+  assert.doesNotMatch(logged[0], /fixture-cloudflare-token|editor@example\.test|0190f1c2/)
+  const shape = JSON.parse(logged[0].replace('Unconfirmed activation reply: ', ''))
+  assert.equal(shape.idMatchesUuidPattern, false)
+  assert.equal(shape.idVersionDigit, '7')
+  assert.deepEqual(shape.versions, [{ keys: ['percentage', 'version_id'], versionMatches: true, percentageType: 'number', percentage: 100 }])
+  assert.ok(shape.resultKeys.includes('secretBinding'))
+  assert.equal(candidate.id, provider.active.id)
+})
+
+test('the reply summary reports types and codes only', () => {
+  const versionId = crypto.randomUUID()
+  assert.deepEqual(describeActivationReply(500, { success: false, errors: [{ code: 10013, message: 'internal detail' }], result: null }, versionId), {
+    status: 500, bodyType: 'object', success: false, errorCodes: [10013], resultType: 'null', resultKeys: [],
+    idType: 'undefined', idMatchesUuidPattern: false, idVersionDigit: null, versionsType: 'undefined', versions: [],
+  })
+})
+
+test('the workflow template stops deployments from any branch but dashboard-test before secrets are used', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { spawnSync } = await import('node:child_process')
+  const template = await readFile(new URL('../cloudflare/content-repository/publish-beta.yml', import.meta.url), 'utf8')
+  const steps = template.split('\n      - ')
+  const guardIndex = steps.findIndex(step => step.startsWith('name: Allow deployments only from dashboard-test'))
+  assert.ok(guardIndex > 0)
+  assert.ok(!steps.slice(0, guardIndex + 1).some(step => step.includes('secrets.')), 'no secret before or in the guard')
+  assert.equal(guardIndex, 1, 'the guard is the first step')
+  const script = steps[guardIndex].split('run: |\n')[1].split('\n').map(line => line.replace(/^ {10}/, '')).join('\n')
+  const guard = (GITHUB_REF, VALIDATE_ONLY) => spawnSync('bash', ['-c', script], { env: { GITHUB_REF, VALIDATE_ONLY } }).status
+  assert.equal(guard('refs/heads/dashboard-test', 'false'), 0)
+  assert.equal(guard('refs/heads/main', 'false'), 1)
+  assert.equal(guard('refs/heads/main', ''), 1)
+  assert.equal(guard('refs/tags/dashboard-test', 'false'), 1)
+  assert.equal(guard('refs/heads/main', 'true'), 0)
+})

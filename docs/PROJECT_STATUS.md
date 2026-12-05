@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Fas A mot GO för etapp 6, lokalt 2026-12-05
+
+Granskningen av `048d00f` bekräftade NO-GO för etapp 6. Lokalt loggar aktiveringen nu formen på obekräftade Cloudflare-svar, och avstämningen läser upprepade gånger utan ny aktivering. Workflowmallen stoppar andra brancher än `dashboard-test` före hemligheterna. Driftsättning och installation av mallen på innehållsrepots båda brancher väntar på godkännande. [Fas A](CMS_STAGE5_REPORT.md#väg-till-go-fas-a-2026-12-05).
+
 ## Återhämtningsfix driftsatt på den statiska betan 2026-12-05
 
 Betan verifierade att en uppladdad version kan återtas före aktivering och att ett försenat jobb därefter stoppas. Den vanliga publiceringen bekräftar ett tvetydigt svar mot exakt aktiv Worker-version. Kod `dedb4b9` återställde betans ursprungliga innehållsfingeravtryck efter provet. Etapp 6 har fortsatt NO-GO vid ett permanent oavgjort utfall. [Återhämtningsrapport](CMS_STAGE5_REPORT.md#uppföljning-av-återhämtning-2026-12-05) · [Avslutande verifiering](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47563917873).
