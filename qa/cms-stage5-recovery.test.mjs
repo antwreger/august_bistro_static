@@ -230,8 +230,9 @@ test('explicit Cloudflare authorization refusal is recorded and cannot revive th
 })
 
 for (const [status, code] of [[503, 10000], [403, 12345], [429, 10000]]) {
-  test('Cloudflare HTTP ' + status + ' with code ' + code + ' cannot clear an activation', async () => {
+  test('Cloudflare HTTP ' + status + ' with code ' + code + ' cannot clear an activation', async t => {
     const { f, api, prepared, provider, activate } = await fixture()
+    t.mock.method(console, 'error', () => {})
     provider.send = () => Response.json({ success: false, result: null, errors: [{ code }] }, { status })
     await assert.rejects(activate, /did not confirm/)
     assert.equal(f.value(releasePath).activationRejectionStatus, undefined)
@@ -293,13 +294,39 @@ test('retiring a prepared code deployment does not withdraw a queued content req
   assert.equal(provider.posts.length, 0)
 })
 
+test('the reply observed on the beta, an ID without versions, is confirmed by reading the exact serving version', async t => {
+  const { candidate, f, provider, sleeps, activate } = await fixture()
+  const logged = []
+  t.mock.method(console, 'error', message => logged.push(String(message)))
+  provider.send = deliver => reply({ id: deliver().id })
+  assert.deepEqual(await activate(), { deploymentId: provider.deploymentId, activeDeploymentId: provider.deploymentId })
+  assert.equal(provider.posts.length, 1)
+  assert.equal(provider.active, candidate)
+  assert.deepEqual(sleeps, [])
+  assert.deepEqual(logged, [])
+  assert.ok(f.value(releasePath).activationStartedAt)
+})
+
+test('an accepted ID whose version never serves fails without a second activation and keeps the place blocked', async () => {
+  const { f, api, prepared, provider, activate } = await fixture()
+  provider.send = () => reply({ id: crypto.randomUUID() })
+  await assert.rejects(activate, /accepted beta activation [a-f0-9-]{36} but the version is not serving yet/)
+  assert.equal(provider.posts.length, 1)
+  assert.equal(provider.reads, 1 + 6)
+  assert.equal((await data(await api('/publication'))).releaseBlocked, true)
+  await data(await retire(api, prepared), 409)
+  await data(await api('/publish', 'POST', {}), 202)
+  assert.equal(runs(f), 1)
+})
+
 for (const replyType of ['incomplete response', 'lost response']) {
-  test('an already active deployment reconciles an ' + replyType + ' without sending activation twice', async () => {
+  test('an already active deployment reconciles an ' + replyType + ' without sending activation twice', async t => {
     const { candidate, f, provider, activate } = await fixture()
+    t.mock.method(console, 'error', () => {})
     provider.send = deliver => {
       const delivery = deliver()
       if (replyType === 'lost response') throw Error('Provider response lost')
-      return reply({ id: delivery.id })
+      return reply({ id: delivery.id, versions: [] })
     }
     assert.deepEqual(await activate(), { deploymentId: provider.deploymentId, reconciled: true })
     assert.equal(provider.posts.length, 1)

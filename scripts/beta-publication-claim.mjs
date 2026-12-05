@@ -59,6 +59,11 @@ export async function awaitServingRelease(token, release, branch, fetcher = fetc
   return null
 }
 
+const releaseFor = (env, config, id, versionId) => ({
+  id, versionId, commit: config.vars.PUBLISHED_CONTENT_COMMIT,
+  fingerprint: config.vars.PUBLISHED_CONTENT_FINGERPRINT, requestId: config.vars.PUBLISHED_REQUEST_ID,
+})
+
 export async function activateBetaDeploy(env, config, versionId, fetcher = fetch, reconcile = {}) {
   if (!uuid.test(versionId || '')) throw Error('Invalid uploaded Worker version.')
   const { CMS_RELEASE_ID: id, CLOUDFLARE_API_TOKEN: token } = env
@@ -70,13 +75,14 @@ export async function activateBetaDeploy(env, config, versionId, fetcher = fetch
     result = await activateBetaVersion(token, { id, versionId }, fetcher)
   } catch (error) {
     // The deploy may already be live even when the response is absent or malformed.
-    const release = {
-      id, versionId, commit: config.vars.PUBLISHED_CONTENT_COMMIT,
-      fingerprint: config.vars.PUBLISHED_CONTENT_FINGERPRINT, requestId: config.vars.PUBLISHED_REQUEST_ID,
-    }
-    const active = await awaitServingRelease(token, release, env.BETA_CONTENT_BRANCH, fetcher, reconcile)
+    const active = await awaitServingRelease(token, releaseFor(env, config, id, versionId), env.BETA_CONTENT_BRANCH, fetcher, reconcile)
     if (!active) throw error
     return { deploymentId: active.deploymentId, reconciled: true }
+  }
+  if (result.unconfirmed) {
+    const active = await awaitServingRelease(token, releaseFor(env, config, id, versionId), env.BETA_CONTENT_BRANCH, fetcher, reconcile)
+    if (!active) throw Error('Cloudflare accepted beta activation ' + result.deploymentId + ' but the version is not serving yet.')
+    return { deploymentId: result.deploymentId, activeDeploymentId: active.deploymentId }
   }
   if (result.rejectionStatus) {
     await recordActivationRejection(git, id, versionId, result.rejectionStatus)
@@ -90,8 +96,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const config = JSON.parse(await readFile(configPath, 'utf8'))
   if (outputPath) {
     const versionId = uploadedBetaVersion(await readFile(outputPath, 'utf8'))
-    const { deploymentId, reconciled } = await activateBetaDeploy(process.env, config, versionId)
-    console.log((reconciled ? 'Verified active beta deployment ' : 'Cloudflare accepted beta activation ') + deploymentId)
+    const { deploymentId, reconciled, activeDeploymentId } = await activateBetaDeploy(process.env, config, versionId)
+    console.log(reconciled ? 'Verified active beta deployment ' + deploymentId
+      : 'Cloudflare accepted beta activation ' + deploymentId + (activeDeploymentId ? '; verified active deployment ' + activeDeploymentId : ''))
   } else {
     // Compatibility for the already installed workflow during a coordinated rollout.
     await authorizeBetaDeploy(process.env, config)

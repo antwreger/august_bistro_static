@@ -66,6 +66,11 @@ export async function activateBetaVersion(token, { id, versionId }, fetcher = fe
     return { rejectionStatus: response.status }
   }
   const delivered = body.result?.versions
+  // Observed on the beta 2026-12-05: Cloudflare replies with only the new deployment ID.
+  // Acceptance is not confirmation, so the caller verifies the exact serving version by reading.
+  if (response.ok && body.success === true && uuid.test(body.result?.id || '') && delivered === undefined) {
+    return { deploymentId: body.result.id, unconfirmed: true }
+  }
   if (!response.ok || body.success !== true || !uuid.test(body.result?.id || '') ||
       !Array.isArray(delivered) || delivered.length !== 1 || delivered[0]?.version_id !== versionId ||
       delivered[0]?.percentage !== 100) {

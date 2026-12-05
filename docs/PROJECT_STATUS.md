@@ -1,8 +1,8 @@
 # Projektstatus – August Bistro Static
 
-## Fas A mot GO för etapp 6, lokalt 2026-12-05
+## Fas A mot GO för etapp 6 2026-12-05
 
-Granskningen av `048d00f` bekräftade NO-GO för etapp 6. Lokalt loggar aktiveringen nu formen på obekräftade Cloudflare-svar, och avstämningen läser upprepade gånger utan ny aktivering. Workflowmallen stoppar andra brancher än `dashboard-test` före hemligheterna. Driftsättning och installation av mallen på innehållsrepots båda brancher väntar på godkännande. [Fas A](CMS_STAGE5_REPORT.md#väg-till-go-fas-a-2026-12-05).
+Granskningen av `048d00f` bekräftade NO-GO för etapp 6. Lokalt loggar aktiveringen nu formen på obekräftade Cloudflare-svar, och avstämningen läser upprepade gånger utan ny aktivering. Workflowmallen stoppar andra brancher än `dashboard-test` före hemligheterna. Kod `4f8b75f` och mallen är driftsatta. Cloudflares riktiga aktiveringssvar innehåller bara ett id, och en rättning för det är verifierad lokalt. [Fas A](CMS_STAGE5_REPORT.md#väg-till-go-fas-a-2026-12-05).
 
 ## Återhämtningsfix driftsatt på den statiska betan 2026-12-05
 
