@@ -4,6 +4,8 @@ const format = (iso, options) => date(iso).toLocaleDateString('sv-SE', { timeZon
 export const shortDate = iso => format(iso, { day: 'numeric', month: 'short' })
 export const weekday = iso => format(iso, { weekday: 'short' })
 export const longDate = iso => format(iso, { day: 'numeric', month: 'long', year: 'numeric' })
+// News dates are free text; only ISO dates are reformatted.
+export const displayDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? longDate(value) : (value || '')
 export const fullDate = iso => {
   const text = format(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return text[0].toUpperCase() + text.slice(1)

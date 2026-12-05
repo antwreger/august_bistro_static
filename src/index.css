@@ -458,7 +458,6 @@ section {
 
 .about-content h2 {
   margin-bottom: var(--space-6);
-  font-size: 2rem;
   color: var(--CTA_Color);
 }
 
@@ -965,7 +964,7 @@ footer p {
   /* Menu image responsiveness (if used elsewhere) */
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .contact-info {
     grid-template-columns: 1fr;
   }
@@ -1022,10 +1021,6 @@ footer p {
   }
   .hero-content {
     width: 280px;
-  }
-
-  #menu-title {
-    color: #fff;
   }
 
   header.is-fading::after {

@@ -41,3 +41,14 @@
   background-color: var(--CTA_Color);
   box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
 }
+
+/* Booking is the primary action, so it stays solid gold in the hero too. */
+.hero-content .CTA_btn {
+  background-color: var(--CTA_Color);
+  color: #000;
+}
+
+.hero-content .CTA_btn:hover {
+  background-color: #b8895c;
+  border-color: #b8895c;
+}

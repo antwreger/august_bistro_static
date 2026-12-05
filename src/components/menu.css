@@ -25,9 +25,10 @@
 
 .menu-content #menu-title {
   font-family: 'Playfair Display', serif;
-  font-weight: 700;
+  color: var(--CTA_Color);
+  font-weight: 400;
   font-size: 2rem;
-  letter-spacing: 0.8px;
+  letter-spacing: normal;
   text-align: center;
   padding-bottom: 0;
   margin-bottom: var(--space-6);

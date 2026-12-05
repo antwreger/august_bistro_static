@@ -14,18 +14,21 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin {
   --cms-canvas: #000;
   --cms-panel: #0d0d0d;
-  --cms-sidebar: #1a1c23;
-  --cms-nav-highlight: #2a2d36;
+  --cms-sidebar: #0d0d0d;
+  --cms-nav-highlight: #222;
   --cms-field: #111;
-  --cms-hover: #262626;
-  --cms-line: #333;
+  --cms-hover: #222;
+  --cms-line: #222;
+  --cms-line-strong: #333;
   --cms-field-line: #666;
   --cms-text: #fff;
   --cms-muted: #aaa;
-  --cms-accent: #ca9e72;
-  --cms-accent-hover: #dfb487;
+  --cms-secondary: #bbb;
+  --cms-accent: #ca9f72;
+  --cms-accent-hover: #b8895c;
   --cms-accent-ink: #000;
-  --cms-focus: #e6b584;
+  --cms-focus: #ca9f72;
+  --cms-warn: #dcb562;
   --cms-danger: #f28c85;
   --cms-danger-hover: #ffaaa3;
   --cms-danger-bg: #2a1515;
@@ -39,11 +42,17 @@ body:has(.admin-layout.cms-admin) {
   --cms-radius: 8px;
   --cms-control-height: 40px;
   --cms-serif: var(--font-family, 'Playfair Display', serif);
+  /* Playfair Display för text och kontroller, P22MorrisGolden i varumärket,
+     system-ui för små sekundära uppgifter. */
+  --cms-meta: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cms-ui: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-ui: var(--cms-ui);
   --font-body: var(--font-ui);
   color-scheme: dark;
   color: var(--cms-text);
   background: var(--cms-canvas);
-  font: 0.9375rem / 1.5 var(--font-ui);
+  font: 0.875rem / 1.45 var(--cms-ui);
+  -webkit-font-smoothing: antialiased;
 }
 
 .cms-admin :is(h1, h2, h3) { color: var(--cms-accent); font-weight: 650; line-height: 1.25; }
@@ -82,13 +91,6 @@ body:has(.admin-layout.cms-admin) {
   transition: none;
 }
 .cms-admin .nav-item:hover { background: var(--cms-hover); color: var(--cms-text); border: 0; }
-.cms-admin .nav-item[aria-current="page"] {
-  color: var(--cms-accent-ink);
-  background: var(--cms-accent);
-  box-shadow: none;
-  font-weight: 650;
-}
-.cms-admin .nav-item[aria-current="page"]:hover { background: var(--cms-accent-hover); }
 .cms-admin .nav-item svg { flex: none; }
 .cms-admin .sidebar-panel { overflow-y: auto; }
 .cms-admin .sidebar-footer { flex: none; }
@@ -140,7 +142,7 @@ body:has(.admin-layout.cms-admin) {
 }
 .cms-admin .cms-publication-confirmed svg { flex: none; }
 .cms-admin .cms-publication-bar .cms-publish-button {
-  min-height: 52px;
+  min-height: 44px;
   min-width: 176px;
   font-size: 1rem;
   padding-inline: var(--cms-s4);
@@ -304,6 +306,9 @@ body:has(.admin-layout.cms-admin) {
 }
 .cms-admin :is(.btn-icon.text-alert, .btn-action.delete, .btn-secondary.danger) { color: var(--cms-danger); background: transparent; border-color: transparent; }
 .cms-admin :is(.btn-icon.text-alert, .btn-action.delete, .btn-secondary.danger):hover:not(:disabled) { color: var(--cms-danger); background: var(--cms-danger-bg); }
+/* Repeated delete icons stay quiet until hovered or focused. */
+.cms-admin .btn-icon.text-alert { color: var(--cms-muted); }
+.cms-admin .btn-icon.text-alert:is(:hover, :focus-visible):not(:disabled) { color: var(--cms-danger); background: var(--cms-danger-bg); }
 .cms-admin .logout-btn-full { justify-content: flex-start; color: var(--cms-accent); background: var(--cms-field); }
 .cms-admin :is(button:disabled, fieldset:disabled button, .cms-image-select:has(input:disabled)) {
   opacity: 0.5;
@@ -355,6 +360,8 @@ body:has(.admin-layout.cms-admin) {
   font: 0.9375rem / 1.5 var(--font-ui);
   box-shadow: none;
 }
+/* Single-line fields match the 40/44 px control height; textareas keep their reading line height. */
+.cms-admin :is(input, select).form-control { line-height: 1.4; }
 .cms-admin :is(.form-control, .section-title-input-editing):focus {
   border-color: var(--cms-accent);
   outline: none;
@@ -366,7 +373,7 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin .form-control:disabled { opacity: 0.65; }
 .cms-admin .cms-checkbox { display: flex; align-items: center; gap: var(--cms-s2); align-self: start; color: var(--cms-text); }
 .cms-admin input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--cms-accent); }
-.cms-admin .cms-field-section { font-size: 0.875rem; font-weight: 650; color: var(--cms-text); padding: var(--cms-s2) 0; }
+.cms-admin .cms-field-section { font-size: 0.9375rem; font-weight: 600; color: var(--cms-text); padding: var(--cms-s2) 0; }
 .cms-admin .cms-form-grid .cms-field-section { margin: 0; padding-bottom: 0; }
 .cms-admin .cms-form-section { border-top: 1px solid var(--cms-line); margin-top: var(--cms-s5); padding-top: var(--cms-s3); }
 .cms-admin .cms-contact-form { max-width: 760px; }
@@ -533,8 +540,6 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin .cms-page-header h1 {
   margin: 0;
   color: var(--cms-text);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  letter-spacing: -0.025em;
 }
 .cms-admin .cms-page-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--cms-s2); margin-bottom: var(--cms-s1); }
 .cms-admin .cms-section-header {
@@ -543,6 +548,8 @@ body:has(.admin-layout.cms-admin) {
   gap: 0 var(--cms-s2);
   margin-bottom: var(--cms-s3);
 }
+.cms-admin .cms-section-header.cms-page-header--with-actions { grid-template-columns: minmax(0, 1fr) auto auto; }
+.cms-admin .cms-page-header .cms-page-actions { margin-bottom: 0; }
 .cms-admin .cms-section-page-actions { display: contents; }
 .cms-admin .cms-section-page-toggle { color: var(--cms-muted); }
 .cms-admin .cms-section-page-toggle[aria-expanded="true"] { background: var(--cms-hover); color: var(--cms-text); }
@@ -688,7 +695,7 @@ body:has(.admin-layout.cms-admin) {
 }
 .cms-admin .cms-bottle-row-actions { white-space: nowrap; }
 .cms-admin .cms-bottle-table .cms-bottle-row-actions { text-align: end; }
-.cms-admin .cms-table-edit { background: transparent; border-color: transparent; color: var(--cms-text); }
+.cms-admin .btn-secondary.cms-table-edit { background: transparent; border-color: transparent; color: var(--cms-text); }
 .cms-admin .cms-table-edit:hover:not(:disabled) { background: var(--cms-hover); }
 .cms-admin .cms-bottle-row-actions .btn-icon { margin-inline-start: var(--cms-s1); color: var(--cms-muted); }
 .cms-admin .cms-bottle-more-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--cms-s2); }
@@ -866,37 +873,20 @@ body:has(.admin-layout.cms-admin) {
 }
 
 /* ===== Prototyp 2026-12-05: lugnt arbetsverktyg i sajtens palett =====
-   Playfair Display för text och kontroller, P22MorrisGolden i varumärket, system-ui för små
-   sekundära uppgifter. Guld bara för det som sparar eller publicerar. */
-.cms-admin {
-  --cms-sidebar: #0d0d0d;
-  --cms-nav-highlight: #222;
-  --cms-hover: #222;
-  --cms-line: #222;
-  --cms-line-strong: #333;
-  --cms-muted: #aaa;
-  --cms-secondary: #bbb;
-  --cms-accent: #ca9f72;
-  --cms-accent-hover: #b8895c;
-  --cms-focus: #ca9f72;
-  --cms-warn: #dcb562;
-  --cms-meta: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --cms-ui: 'Playfair Display', ui-serif, Georgia, serif;
-  --font-ui: var(--cms-ui);
-  font: 0.875rem / 1.45 var(--cms-ui);
-  -webkit-font-smoothing: antialiased;
-}
+   Tokens finns i det enda .cms-admin-blocket överst. Guld bara för det som sparar eller publicerar. */
 .cms-admin :is(button, input, select, textarea) { font-family: inherit; }
 .cms-admin :is(.cms-nav-group-label, .cms-field-help, .text-color-muted, .news-meta, .tasting-card-meta, .bottle-summary-meta, .menu-item-desc, kbd) { font-family: var(--cms-meta); }
 
 /* Rubriker: vitt, normal vikt; guld reserveras för förhandsvisningar och åtgärder. */
-.cms-admin :is(.admin-page-header h1, .cms-editor-header h1, .cms-editor-header h2, .login-box h1) {
+.cms-admin :is(.cms-page-header h1, .admin-page-header h1, .cms-editor-header h1, .cms-editor-header h2, .login-box h1) {
   color: var(--cms-text);
   font: 400 1.875rem / 1.15 var(--cms-ui);
   letter-spacing: normal;
 }
 .cms-admin h2 { color: var(--cms-text); font-weight: 600; }
-.cms-admin .login-box h1 { color: var(--cms-accent); font-size: 1.625rem; }
+.cms-admin .login-box h1 { color: var(--cms-accent); font-size: 1.625rem; margin-bottom: 12px; }
+.cms-admin .login-box p + p { margin-top: 8px; }
+.cms-admin .login-box .btn-gold { margin-top: 24px; }
 
 /* Sidomeny */
 .cms-admin .admin-sidebar { width: 232px; background: var(--cms-sidebar); border-inline-end: 1px solid var(--cms-line); }
@@ -920,6 +910,7 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin .nav-item[aria-current="page"]:hover {
   background: var(--cms-nav-highlight);
   color: var(--cms-text);
+  box-shadow: none;
   font-weight: 500;
 }
 .cms-admin .nav-item[aria-current="page"] svg { color: var(--cms-accent); }
@@ -981,6 +972,9 @@ body:has(.admin-layout.cms-admin) {
   .cms-admin .cms-publication-details { justify-items: start; text-align: start; }
 }
 @media (max-width: 600px) {
+  /* Narrow screens: the create button drops below the title instead of squeezing it. */
+  .cms-admin .cms-section-header.cms-page-header--with-actions { grid-template-columns: minmax(0, 1fr) auto; }
+  .cms-admin .cms-page-header--with-actions .cms-page-actions { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; }
   .cms-admin .cms-publication-bar { grid-template-columns: 1fr; }
   .cms-admin .cms-publication-details { justify-items: center; text-align: center; }
 }

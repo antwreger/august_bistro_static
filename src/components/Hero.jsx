@@ -22,7 +22,7 @@ export function Hero({ LinkComponent: Link = RouterLink, children }) {
         </span>
 
         <div className="hero-cta-group">
-          <button type="button" className="btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
+          <button type="button" className="btn CTA_btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
             Boka bord
           </button>
           <Link to="/dryckesprovningar" className="btn">

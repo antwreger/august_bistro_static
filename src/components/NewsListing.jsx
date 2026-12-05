@@ -1,7 +1,7 @@
 import BackgroundImage from './BackgroundImage'
 import LoadError from './LoadError'
 import background from '../images/enigma.webp'
-import TastingRows, { splitTastings, longDate } from './TastingRows'
+import TastingRows, { splitTastings, longDate, displayDate } from './TastingRows'
 
 export const NEWS_PER_PAGE = 4
 export const newsPageHref = page => page === 1 ? '/aktuellt' : `/aktuellt/sida/${page}`
@@ -55,7 +55,7 @@ export default function NewsListing({ news, currentPage = 1, loadError = false, 
         </div> : <div className="news-grid">
           {news.slice((currentPage - 1) * NEWS_PER_PAGE, currentPage * NEWS_PER_PAGE).map(item => <LinkComponent href={`/${tastings ? 'tasting' : 'news'}/${item.id}`} key={item.id} aria-labelledby={`${kind}-title-${item.id}`}>
             <article className="news-card"><div className="news-wrapper">
-              <div className="news-meta"><small className="news-date">{item.date}{tastings && item.time ? ` · ${item.time}` : ''}</small></div>
+              <div className="news-meta"><small className="news-date">{displayDate(item.date)}{tastings && item.time ? ` · ${item.time}` : ''}</small></div>
               <h2 className="news-title" id={`${kind}-title-${item.id}`}>{item.title}</h2>
               <p className="news-excerpt">{item.excerpt}</p>
               <p className="more-info">{tastings ? 'Läs mer' : 'Läs mer och boka här'}</p>

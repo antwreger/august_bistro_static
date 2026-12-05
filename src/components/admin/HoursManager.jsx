@@ -109,7 +109,7 @@ export default function HoursManager({ onSaved, onDirtyChange, onSavingChange, p
           </div>
       }>
         <div className="manager-card">
-          <h2>Ordinarie öppettider</h2>
+          <h2 className="cms-field-section">Ordinarie öppettider</h2>
           <p id="hours-format-help" className="cms-field-help cms-form-intro">
             Skriv dag och tid på varje rad, till exempel Tisdag–torsdag: 16:00–22:00.
           </p>

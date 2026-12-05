@@ -1,11 +1,12 @@
 import { sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 import { formatArticleHtml } from '../utils/articleHtml'
+import { displayDate } from './TastingRows'
 
 export default function NewsArticle({ item, onBook, LinkComponent = 'a' }) {
   // The article title owns h1; embedded rich-text headings start at h2.
   const content = formatArticleHtml(sanitizeRichTextHtml(item.content))
   return <main className="blob-container">
-    <div className="blob-date-wrapper"><small className="blob-date">{item.date}</small></div>
+    <div className="blob-date-wrapper"><small className="blob-date">{displayDate(item.date)}</small></div>
     <h1 className="blob-title">{item.title}</h1>
     {item.thumbnail && <div className="blob-image-wrapper">
       <img src={item.thumbnail} alt={item.title} className="blob-image" />
