@@ -181,7 +181,7 @@ body:has(.admin-layout.cms-admin) {
 }
 
 .cms-admin :is(.manager-card, .login-box) { background: var(--cms-panel); border: 1px solid var(--cms-line); border-radius: var(--cms-radius); box-shadow: none; }
-.cms-admin .manager-card { padding: var(--cms-s4); }
+.cms-admin .manager-card { padding: var(--cms-s5); }
 .cms-admin .manager-card:is(.cms-editor-card, .cms-contact-form) { padding: var(--cms-s5); justify-content: flex-start; }
 .cms-admin .manager-card .cms-editor-title { margin-bottom: var(--cms-s4); }
 .cms-admin .cms-editor-header { flex-direction: row; align-items: center; }
@@ -651,7 +651,7 @@ body:has(.admin-layout.cms-admin) {
   border-collapse: separate;
   border-spacing: 0;
   border: 1px solid var(--cms-line);
-  border-radius: var(--cms-radius);
+  border-radius: 10px;
   background: var(--cms-panel);
 }
 .cms-admin .cms-bottle-table th,
@@ -694,6 +694,8 @@ body:has(.admin-layout.cms-admin) {
   font-size: 0.8125rem;
 }
 .cms-admin .cms-bottle-row-actions { white-space: nowrap; }
+/* Both row buttons are inline-flex; align them on the middle, not the text baseline. */
+.cms-admin .cms-bottle-row-actions > button { vertical-align: middle; }
 .cms-admin .cms-bottle-table .cms-bottle-row-actions { text-align: end; }
 .cms-admin .btn-secondary.cms-table-edit { background: transparent; border-color: transparent; color: var(--cms-text); }
 .cms-admin .cms-table-edit:hover:not(:disabled) { background: var(--cms-hover); }
@@ -717,7 +719,7 @@ body:has(.admin-layout.cms-admin) {
   padding: 0;
   margin: 0;
   border: 1px solid var(--cms-line);
-  border-radius: var(--cms-radius);
+  border-radius: 10px;
   background: var(--cms-panel);
 }
 .cms-admin .cms-editorial-item { padding: var(--cms-s2) var(--cms-s3); }
@@ -899,7 +901,7 @@ body:has(.admin-layout.cms-admin) {
   min-height: 36px;
   margin-bottom: 0;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--cms-secondary);
   background: transparent;
   font-size: 0.875rem;
@@ -931,12 +933,12 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin .cms-publication-bar::before { display: none; }
 .cms-admin .cms-topbar-crumb { margin: 0; color: var(--cms-text); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cms-admin .cms-publication-details { justify-items: end; text-align: end; }
-.cms-admin .cms-publication-state { font-size: 0.84375rem; font-weight: 500; }
+.cms-admin .cms-publication-state { font-size: 0.8125rem; font-weight: 500; }
 .cms-admin .cms-publication-note { font-size: 0.8125rem; }
 .cms-admin .cms-workspace-scroll > * { max-width: 1180px; }
 
 /* Knappar: guld bara för primära, sekundära får neutral kontur. */
-.cms-admin :is(.btn-primary, .btn-secondary, .btn-gold, .logout-btn-full, .upload-box-label) { border-radius: 8px; font-size: 0.84375rem; font-weight: 500; }
+.cms-admin :is(.btn-primary, .btn-secondary, .btn-gold, .logout-btn-full, .upload-box-label) { border-radius: 8px; font-size: 0.875rem; font-weight: 500; }
 .cms-admin :is(.btn-primary, .btn-gold) { font-weight: 600; }
 .cms-admin :is(.btn-secondary, .upload-box-label) { border-color: #555; color: var(--cms-text); background: transparent; }
 .cms-admin :is(.btn-secondary, .upload-box-label):hover:not(:disabled) { background: var(--cms-hover); color: var(--cms-text); }

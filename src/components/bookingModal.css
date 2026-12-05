@@ -112,6 +112,8 @@
 .booking-modal .form-group input:is([type='date'], [type='time']) {
   -webkit-appearance: none;
   appearance: none;
+  box-sizing: border-box;
+  height: 44px;
 }
 
 .booking-modal .form-group input:is([type='date'], [type='time'])::-webkit-date-and-time-value {
@@ -207,7 +209,7 @@
 }
 
 .booking-disclaimer {
-  margin: -6px 0 0 0;
+  margin: 0;
   color: rgba(255, 255, 255, 0.75);
   font-size: 0.95rem;
   line-height: 1.45;

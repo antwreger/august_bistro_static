@@ -60,6 +60,7 @@
 
 .news-header h1 {
   color: var(--CTA_Color);
+  margin-bottom: 16px;
 }
 .news-content {
   max-width: var(--container-wide);
