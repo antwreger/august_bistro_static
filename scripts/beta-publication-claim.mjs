@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GithubContent, DASHBOARD_TEST_BRANCH } from '../cloudflare/github-content.mjs'
-import { beginReleaseActivation, claimRelease, recordActivationRejection, releaseProtocol } from '../cloudflare/publication-release.mjs'
+import { beginReleaseActivation, claimRelease, recordActivationRejection, releaseIsServing, releaseProtocol } from '../cloudflare/publication-release.mjs'
 import { uuid } from '../cloudflare/validation.mjs'
 import { activeBetaVersion, activateBetaVersion, betaVersion } from './beta-active-deployment.mjs'
 
@@ -54,7 +54,21 @@ export async function activateBetaDeploy(env, config, versionId, fetcher = fetch
   const git = await authorizeBetaDeploy(env, config, fetcher, versionId)
   await beginReleaseActivation(git, id, versionId)
   // Never resend an activation, even if the request reached Cloudflare and the reply did not reach this runner.
-  const result = await activateBetaVersion(token, { id, versionId }, fetcher)
+  let result
+  try {
+    result = await activateBetaVersion(token, { id, versionId }, fetcher)
+  } catch (error) {
+    // The deploy may already be live even when the response is absent or malformed.
+    const active = await activeBetaVersion(token, fetcher).catch(() => null)
+    const release = {
+      id, versionId, commit: config.vars.PUBLISHED_CONTENT_COMMIT,
+      fingerprint: config.vars.PUBLISHED_CONTENT_FINGERPRINT, requestId: config.vars.PUBLISHED_REQUEST_ID,
+    }
+    if (!active?.versionMetadata || !uuid.test(active.deploymentId || '') ||
+        active.bindings.BETA_CONTENT_BRANCH !== env.BETA_CONTENT_BRANCH ||
+        !releaseIsServing(release, { ...active.bindings, CF_VERSION_METADATA: { id: active.id } })) throw error
+    return { deploymentId: active.deploymentId, reconciled: true }
+  }
   if (result.rejectionStatus) {
     await recordActivationRejection(git, id, versionId, result.rejectionStatus)
     throw Error('Cloudflare explicitly rejected beta activation.')
@@ -67,8 +81,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const config = JSON.parse(await readFile(configPath, 'utf8'))
   if (outputPath) {
     const versionId = uploadedBetaVersion(await readFile(outputPath, 'utf8'))
-    const { deploymentId } = await activateBetaDeploy(process.env, config, versionId)
-    console.log('Cloudflare accepted beta activation ' + deploymentId)
+    const { deploymentId, reconciled } = await activateBetaDeploy(process.env, config, versionId)
+    console.log((reconciled ? 'Verified active beta deployment ' : 'Cloudflare accepted beta activation ') + deploymentId)
   } else {
     // Compatibility for the already installed workflow during a coordinated rollout.
     await authorizeBetaDeploy(process.env, config)

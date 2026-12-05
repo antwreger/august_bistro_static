@@ -46,7 +46,7 @@ async function fixture() {
     CLOUDFLARE_API_TOKEN: 'fixture-cloudflare-token', CODE_ONLY: 'false',
   }
   const provider = {
-    active: original, posts: [], send: deliver => reply(deliver()),
+    active: original, deploymentId: crypto.randomUUID(), posts: [], send: deliver => reply(deliver()),
   }
   const instances = [original, candidate]
   const gitFetch = f.client.fetcher
@@ -66,11 +66,12 @@ async function fixture() {
         assert.ok(lease.activationStartedAt)
         return provider.send(() => {
           provider.active = candidate
-          return { id: crypto.randomUUID(), versions: [{ version_id: candidate.id, percentage: 100 }] }
+          provider.deploymentId = crypto.randomUUID()
+          return { id: provider.deploymentId, versions: [{ version_id: candidate.id, percentage: 100 }] }
         })
       }
       if (pathname.endsWith('/deployments')) return reply({
-        deployments: [{ created_on: '2026-12-05T19:00:00Z', versions: [{ version_id: provider.active.id, percentage: 100 }] }],
+        deployments: [{ id: provider.deploymentId, created_on: '2026-12-05T19:00:00Z', versions: [{ version_id: provider.active.id, percentage: 100 }] }],
       })
       const version = instances.find(instance => pathname.endsWith('/versions/' + instance.id))
       assert.ok(version)
@@ -284,3 +285,19 @@ test('retiring a prepared code deployment does not withdraw a queued content req
   assert.equal(f.value(releasePath).requestId, request.id)
   assert.equal(provider.posts.length, 0)
 })
+
+for (const replyType of ['incomplete response', 'lost response']) {
+  test('an already active deployment reconciles an ' + replyType + ' without sending activation twice', async () => {
+    const { candidate, f, provider, activate } = await fixture()
+    provider.send = deliver => {
+      const delivery = deliver()
+      if (replyType === 'lost response') throw Error('Provider response lost')
+      return reply({ id: delivery.id })
+    }
+    assert.deepEqual(await activate(), { deploymentId: provider.deploymentId, reconciled: true })
+    assert.equal(provider.posts.length, 1)
+    assert.equal(provider.active, candidate)
+    assert.equal(f.value(releasePath).versionId, candidate.id)
+    assert.ok(f.value(releasePath).activationStartedAt)
+  })
+}

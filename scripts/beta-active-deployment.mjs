@@ -38,7 +38,7 @@ export async function activeBetaVersion(token, fetcher = fetch) {
   if (active.versions?.length !== 1 || version?.percentage !== 100 || !uuid.test(version.version_id)) {
     throw Error('The active beta must serve one verified Worker version.')
   }
-  return betaVersion(token, version.version_id, fetcher)
+  return { ...await betaVersion(token, version.version_id, fetcher), deploymentId: active.id }
 }
 
 export async function activeBetaBindings(token, fetcher = fetch) {
