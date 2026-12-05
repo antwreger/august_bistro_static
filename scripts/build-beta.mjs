@@ -9,8 +9,9 @@ import { LocalCatalogueStore } from './cms/local-store.mjs'
 import { documentKeys, validateCmsDocument, imageSources } from './cms/editor-content.mjs'
 import { validatePublicationOutput } from './cms/publication-output.mjs'
 import { createPublicCatalogue } from '../src/utils/publicCatalogue.js'
-import { fingerprint } from '../cloudflare/validation.mjs'
+import { fingerprint, uuid } from '../cloudflare/validation.mjs'
 import { assertContentBranch, DASHBOARD_TEST_BRANCH } from '../cloudflare/github-content.mjs'
+import { releaseProtocol, validReleaseId } from '../cloudflare/publication-release.mjs'
 const run = promisify(execFile)
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 
@@ -27,7 +28,7 @@ export function assertEditorialCounts(baseline, counts, approvedNewsReduction = 
   }
 }
 
-export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommit, expectedFingerprint, baseline, approvedNewsReduction, contentBranch, build }) {
+export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommit, expectedFingerprint, baseline, approvedNewsReduction, contentBranch, deployment, build }) {
   contentBranch = assertContentBranch(contentBranch)
   const testMode = contentBranch === DASHBOARD_TEST_BRANCH
   const options = { allowEmpty: testMode }
@@ -93,6 +94,15 @@ export async function buildBeta({ projectRoot, contentRoot, stage, expectedCommi
   config.assets.directory = output
   if (testMode) config.vars.PUBLISHED_MAIN_BASELINE = JSON.stringify(baseline)
   Object.assign(config.vars,{ BETA_CONTENT_BRANCH: contentBranch, PUBLISHED_CONTENT_COMMIT: commit, PUBLISHED_CONTENT_FINGERPRINT: contentFingerprint, PUBLISHED_BASELINE: JSON.stringify(counts) })
+  if (deployment) {
+    if (!testMode || !expectedCommit || !expectedFingerprint || !validReleaseId(deployment.id) ||
+        (deployment.requestId && !uuid.test(deployment.requestId))) throw Error('Invalid beta release bindings.')
+    Object.assign(config.vars, {
+      CMS_PUBLICATION_PROTOCOL: releaseProtocol,
+      PUBLISHED_RELEASE_ID: deployment.id,
+      PUBLISHED_REQUEST_ID: deployment.requestId || '',
+    })
+  }
   const configPath = join(stage,'wrangler.json')
   await writeFile(configPath,JSON.stringify(config,null,2) + '\n')
   await writeFile(join(stage,'build-manifest.json'),JSON.stringify({ commit, fingerprint: contentFingerprint, counts },null,2) + '\n')
@@ -102,5 +112,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [contentRoot,stage] = process.argv.slice(2)
   if (!contentRoot || !stage) throw Error('Usage: node scripts/build-beta.mjs PRIVATE_CHECKOUT NEW_BUILD_DIRECTORY')
   const baseline = process.env.BETA_BASELINE_FILE ? await json(process.env.BETA_BASELINE_FILE) : undefined
-  console.log(JSON.stringify(await buildBeta({ projectRoot: process.cwd(), contentRoot, stage, expectedCommit: process.env.CONTENT_COMMIT, expectedFingerprint: process.env.CONTENT_FINGERPRINT, baseline, approvedNewsReduction: process.env.APPROVED_NEWS_REDUCTION, contentBranch: process.env.BETA_CONTENT_BRANCH }),null,2))
+  const deployment = process.env.CMS_PUBLICATION_PROTOCOL === releaseProtocol && process.env.VALIDATE_ONLY !== 'true'
+    ? { id: process.env.CMS_RELEASE_ID, requestId: process.env.CODE_ONLY === 'true' ? process.env.CMS_CONTENT_REQUEST_ID : process.env.REQUEST_ID }
+    : undefined
+  console.log(JSON.stringify(await buildBeta({ projectRoot: process.cwd(), contentRoot, stage, expectedCommit: process.env.CONTENT_COMMIT, expectedFingerprint: process.env.CONTENT_FINGERPRINT, baseline, approvedNewsReduction: process.env.APPROVED_NEWS_REDUCTION, contentBranch: process.env.BETA_CONTENT_BRANCH, deployment }),null,2))
 }

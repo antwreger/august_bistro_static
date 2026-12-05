@@ -4,10 +4,12 @@ import { realpathSync } from 'node:fs'
 import { generateKeyPair, exportJWK, SignJWT } from 'jose'
 import { fixture } from './helpers/github-fixture.mjs'
 import { DEFAULT_CONTACT } from '../src/utils/siteContent.js'
+import { releaseProtocol, requestPath } from '../cloudflare/publication-release.mjs'
 const requireWrangler = createRequire(realpathSync(process.env.WRANGLER_PACKAGE || 'node_modules/wrangler/package.json'))
 const { Miniflare, convertV4MiniflareOptions } = requireWrangler('miniflare'), { build } = requireWrangler('esbuild')
 const bundle = await build({ entryPoints:['cloudflare/worker.mjs'],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,conditions:['workerd','worker','browser'] })
 const branch = 'dashboard-test'
+const pinned = process.env.QA_PINNED_PUBLICATION === '1'
 const f = fixture(branch), pair = await generateKeyPair('RS256'), jwk = await exportJWK(pair.publicKey)
 jwk.kid='runtime-test'; jwk.alg='RS256'
 const origin=process.env.QA_SITE_DIR ? 'http://localhost:4326' : 'https://beta.example.test', issuer='https://august-bistro.cloudflareaccess.com'
@@ -17,7 +19,7 @@ f.state.setFile('content/contact.json',DEFAULT_CONTACT)
 f.state.setFile('content/news.json',{items:[]})
 // Every outbound request is mocked; no production API or real repo is used.
 const assets=process.env.QA_SITE_DIR ? (await import('./helpers/hosted-browser.mjs')).assets : async()=>new Response('<html><h1>Static test page</h1></html>',{headers:{'Content-Type':'text/html'}})
-const mf = new Miniflare(convertV4MiniflareOptions({ modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-12-01',bindings:{ TEAM_DOMAIN:issuer,ACCESS_AUD:'runtime-app',BETA_ADMIN_EMAIL:'owner@example.test',BETA_ORIGIN:origin,BETA_CONTENT_BRANCH:branch,CMS_SESSION_SECRET:'runtime-test-secret-only-long-enough-12345',CONTENT_OWNER:'example',CONTENT_REPOSITORY:'august-content-beta',GITHUB_CONTENT_TOKEN:'fixture-secret' },serviceBindings:{ ASSETS:assets },outboundService:async request=>{
+const mf = new Miniflare(convertV4MiniflareOptions({ modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-12-01',bindings:{ TEAM_DOMAIN:issuer,ACCESS_AUD:'runtime-app',BETA_ADMIN_EMAIL:'owner@example.test',BETA_ORIGIN:origin,BETA_CONTENT_BRANCH:branch,CMS_SESSION_SECRET:'runtime-test-secret-only-long-enough-12345',CONTENT_OWNER:'example',CONTENT_REPOSITORY:'august-content-beta',GITHUB_CONTENT_TOKEN:'fixture-secret', ...(pinned && { CMS_PUBLICATION_PROTOCOL: releaseProtocol }) },serviceBindings:{ ASSETS:assets },outboundService:async request=>{
   const url=new URL(request.url)
   if(url.origin===issuer && url.pathname==='/cdn-cgi/access/certs') return Response.json({keys:[jwk]})
   if(url.origin==='https://api.github.com') return f.client.fetcher(request.url,{method:request.method,redirect:'manual',headers:{Authorization:request.headers.get('Authorization')},body:['GET','HEAD'].includes(request.method)?undefined:await request.text()})
@@ -66,6 +68,20 @@ try {
   const publication=await call('/_cms/publish',{method:'POST',headers,body:'{}'})
   assert.equal(publication.status,202,await publication.clone().text())
   assert.equal((await publication.json()).running,true)
+  if (pinned) {
+    const request = f.value(requestPath)
+    assert.equal(request.protocol, releaseProtocol)
+    const pinnedFiles = f.entriesAt(request.contentCommit)
+    const later = { ...saved.value, items: saved.value.items.map(row => ({ ...row, title: 'Sparad efter publiceringsstart' })) }
+    const change = await call('/_cms/content/news', {
+      method: 'PUT', headers: { ...headers, 'If-Match': saved.revision, 'X-CMS-Operation': crypto.randomUUID() },
+      body: JSON.stringify({ revision: saved.revision, value: later }),
+    })
+    assert.equal(change.status, 200, await change.clone().text())
+    assert.equal(f.value('content/news.json').items[0].title, later.items[0].title)
+    assert.deepEqual(f.entriesAt(request.contentCommit), pinnedFiles)
+    assert.equal(f.calls.filter(call => call.path.endsWith('/dispatches')).length, 1)
+  }
   if(process.env.QA_SITE_DIR) await (await import('./helpers/hosted-browser.mjs')).runBrowser({mf,jwt,f,origin})
-  console.log(JSON.stringify({runtime:'Cloudflare workerd / Miniflare',signedAccess:true,sessionCsrf:true,nativeHtmlRewriter:true,privateMedia:true,warmAuthorizedReadReuse:true,separatePublicationDispatch:true,unexpectedOutboundRequests:0}))
+  console.log(JSON.stringify({runtime:'Cloudflare workerd / Miniflare',signedAccess:true,sessionCsrf:true,nativeHtmlRewriter:true,privateMedia:true,warmAuthorizedReadReuse:true,separatePublicationDispatch:true,...(pinned && { editDuringPinnedPublication:true }),unexpectedOutboundRequests:0}))
 } finally { await mf.dispose() }

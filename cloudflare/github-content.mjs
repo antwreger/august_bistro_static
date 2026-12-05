@@ -3,7 +3,7 @@ import { blobSha } from './validation.mjs'
 
 const shaPattern = /^[a-f0-9]{40}$/
 const bottle = '[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}'
-const permittedPath = new RegExp(`^(?:bottles/${bottle}\\.json|content/(?:menu|hours|contact|news|tastings)\\.json|media/[a-f0-9]{64}\\.(?:png|jpg|webp)|catalogue\\.json|deleted\\.json|operations/${bottle}\\.json|publication/(?:request|status|baseline)\\.json)$`)
+const permittedPath = new RegExp(`^(?:bottles/${bottle}\\.json|content/(?:menu|hours|contact|news|tastings)\\.json|media/[a-f0-9]{64}\\.(?:png|jpg|webp)|catalogue\\.json|deleted\\.json|operations/${bottle}\\.json|publication/(?:request|release|status|baseline)\\.json)$`)
 const commitMutation = `mutation CommitContent($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid } }
 }`

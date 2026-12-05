@@ -91,8 +91,9 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
   const sectionActionsToggle = useRef(null)
   const sectionActions = useRef(null)
   const [sectionActionsOpen, setSectionActionsOpen] = useState(false)
-  const publicationInProgress = publishing || !!status?.running
-  const writeLock = statusUnavailable || (!publishing && status?.running && status.verifying)
+  const concurrentWrites = hosted && status?.concurrentWrites === true
+  const publicationInProgress = publishing || !!status?.running || !!status?.releaseBlocked
+  const writeLock = concurrentWrites ? '' : statusUnavailable || (!publishing && status?.running && status.verifying)
     ? 'Du kan redigera. Sparning öppnas när publiceringsstatus är verifierad.'
     : publicationInProgress ? 'Du kan redigera. Sparning öppnas när publiceringen är klar.'
     : !status ? 'Kontrollerar om sparning är tillgänglig.' : ''
@@ -273,14 +274,14 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
 
   useEffect(() => {
     if (!session) return
-    function markPublishing() {
+    function markPublishing(blockWrites = false) {
       ++statusRequest.current
       refreshAbort.current?.abort()
       clearTimeout(refreshTimer.current)
       setCheckingStatus(false)
-      setStatus(current => ({ ...current, running: true, verifying: true }))
+      setStatus(current => ({ ...current, running: true, verifying: true, ...(blockWrites ? { concurrentWrites: false } : {}) }))
     }
-    const onBlocked = () => { markPublishing(); void refresh() }
+    const onBlocked = () => { markPublishing(true); void refresh() }
     const onVisible = event => { if (!document.hidden) void refresh(event.type === 'online' || event.persisted === true) }
     const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(publicationChannelName) : null
     if (channel) {
@@ -315,7 +316,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
 
   useEffect(() => {
     if (!session || publishing || checkingStatus) return
-    const observing = status?.running || statusUnavailable
+    const observing = status?.running || status?.releaseBlocked || statusUnavailable
     if (!hosted && !observing) return
     const timer = setTimeout(() => { if (!document.hidden) void refresh() }, observing ? 5000 : 30000)
     return () => clearTimeout(timer)
@@ -367,7 +368,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
     finally { setBusy(false) }
   }
   async function publish() {
-    if (publicationAttempt.current || peerStarting.current || busy || savingContent || deletingContent || restoreLocks.current.size || (hosted && getCmsOperations().length) ||
+    if (publicationAttempt.current || peerStarting.current || statusUnavailable || publicationInProgress || busy || savingContent || deletingContent || restoreLocks.current.size || (hosted && getCmsOperations().length) ||
         hasUnsavedChanges || writeLock || checkingStatus || !status?.pending) return
     publicationAttempt.current = true
     ++statusRequest.current
@@ -530,11 +531,15 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
   if (publicationProblem && !publishing) {
     publicationTone = 'error'
     publicationMessage = publicationProblem
-    supportingMessage = writeLock || saveMessage || (status?.pending ? pendingMessage : '')
+    supportingMessage = (status?.running && status.changesAfterRequest && concurrentWrites && 'Senare sparade ändringar väntar på nästa publicering.') ||
+      writeLock || saveMessage || (status?.pending ? pendingMessage : '')
   } else if (publicationInProgress) {
     publicationTone = 'publishing'
-    publicationMessage = publishing ? 'Startar publicering' : status?.verifying ? 'Bekräftar publicering' : 'Publicerar'
-    supportingMessage = writeLock
+    publicationMessage = publishing ? 'Startar publicering' : status?.releaseBlocked && !status.running
+      ? 'Bekräftar koddriftsättning' : status?.verifying ? 'Bekräftar publicering' : 'Publicerar'
+    supportingMessage = writeLock || (status?.running && status.changesAfterRequest
+      ? 'Senare sparade ändringar väntar på nästa publicering.'
+      : concurrentWrites ? 'Du kan fortsätta redigera och spara.' : '')
   } else if (!status || statusDirty) {
     publicationMessage = 'Kontrollerar status…'
   } else if (status.pending) {
@@ -544,7 +549,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
     publicationMessage = hosted ? 'Webbplatsen är uppdaterad.' : 'Den lokala förhandsvisningen är uppdaterad.'
   }
 
-  supportingMessage ||= saveMessage
+  supportingMessage = [supportingMessage, saveMessage !== supportingMessage ? saveMessage : ''].filter(Boolean).join(' ')
 
   const publishLabel = hosted ? 'Publicera ändringar' : 'Publicera lokalt'
   const actionLabel = statusUnavailable ? 'Kontrollera status'

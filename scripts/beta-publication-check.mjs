@@ -3,14 +3,16 @@ import { appendFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertContentBranch, DASHBOARD_TEST_BRANCH } from '../cloudflare/github-content.mjs'
+import { releaseProtocol, validContent, verifyReleaseRequest } from '../cloudflare/publication-release.mjs'
+import { activeBetaBindings } from './beta-active-deployment.mjs'
 
 export async function checkBetaPublication(env, fetcher = fetch) {
   const { GITHUB_TOKEN, CONTENT_COMMIT, CONTENT_FINGERPRINT, REQUEST_ID, CLOUDFLARE_API_TOKEN, BETA_BASELINE_FILE } = env
   const branch = assertContentBranch(env.BETA_CONTENT_BRANCH)
   const validateOnly = env.VALIDATE_ONLY === 'true'
   const codeOnly = env.CODE_ONLY === 'true'
+  const fenced = env.CMS_PUBLICATION_PROTOCOL === releaseProtocol
   const pinDeployedContent = codeOnly && !!BETA_BASELINE_FILE
-  const validContent = (commit, fingerprint) => /^[a-f0-9]{40}$/.test(commit || '') && /^[a-f0-9]{64}$/.test(fingerprint || '')
   if (codeOnly && validateOnly) throw Error('Code deployment cannot be combined with validate-only mode.')
   if (!validateOnly && branch !== DASHBOARD_TEST_BRANCH) throw Error('Only dashboard-test can deploy to the current beta.')
   if ((!pinDeployedContent && !validContent(CONTENT_COMMIT, CONTENT_FINGERPRINT)) ||
@@ -29,19 +31,25 @@ export async function checkBetaPublication(env, fetcher = fetch) {
     if (!response.ok) throw Error('Publication request is missing.')
     const file = await response.json()
     const request = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'))
+    if (fenced) verifyReleaseRequest(request, { requestId: REQUEST_ID, commit: CONTENT_COMMIT, fingerprint: CONTENT_FINGERPRINT })
     if (request.id !== REQUEST_ID || request.contentCommit !== CONTENT_COMMIT || request.fingerprint !== CONTENT_FINGERPRINT) {
       throw Error('This publication request has been superseded.')
     }
   }
 
   if (BETA_BASELINE_FILE || codeOnly) {
-    const response = await fetcher('https://api.cloudflare.com/client/v4/accounts/ff2059543dc99f502013308f85bf1e21/workers/scripts/august-bistro-beta/settings', {
-      headers: { Authorization: 'Bearer ' + CLOUDFLARE_API_TOKEN }, redirect: 'error',
-    })
-    if (!response.ok) throw Error('Cannot verify currently deployed baseline.')
-    const settings = await response.json()
-    if (!settings.success) throw Error('Cannot verify currently deployed baseline.')
-    const bindings = new Map(settings.result.bindings.map(binding => [binding.name, binding.text]))
+    let bindings
+    if (fenced) {
+      bindings = new Map(Object.entries(await activeBetaBindings(CLOUDFLARE_API_TOKEN, fetcher)))
+    } else {
+      const response = await fetcher('https://api.cloudflare.com/client/v4/accounts/ff2059543dc99f502013308f85bf1e21/workers/scripts/august-bistro-beta/settings', {
+        headers: { Authorization: 'Bearer ' + CLOUDFLARE_API_TOKEN }, redirect: 'error',
+      })
+      if (!response.ok) throw Error('Cannot verify currently deployed baseline.')
+      const settings = await response.json()
+      if (!settings.success) throw Error('Cannot verify currently deployed baseline.')
+      bindings = new Map(settings.result.bindings.map(binding => [binding.name, binding.text]))
+    }
     const activeBranch = assertContentBranch(bindings.get('BETA_CONTENT_BRANCH'))
     if (codeOnly) {
       const commit = bindings.get('PUBLISHED_CONTENT_COMMIT'), fingerprint = bindings.get('PUBLISHED_CONTENT_FINGERPRINT')
@@ -49,6 +57,11 @@ export async function checkBetaPublication(env, fetcher = fetch) {
       if (pinDeployedContent) {
         if (!env.GITHUB_ENV || !env.GITHUB_OUTPUT) throw Error('Missing workflow output paths.')
         await appendFile(env.GITHUB_ENV, `CONTENT_COMMIT=${commit}\nCONTENT_FINGERPRINT=${fingerprint}\n`)
+        if (fenced) {
+          const requestId = bindings.get('PUBLISHED_REQUEST_ID') || ''
+          if (requestId && !/^[a-f0-9-]{36}$/.test(requestId)) throw Error('Invalid public request binding.')
+          await appendFile(env.GITHUB_ENV, `CMS_CONTENT_REQUEST_ID=${requestId}\n`)
+        }
         await appendFile(env.GITHUB_OUTPUT, `content_commit=${commit}\n`)
       } else if (commit !== CONTENT_COMMIT || fingerprint !== CONTENT_FINGERPRINT) {
         throw Error('Cloudflare content changed while building the code deployment.')

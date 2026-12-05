@@ -10,8 +10,11 @@ import { bottleId, data, stage } from './helpers/cms-stage1.mjs'
 import { buildSnapshot } from './helpers/cms-stage1-build.mjs'
 import { assertIndependentCrud, assertOrderedHistory, assertUnconfirmedDeletion } from './helpers/cms-stage3-browser.mjs'
 import { assertStage4Browser } from './helpers/cms-stage4-browser.mjs'
+import { assertStage5Browser } from './helpers/cms-stage5-browser.mjs'
+import { releaseProtocol } from '../cloudflare/publication-release.mjs'
 
-const stage4 = process.env.QA_STAGE4 === '1'
+const stage5 = process.env.QA_STAGE5 === '1'
+const stage4 = stage5 || process.env.QA_STAGE4 === '1'
 const stage3 = stage4 || process.env.QA_STAGE3 === '1'
 const stage2 = stage3 || process.env.QA_STAGE2 === '1'
 const samples = Number(process.env.QA_SAMPLES ?? 20)
@@ -506,11 +509,22 @@ try {
       stress.push(...await assertStage4Browser(navigation, f))
     } finally { await isolated.close() }
   }
+  if (stage5) {
+    operation = 'stress/stage5-concurrent-publication'
+    f.config.CMS_PUBLICATION_PROTOCOL = releaseProtocol
+    const isolated = await context()
+    try {
+      const concurrent = await isolated.newPage()
+      concurrent.setDefaultTimeout(10000)
+      await open(concurrent)
+      stress.push(...await assertStage5Browser(concurrent, f))
+    } finally { await isolated.close() }
+  }
   assert.deepEqual(pageErrors, [])
   const output = {
     metadata: { revision: process.env.QA_SOURCE_REVISION || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
       node: process.version, browser: browser.version(), platform: platform(), arch: arch(), cpu: cpus()[0]?.model,
-      samples, latencyMs, seedBottles: 183, ...(stage2 ? { stage: stage4 ? 4 : stage3 ? 3 : 2 } : {}), externalRequestsBlockedByDns: [...new Set(unexpected)].sort() },
+      samples, latencyMs, seedBottles: 183, ...(stage2 ? { stage: stage5 ? 5 : stage4 ? 4 : stage3 ? 3 : 2 } : {}), externalRequestsBlockedByDns: [...new Set(unexpected)].sort() },
     metrics, workflow, stress, traces: f.traces.filter(span => span.path.startsWith('/_cms/')), network,
   }
   const path = resolve(process.env.QA_BASELINE_OUT || '/tmp/august-cms-baseline.json')

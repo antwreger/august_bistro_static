@@ -1,10 +1,10 @@
 import { DASHBOARD_TEST_BRANCH } from './github-content.mjs'
-import { documentKeys, fail, fingerprint } from './validation.mjs'
+import { documentKeys, encode, fail, fingerprint, uuid } from './validation.mjs'
+import { releaseIsServing, releasePath, releaseProtocol, requestPath } from './publication-release.mjs'
 import { countPublicationChanges } from '../src/utils/cmsPublicationChanges.js'
 
 const startGraceMs = 120000
 const deploymentGraceMs = 45000
-const requestPath = 'publication/request.json'
 const dispatchRejected = 'Publiceringsjobbet avvisades. Försök igen.'
 const uncertainStart = 'Jobbstarten kunde inte bekräftas. Kontrollerar om publiceringen startade.'
 const definiteRejections = new Set([400, 401, 403, 404, 422])
@@ -12,6 +12,22 @@ const isRunId = id => Number.isSafeInteger(id) && id > 0
 
 export class HostedPublisher {
   constructor(git, env) { this.git = git; this.env = env }
+  get fenced() { return this.env.CMS_PUBLICATION_PROTOCOL === releaseProtocol }
+
+  async retireUnclaimed(id) {
+    if (!this.fenced || this.git.branch !== DASHBOARD_TEST_BRANCH || !uuid.test(id || '')) throw fail(409, 'Begäran kan inte återtas.')
+    await this.git.commit(async snapshot => {
+      const current = await this.git.readJson(snapshot, requestPath)
+      if (current?.value.protocol !== releaseProtocol || current.value.id !== id) throw fail(409, 'Publiceringsbegäran har ändrats.')
+      if (current.value.retiredAt) return []
+      const lease = (await this.git.readJson(snapshot, releasePath))?.value
+      if (lease?.requestId === id || this.env.PUBLISHED_REQUEST_ID === id) {
+        throw fail(409, 'Driftsättningen har redan fått ensamrätt. Verifiera den aktiva Worker-versionen.')
+      }
+      return [{ path: requestPath, expected: current.revision, bytes: encode({ ...current.value, retiredAt: new Date().toISOString() }) }]
+    }, 'Retire unclaimed beta publication ' + id)
+    return { retired: true, requestId: id }
+  }
 
   async summary(snapshot) {
     const savedFingerprint = await fingerprint(snapshot)
@@ -58,17 +74,34 @@ export class HostedPublisher {
   }
 
   async assertEditable(snapshot) {
+    // Older builds retain their original protection through rollout and rollback.
+    if (this.fenced) {
+      const request = (await this.git.readJson(snapshot, requestPath))?.value
+      if (!request || request.protocol === releaseProtocol) return
+    }
     const { running } = await this.requestState(snapshot)
     if (running) throw fail(423, 'Publicering pågår. Redigeringen öppnas när den är klar.')
   }
 
   async requestState(snapshot) {
-    const request = (await this.git.readJson(snapshot, requestPath))?.value
-    const publishedFingerprint = this.env.PUBLISHED_CONTENT_FINGERPRINT
+    const [record, releaseRecord] = await Promise.all([
+      this.git.readJson(snapshot, requestPath),
+      this.git.readJson(snapshot, releasePath),
+    ])
+    const request = record?.value, lease = releaseRecord?.value
+    const releaseBlocked = !!lease && !releaseIsServing(lease, this.env)
+    const pinned = request?.protocol === releaseProtocol
+    const served = pinned
+      ? request.id === this.env.PUBLISHED_REQUEST_ID && request.contentCommit === this.env.PUBLISHED_CONTENT_COMMIT &&
+        request.fingerprint === this.env.PUBLISHED_CONTENT_FINGERPRINT
+      : request?.fingerprint === this.env.PUBLISHED_CONTENT_FINGERPRINT
+    if (releaseBlocked && lease.kind === 'content' && request?.id === lease.requestId) {
+      return { request, running: true, verifying: true, releaseBlocked, lastError: null }
+    }
     let running = false, verifying = false, lastError = null
-    if (request && request.fingerprint !== publishedFingerprint) {
+    if (request && !served && !request.retiredAt) {
       if (definiteRejections.has(request.rejectionStatus)) {
-        return { request, running, verifying, lastError: dispatchRejected }
+        return { request, running, verifying, releaseBlocked, lastError: dispatchRejected }
       }
       const run = await this.findRun(request)
       if (!run) {
@@ -88,7 +121,7 @@ export class HostedPublisher {
       }
     }
 
-    return { request, running, verifying, lastError }
+    return { request, running, verifying, releaseBlocked, lastError }
   }
 
   async findRun(request) {
@@ -119,7 +152,7 @@ export class HostedPublisher {
   }
 
   async statusForSnapshot(snapshot, savedFingerprint) {
-    const { request, running, verifying, lastError } = await this.requestState(snapshot)
+    const { request, running, verifying, releaseBlocked, lastError } = await this.requestState(snapshot)
     return {
       savedCommit: snapshot.commit,
       publishedCommit: this.env.PUBLISHED_CONTENT_COMMIT || null,
@@ -127,6 +160,7 @@ export class HostedPublisher {
       pending: savedFingerprint !== this.env.PUBLISHED_CONTENT_FINGERPRINT,
       changesAfterRequest: !!request && savedFingerprint !== request.fingerprint,
       running, verifying, lastError,
+      ...(this.fenced ? { releaseBlocked, requestedId: request?.id || null, concurrentWrites: !request || request.protocol === releaseProtocol || !running } : {}),
     }
   }
 
@@ -138,8 +172,10 @@ export class HostedPublisher {
       current = await this.statusForSnapshot(snapshot, savedFingerprint)
       request = null
       // Re-evaluated after a Git ref conflict, so only one caller dispatches.
-      if (current.running || !current.pending) return []
-      request = { id: crypto.randomUUID(), contentCommit: snapshot.commit, fingerprint: savedFingerprint, requestedAt: new Date().toISOString() }
+      if (current.running || current.releaseBlocked || !current.pending) return []
+      if (!this.fenced && snapshot.files.has(releasePath)) throw fail(423, 'Publicering kräver den aktuella Worker-versionen.')
+      request = { id: crypto.randomUUID(), contentCommit: snapshot.commit, fingerprint: savedFingerprint, requestedAt: new Date().toISOString(),
+        ...(this.fenced ? { protocol: releaseProtocol } : {}) }
       return [{ path: requestPath, expected: snapshot.files.get(requestPath) || null, bytes: new TextEncoder().encode(JSON.stringify(request, null, 2) + '\n') }]
     }, 'Request beta publication')
     if (!request) return current
@@ -165,6 +201,6 @@ export class HostedPublisher {
         runId = undefined
       }
     }
-    return { ...current, requestedCommit: request.contentCommit, changesAfterRequest: false, running: true, verifying: !runId, lastError: null }
+    return { ...current, ...(this.fenced ? { requestedId: request.id } : {}), requestedCommit: request.contentCommit, changesAfterRequest: false, running: true, verifying: !runId, lastError: null }
   }
 }

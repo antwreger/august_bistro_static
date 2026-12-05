@@ -1,0 +1,80 @@
+# CMS-etapp 5 – Samtidig redigering och publicering
+
+2026-12-05 · Lokal implementation från `2acdaa9` i August Bistro Static. Tester och byggprov använder syntetiskt innehåll, lokala Git-repon och kontrollerade leverantörssvar. Publiceringsmallen i kodrepot är ändrad lokalt. Inget har pushats, konfigurerats eller driftsatts. Den separata databassajten ingår inte.
+
+**NO-GO för lokal implementation av etapp 6.** De lokala säkerhetsregressionerna passerar. Det återstår att bevisa i en separat miljö att varje väg till betans Worker måste passera samma kontroll, att en fördröjd driftsättning inte kan gå om en senare och att operatören har en verifierbar väg vidare om Cloudflare varken bekräftar eller definitivt avvisar en redan reserverad driftsättning.
+
+## Arbetsrevision och publiceringsrevision
+
+- Varje publiceringsbegäran sparar ett UUID, den Git-commit som ska byggas och dess SHA-256-fingeravtryck. Reservationen görs atomiskt med `expectedHeadOid` innan Actions anropas. Vid konflikt omprövas hela beslutet mot senaste HEAD, inklusive om en tidigare begäran redan håller publiceringsplatsen. Bygget checkar ut begärans commit och verifierar dess fingeravtryck före generering. [Publisher](../cloudflare/publication.mjs) · [Astro-bygget](../scripts/build-beta.mjs)
+- I en Worker med `pinned-v1` kan redaktörer spara medan en kompatibel begäran köar, byggs eller väntar på verifiering. Skrivningarna sker mot aktuell arbets-HEAD. Lås för etablerade äldre begäranden, revisionskontroll, atomiska commits för flaskfil, index och återställningspost samt mutationskvitton är kvar. Samma kvitto kan läsas efter ett förlorat svar. En akut statusstörning i Actions påverkar en statusläsning men stoppar inte en innehållstransaktion under en redan verifierad kompatibel begäran. [Skrivvägen](../cloudflare/content-store.mjs) · [Git-transaktionen](../cloudflare/github-content.mjs)
+- Både kod- och innehållsjobb använder samma Actions-kö och reserverar driftsättningen i `publication/release.json` med en atomisk Git-transaktion precis före Wrangler. Reservationen innehåller körnings-ID inklusive försök, innehållscommit, fingeravtryck och vid innehållspublicering begärans UUID. En aktuell innehållsbegäran får reservera sin egen revision. Ett kodjobb måste använda den betjänade innehållsrevisionen och föra vidare dess begärans UUID. Ett gammalt jobb stoppas av den uppdaterade begäran, den upptagna driftsättningsplatsen eller den ändrade betjänade revisionen. [Workflowmallen](../cloudflare/content-repository/publish-beta.yml) · [Git-reservation](../cloudflare/publication-release.mjs) · [Slutkontroll](../scripts/beta-publication-claim.mjs) · [GitHub Actions samtidighetskontroll](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+- Den aktiva Cloudflare-versionens metadata läses från driftsättningen och därefter från just den ID-märkta Worker-versionen. Slutkontrollen kräver en version som har 100 procent av trafiken. En ny reservation kräver att föregående driftsättnings-ID, innehållscommit, fingeravtryck och begärans UUID alla matchar den aktiva versionen. För CMS-status gäller motsvarande värden i svarande Worker. Ett lyckat Actions-resultat ensamt bekräftar aldrig att innehållet betjänas. Cloudflare dokumenterar att propagationen kan ge tillfälligt olika versioner på olika platser. Den svarande Workern väntar på bekräftelse om dess värden fortfarande ligger efter Git-reservationen. [Versionsläsning](../scripts/beta-active-deployment.mjs) · [Cloudflare-versioner och driftsättningar](https://developers.cloudflare.com/workers/versions-and-deployments/)
+- Redaktören ser sparåterkoppling, eventuell pågående publicering och att senare sparade ändringar väntar på nästa publicering. När Worker-versionen har ändrats räknas opublicerade innehållsändringar mot den revisionen. Layout, lokala åtgärdslås, historik, sektionsnavigering och utkast i öppna flikar använder befintliga flöden. [CMS-gränssnittet](../astro/islands/LocalCms.jsx)
+
+## Driftinstruktion vid osäkert utfall
+
+1. Läs den autentiserade CMS-statusen från `GET /_cms/publication?detail=summary`. Anteckna `requestedId`, `requestedCommit` och `publishedCommit`. Lägg till fingeravtryck, eventuell driftsättningsreservation och körnings-ID från det privata innehållsrepots aktuella `publication/request.json` och `publication/release.json`. Stäm av mot Actions-körningen och den aktiva Cloudflare-versionen. Ett förlorat svar, ett tomt sökresultat, lång väntetid eller ett avslutat Actions-jobb räcker inte för att avgöra om en driftsättning skedde.
+2. **Före driftsättningsreservation.** Efter operatörens beslut kan exakt den väntande begäran återtas. Använd den inloggade CMS-sessionens CSRF-värde mot samma ursprung och skicka `POST /_cms/publication/retire` med `{"requestId":"<det verifierade UUID:t>"}`. Hämta CSRF-värdet med `GET /_cms/session` och skicka det i `X-CMS-CSRF`. Den autentiserade ändpunkten kontrollerar UUID och aktuell Git-HEAD. Kontrollera `retired: true`, att begäran har `retiredAt` och att statusen visar önskat slutläge innan normal publicering används igen. Ett jobb som blir synligt sent kan fortfarande synas i Actions, men det kan inte få driftsättningsplatsen. Om återtag och driftsättningsreservation konkurrerar kan bara en vinna. [Worker-rutt](../cloudflare/worker.mjs) · [Atomiskt återtag](../cloudflare/publication.mjs)
+3. **Efter driftsättningsreservation.** Ett HTTP 409 vid återtag betyder att operatören ska utgå från den befintliga driftsättningsreservationen. Verifiera den aktiva Cloudflare-versionens värden `PUBLISHED_RELEASE_ID`, `PUBLISHED_CONTENT_COMMIT`, `PUBLISHED_CONTENT_FINGERPRINT` och `PUBLISHED_REQUEST_ID`. Vid exakt matchning hämtas CMS-status på nytt. Systemet kan då gå vidare även om Wrangler eller Actions tappat svaret. Vid utebliven matchning behåll reservationen, samla bevis från Actions och Cloudflare och eskalera till driftansvarig. Om leverantören inte kan ge säkra besked får nya publiceringar vänta. Redaktörer kan fortsätta spara. Det finns ingen automatisk frigöring eller omstart efter att ensamrätten har registrerats.
+4. **Definitivt avvisad dispatch eller bekräftat byggfel före ensamrätt.** När GitHub har avvisat dispatch med en explicit avvisningskod, eller identifierad körning har slutförts med fel före reservationen, får normal publicering skapa en ny begäran från aktuell arbetsrevision. Den nya begäran använder ett nytt UUID. Ett tidsgräns- eller nätfel tolkas som osäkert även när körningslistan är tom.
+
+## Verifiering
+
+| Prov | Lokalt verifierat resultat |
+| --- | --- |
+| CRUD under publicering | Skapa, redigera, radera och återställ under obekräftad start, kö, pågående jobb och driftsättningsverifiering. Samtliga flaskrevisioner, katalograder och borttagningsposter kontrolleras. Det låsta Git-trädet förblir identiskt. |
+| Två sessioner och upprepade klick | Tio samtidiga API-anrop ger en dispatch. En Git-barriär provar både att sparningen vinner före reservationen och att den hamnar efter den. Samtidiga uppdateringar av samma flaskrevision väljer en vinnare. En oberoende flaska sparas. Föregående webbläsarprov för upprepade klick, snabba sektionsbyten och nätverksavbrott kördes som del av samma Chrome-körning. |
+| Förlorade svar | Förlorat dispatchsvar håller publiceringsplatsen. Förlorat raderingssvar verifieras via det atomiska kvittot, samma Git-HEAD och exakt en borttagningspost. Ett sent raderingsförsök får inte ta bort den återställda revisionen. |
+| Fördröjda jobb och statusfel | Båda ordningsföljderna för återtag respektive driftsättningsreservation körs med en kontrollerad barriär före Git-commit. Fel från Actions påverkar status men den låsta innehållsrevisionen är kvar och senare skrivningar lyckas. Fel Worker-ID blockerar även vid korrekt commit och fingeravtryck. |
+| Bygg- och driftsättningsfel | Fel fingeravtryck stoppar ett faktiskt Astro-bygge. Ett byggfel före reservation får ersättas. Efter reservation hålls publiceringsplatsen trots ett misslyckat Actions-resultat. Verifierad aktiv version kan senare stämma av det förlorade svaret. |
+| Kodjobb mot innehållsjobb | Båda ordningsföljderna med konkurrens vid Git-commit. Endast en reservation åt gången. Kod med gammal innehållsrevision och ett omspel av redan betjänad innehållsbegäran avvisas. Den faktiska slutkontrollens konfigurations- och API-kontrakt testas med syntetiska svar. |
+| Faktisk kundvy och senare sparning | Astro bygger vald commit och gör kandidatflaskan synlig i den simulerat driftsatta kundvyn. Flaskan sparad efter begäran finns bara på arbetsgrenen. Slutläget kontrollerar 13 flaskfiler i den valda revisionen, 14 rader i arbetskatalogen, exakt ett opublicerat objekt samt fingeravtrycket och begärans ID. |
+| UI och plattform | Chrome verifierar utkast genom sektionsbyten under publicering, sparning, spärr av nästa publicering och en kvarvarande ändring vid bekräftelse. Bundlad Worker körs i workerd med signerad syntetisk Access och CSRF, både med äldre beteende och `pinned-v1`. |
+| Verklig Actions och Cloudflare | Ej körda. API-svar, fel, bruten anslutning och fördröjd publicering simuleras. Ingen innehålls- eller Worker-driftsättning gjordes. |
+
+120 ordinarie tester och 4 separata regressioner och byggintegrationer passerade. Astro-bygget, Workerd i båda lägena och de tre Chrome-körningarna passerade. Tidigare P1-assertions är oförändrade. Nya tester finns i [API-regressioner](../qa/cms-stage5.test.mjs), [byggintegration](../qa/cms-stage5-build.integration.mjs) och [Chrome-prov](../qa/helpers/cms-stage5-browser.mjs). Äldre browser- och runtime-sviter behåller sina tidigare assertions. Etapp 5 aktiveras med en separat testflagga.
+
+## Prestanda
+
+Varje rad har 20 syntetiska mätningar med 183 initiala flaskor och 20 ms simulerad GitHub-latens per anrop. Status mäts på samma Git-HEAD efter uppvärmning. Sparprovet skapar en egen flaska per mätning. GitHub-kolumnen visar p50/p95 för antal anrop.
+
+| Flöde | HTTP | p50 | p95 | GitHub p50/p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Äldre Worker, status under pågående jobb | 200 | 44,2 ms | 46,3 ms | 3/3 |
+| Etapp 5, status under pågående jobb | 200 | 44,8 ms | 47,5 ms | 3/3 |
+| Etapp 5, status när en driftsättning väntar på verifiering | 200 | 21,8 ms | 22,1 ms | 2/2 |
+| Äldre Worker, sparförsök under pågående jobb | 423 | 110,0 ms | 115,8 ms | 6/6 |
+| Etapp 5, genomförd sparning under pågående jobb | 200 | 157,5 ms | 164,3 ms | 8/8 |
+| Etapp 5, genomförd sparning medan driftsättningen verifieras | 200 | 154,5 ms | 156,7 ms | 8/8 |
+
+En avvisning och en genomförd sparning innehåller olika arbete. Responstiderna visar vad en tillåten skrivning kostar i fixturen. Den nya slutkontrollen lägger till två Cloudflare-läsningar och en atomisk Git-reservation. Den jämför bindningarna från föregående Worker och förhindrar att en osäker driftsättning ersätts. Ingen ändring av byggtid gjordes. Extern kötid, leverantörslatens och global statuspropagering är omätta. [Mätverktyg](../qa/cms-stage5-benchmark.mjs)
+
+## Reproduktion
+
+Kör från projektets rot i en isolerad kopia utan fjärranslutet innehåll eller hemligheter. Använd Node 24, installerade projektberoenden och vid browserprov Playwright med Chromium. `PLAYWRIGHT_MODULE` och `CHROME_PATH` kan användas för lokala installationer. För Workerd väljs den lokala Wrangler-installationens `package.json` med `WRANGLER_PACKAGE`.
+
+```sh
+export ASTRO_TELEMETRY_DISABLED=1
+npm test
+npm run build
+node --test --test-concurrency=1 qa/cms-stage1.known.mjs qa/cms-stage1-build.integration.mjs qa/cms-stage5-build.integration.mjs
+node qa/hosted-worker-runtime.mjs
+QA_PINNED_PUBLICATION=1 node qa/hosted-worker-runtime.mjs
+QA_OUT="$(mktemp -d)" node qa/local-cms-e2e.mjs
+QA_OUT="$(mktemp -d)" node qa/editor-cms-e2e.mjs
+QA_STAGE5=1 QA_SAMPLES=1 QA_SOURCE_REVISION=2acdaa9-stage5-local \
+  QA_BASELINE_OUT=/tmp/august-stage5-browser.json node qa/cms-stage1-baseline.mjs
+node qa/cms-stage5-benchmark.mjs
+```
+
+Byggproven körs sekventiellt i samma kopia eftersom Astro delar sin `.astro`-katalog. Baslinjeprov med `QA_SAMPLES=1` verifierar scenarier och ger inget underlag för p95. Mätverktyget ovan använder 20 mätningar per scenario. Tidigare jämförelsedata finns i [etapp 1](CMS_STAGE1_BASELINE.md), [etapp 3](CMS_STAGE3_REPORT.md) och [etapp 4](CMS_STAGE4_REPORT.md).
+
+## Risker, aktivering och rollback
+
+1. **P1 · Kontrollens täckning i verklig drift.** Den lokala garantin gäller de två vägar som använder samma workflow, privata Git-branch och slutkontroll. En äldre workflow eller en direkt Wrangler-/dashboard-driftsättning har möjlighet att gå förbi kontrollen. Verifiera i ett separat repo och en separat Worker med syntetiska data att samtliga driftsättningsvägar använder samma sekvens och att den aktiva Cloudflare-versionen kan läsas med rätt behörighet. Framkalla båda ordningsföljderna mellan kod- och innehållsjobb, en avbruten runner och ett förlorat driftsättningssvar. Kontrollera både aktiv Worker-version och det faktiskt betjänade innehållet.
+2. **P1 · Lås efter oavgjord driftsättning.** När en reservation finns och Cloudflare aldrig ger ett säkert slutläge kvarstår publiceringsspärren. Operatören kan återta obekräftade begäranden före reservation och bekräfta en positiv matchning efteråt. En negativ avstämning efter en redan registrerad reservation kräver ett verifierbart leverantörsbesked och en provad operativ procedur. En manuell radering av spärren kan annars göra det möjligt för äldre innehåll att ersätta en nyare publicering.
+3. **P2 · Utrullning och versioner under propagation.** En senare aktivering kräver samordning med mallen i det privata innehållsrepot. Avsluta eller stäm av äldre begäranden och körningar först. Verifiera sedan den uppdaterade mallen med körningens kortlivade `GITHUB_TOKEN` och `contents: write` i det privata innehållsrepot. Workflowet skickar token till kontrollerna och till den atomiska reservationen före Wrangler. Cloudflare-token behöver rätt att läsa aktiva versioner och driftsätta betan. Aktiveringen ska först gå via den skyddade kodvägen med den redan betjänade innehållsrevisionen. Verifiera att den nya Workern och den installerade mallen är i synk innan publicering öppnas för redaktörer.
+4. **Rollback.** Pausa publiceringsstarter och avsluta eller stäm av pågående reservationer. Återställ kod och UI genom ett nytt, skyddat kodjobb som fortsätter använda betjänad innehållsrevision och `pinned-v1`-kontrollen. Bevara Git-HEAD, revisionshistorik, kvitton och all publiceringsmetadata. En full avveckling av protokollet och den skyddade mallen kräver en separat, koordinerad övergång med verifierat slutläge och stoppade äldre jobb. Skulle Cloudflare fortfarande vara osäkert gäller driftinstruktionens punkt 3.
+
+**Grind för etapp 6.** Bekräfta båda P1-punkterna i en verklig isolerad integration innan lokal etapp 6 startas. Etapp 6 har inte påbörjats.

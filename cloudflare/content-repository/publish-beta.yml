@@ -35,6 +35,10 @@ concurrency:
   queue: max
 jobs:
   publish:
+    # Manually dispatched from the private beta repository. The per-run token
+    # writes only the release reservation in this workflow.
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -42,12 +46,13 @@ jobs:
       CONTENT_COMMIT: ${{ inputs.content_commit }}
       CONTENT_FINGERPRINT: ${{ inputs.content_fingerprint }}
       REQUEST_ID: ${{ inputs.request_id }}
-      GITHUB_TOKEN: ${{ github.token }}
       WRANGLER_SEND_METRICS: 'false'
       BETA_BASELINE_FILE: ''
       VALIDATE_ONLY: ${{ inputs.validate_only }}
       CODE_ONLY: ${{ inputs.code_only }}
       PUSHED_CODE_REF: ${{ inputs.code_commit }}
+      CMS_PUBLICATION_PROTOCOL: pinned-v1
+      CMS_RELEASE_ID: ${{ format('{0}-{1}', github.run_id, github.run_attempt) }}
     steps:
       - name: Set publication baseline path
         run: echo "BETA_BASELINE_FILE=$RUNNER_TEMP/beta-baseline.json" >> "$GITHUB_ENV"
@@ -104,6 +109,7 @@ jobs:
         id: content-source
         working-directory: app
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
         run: node scripts/beta-publication-check.mjs
       - uses: actions/checkout@v4
@@ -127,6 +133,7 @@ jobs:
         id: release
         working-directory: app
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           BETA_BASELINE_FILE: ''
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
         run: |
@@ -145,6 +152,11 @@ jobs:
         if: steps.release.outputs.deploy == 'true'
         working-directory: app
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BETA_DEPLOY_TOKEN }}
         run: |
-          "$GITHUB_WORKSPACE/app/cloudflare/deploy-tools/node_modules/.bin/wrangler" deploy --config "$RUNNER_TEMP/august-beta-build/wrangler.json"
+          set -euo pipefail
+          config="$RUNNER_TEMP/august-beta-build/wrangler.json"
+          node scripts/beta-publication-claim.mjs "$config"
+          unset GITHUB_TOKEN
+          "$GITHUB_WORKSPACE/app/cloudflare/deploy-tools/node_modules/.bin/wrangler" deploy --config "$config"

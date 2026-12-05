@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## CMS-etapp 5 implementerad och testad lokalt 2026-12-05
+
+CMS kan spara under publicering av en låst innehållsrevision. En atomisk reservation samordnar innehålls- och koddriftsättningar. Etapp 6 har NO-GO i väntan på en isolerad Actions- och Cloudflare-verifiering samt säker återhämtning vid ett oavgjort driftsättningsutfall. Etapp 5 är inte driftsatt. [Slutrapport](CMS_STAGE5_REPORT.md).
+
 ## Kodleverans för CMS-etapp 1–4 till Cloudflare-betan 2026-12-05
 
 Kodleveransen omfattar prestandabaslinjen, säkrare publicerings- och sparflöden samt snabbare navigering och läsningar. Betans kodworkflow bygger vidare med den redan publicerade innehållsrevisionen. [Cloudflare-workflowets körningar](https://github.com/antwreger/august_bistro_static/actions/workflows/deploy-cloudflare.yml).

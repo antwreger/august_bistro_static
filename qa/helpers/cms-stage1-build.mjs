@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { buildBeta } from '../../scripts/build-beta.mjs'
 
-export async function buildSnapshot(fixture, ref, expectedFingerprint, root) {
+export async function buildSnapshot(fixture, ref, expectedFingerprint, root, deployment) {
   for (const key of ['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY']) {
     assert.ok(!process.env[key], `Unset ${key} before starting isolated Git fixtures.`)
   }
@@ -27,7 +27,7 @@ export async function buildSnapshot(fixture, ref, expectedFingerprint, root) {
   git('commit', '-m', 'Isolated CMS QA data')
   const result = await buildBeta({
     projectRoot: resolve('.'), contentRoot: checkout, stage: join(root, 'build'),
-    expectedCommit: git('rev-parse', 'HEAD'), expectedFingerprint, contentBranch: 'dashboard-test',
+    expectedCommit: git('rev-parse', 'HEAD'), expectedFingerprint, contentBranch: 'dashboard-test', deployment,
   })
   assert.equal(result.fingerprint, expectedFingerprint)
   return result

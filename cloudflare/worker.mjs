@@ -94,6 +94,9 @@ export function createWorker({ auth = authenticate, gitFactory = githubFactory()
         const result = await store.operationStatus({ id, owner: await operationOwner(identity) }, !!cancel)
         return json(result, result.state === 'unknown' ? 202 : 200)
       }
+      if (path === '/publication/retire' && request.method === 'POST') {
+        return json(await publisher.retireUnclaimed((await body(request))?.requestId))
+      }
       if (path === '/publish' && request.method === 'POST') { await body(request); return json(await publisher.publish(), 202) }
       if (path === '/publication' && request.method === 'GET') {
         return json(url.searchParams.get('detail') === 'summary'
