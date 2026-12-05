@@ -13,6 +13,7 @@ import ErrorPage from './pages/ErrorPage'
 import ScrollToTop from './components/ScrollToTop'
 import { BookingProvider } from './context/BookingContext'
 import './index.css'
+import './designRevision.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

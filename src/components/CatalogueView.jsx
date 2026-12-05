@@ -241,9 +241,9 @@ export default function CatalogueView({ data, loading = false, loadError = false
               )}
               <Link
                 to="/dryckesprovningar"
-                className="btn CTA_btn dryck-cta"
+                className="btn dryck-cta"
               >
-                Boka provning
+                Se kommande provningar
               </Link>
             </div>
 
@@ -535,6 +535,10 @@ export default function CatalogueView({ data, loading = false, loadError = false
                   </div>
                 </>
               )}
+            </div>
+            <div className="dryck-end">
+              <p>Smaka sortimentet under en guidad provning.</p>
+              <Link to="/dryckesprovningar" className="btn">Se kommande provningar</Link>
             </div>
           </div>
         </div>

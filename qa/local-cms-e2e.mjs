@@ -68,7 +68,7 @@ try {
     return route.continue()
   })
   const page = await context.newPage()
-  async function checkDialogButtonFocus(button, fill = 'rgb(38, 38, 38)') {
+  async function checkDialogButtonFocus(button, fill = 'rgb(34, 34, 34)') {
     await page.keyboard.press('Tab')
     await button.focus()
     assert.deepEqual(await button.evaluate(element => {
@@ -251,7 +251,7 @@ try {
   await page.getByLabel('Maträtt', { exact: true }).fill('QA-menyrätt')
   await page.getByLabel('Pris', { exact: true }).fill('199kr')
   const saveDish = page.locator('.cms-editor-dialog').getByRole('button', { name: 'Spara', exact: true })
-  await checkDialogButtonFocus(saveDish, 'rgb(223, 180, 135)')
+  await checkDialogButtonFocus(saveDish, 'rgb(184, 137, 92)')
   await saveDish.click()
   await page.locator('.cms-editor-dialog').waitFor({ state: 'detached' })
   const menuSaved = await store.readDocument('menu')

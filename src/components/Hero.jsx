@@ -1,10 +1,12 @@
 import { Link as RouterLink } from 'react-router-dom'
 import HeroCarousel from './HeroCarousel'
 import logo from '../images/logo-vit.png'
+import { useBooking } from '../context/BookingContext'
 
 import './hero.css'
 
 export function Hero({ LinkComponent: Link = RouterLink, children }) {
+  const { openModal } = useBooking() || {}
   return (
     <section className="hero-section" id="top">
       {children || <HeroCarousel />}
@@ -20,14 +22,11 @@ export function Hero({ LinkComponent: Link = RouterLink, children }) {
         </span>
 
         <div className="hero-cta-group">
-          <Link
-            to={{ pathname: '/meny', hash: '#dynamic-menu' }}
-            className="btn"
-          >
-            Meny
-          </Link>
-          <Link to={{ pathname: '/dryck', hash: '#catalogue' }} className="btn">
-            Whiskey & Rom
+          <button type="button" className="btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
+            Boka bord
+          </button>
+          <Link to="/dryckesprovningar" className="btn">
+            Provningar
           </Link>
         </div>
       </div>

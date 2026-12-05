@@ -14,7 +14,7 @@
 }
 
 .page-btn:not(.active) {
-  color: rgba(202, 158, 114, 0.72);
+  color: rgba(202, 159, 114, 0.72);
   font-size: 0.95em;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .news-header h1 {
-  color: #ca9e72;
+  color: var(--CTA_Color);
 }
 .news-content {
   max-width: var(--container-wide);
@@ -82,7 +82,8 @@
 
 .news-card {
   background: #0d0d0d;
-  border-radius: 12px;
+  border-radius: 8px;
+  overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.04);
   width: 100%;
   height: 100%;

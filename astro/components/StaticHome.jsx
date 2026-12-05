@@ -16,6 +16,6 @@ export function StaticHero({ children }) {
   return <Hero LinkComponent={StaticLink}>{children}</Hero>
 }
 
-export function StaticAbout() {
-  return <OmAugustBistro LinkComponent={StaticLink} />
+export function StaticAbout({ children }) {
+  return <OmAugustBistro LinkComponent={StaticLink}>{children}</OmAugustBistro>
 }

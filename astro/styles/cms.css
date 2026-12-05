@@ -864,3 +864,123 @@ body:has(.admin-layout.cms-admin) {
   flex-wrap: wrap;
   justify-content: flex-start;
 }
+
+/* ===== Prototyp 2026-12-05: lugnt arbetsverktyg i sajtens palett =====
+   Playfair Display för text och kontroller, P22MorrisGolden i varumärket, system-ui för små
+   sekundära uppgifter. Guld bara för det som sparar eller publicerar. */
+.cms-admin {
+  --cms-sidebar: #0d0d0d;
+  --cms-nav-highlight: #222;
+  --cms-hover: #222;
+  --cms-line: #222;
+  --cms-line-strong: #333;
+  --cms-muted: #aaa;
+  --cms-secondary: #bbb;
+  --cms-accent: #ca9f72;
+  --cms-accent-hover: #b8895c;
+  --cms-focus: #ca9f72;
+  --cms-warn: #dcb562;
+  --cms-meta: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cms-ui: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-ui: var(--cms-ui);
+  font: 0.875rem / 1.45 var(--cms-ui);
+  -webkit-font-smoothing: antialiased;
+}
+.cms-admin :is(button, input, select, textarea) { font-family: inherit; }
+.cms-admin :is(.cms-nav-group-label, .cms-field-help, .text-color-muted, .news-meta, .tasting-card-meta, .bottle-summary-meta, .menu-item-desc, kbd) { font-family: var(--cms-meta); }
+
+/* Rubriker: vitt, normal vikt; guld reserveras för förhandsvisningar och åtgärder. */
+.cms-admin :is(.admin-page-header h1, .cms-editor-header h1, .cms-editor-header h2, .login-box h1) {
+  color: var(--cms-text);
+  font: 400 1.875rem / 1.15 var(--cms-ui);
+  letter-spacing: normal;
+}
+.cms-admin h2 { color: var(--cms-text); font-weight: 600; }
+.cms-admin .login-box h1 { color: var(--cms-accent); font-size: 1.625rem; }
+
+/* Sidomeny */
+.cms-admin .admin-sidebar { width: 232px; background: var(--cms-sidebar); border-inline-end: 1px solid var(--cms-line); }
+.cms-admin .cms-sidebar-header { padding: 20px 20px 14px; border-bottom: 0; }
+.cms-admin .sidebar-brand { font: 400 1.0625rem / 1.2 var(--font-brand, 'P22MorrisGolden', serif); letter-spacing: normal; color: var(--cms-text); }
+.cms-admin .sidebar-nav { padding: 4px 10px 12px; }
+.cms-admin .cms-nav-group-label { margin: 14px 10px 4px; color: var(--cms-muted); font-size: 0.71875rem; font-weight: 500; }
+.cms-admin .nav-item {
+  gap: 10px;
+  min-height: 36px;
+  margin-bottom: 0;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--cms-secondary);
+  background: transparent;
+  font-size: 0.875rem;
+}
+.cms-admin .nav-item svg { color: var(--cms-muted); }
+.cms-admin .nav-item:hover { background: #111; color: var(--cms-text); }
+.cms-admin .nav-item[aria-current="page"],
+.cms-admin .nav-item[aria-current="page"]:hover {
+  background: var(--cms-nav-highlight);
+  color: var(--cms-text);
+  font-weight: 500;
+}
+.cms-admin .nav-item[aria-current="page"] svg { color: var(--cms-accent); }
+.cms-admin .sidebar-footer { padding: 10px; border-top: 1px solid var(--cms-line); }
+.cms-admin .logout-btn-full { justify-content: flex-start; gap: 10px; color: var(--cms-secondary); background: transparent; border-color: transparent; font-weight: 400; }
+.cms-admin .logout-btn-full:hover:not(:disabled) { background: var(--cms-hover); color: var(--cms-text); }
+
+/* Statusrad överst: brödsmula, publiceringsstatus och Publicera. */
+.cms-admin > main.admin-content-area { max-width: none; }
+.cms-admin .cms-publication-bar {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  min-height: 56px;
+  /* Marginal i stället för utfyllnad: radens kant linjerar med sidrubriken. */
+  margin-inline: var(--cms-workspace-padding);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cms-line);
+}
+.cms-admin .cms-publication-bar::before { display: none; }
+.cms-admin .cms-topbar-crumb { margin: 0; color: var(--cms-text); font-weight: 500; font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cms-admin .cms-publication-details { justify-items: end; text-align: end; }
+.cms-admin .cms-publication-state { font-size: 0.84375rem; font-weight: 500; }
+.cms-admin .cms-publication-note { font-size: 0.8125rem; }
+.cms-admin .cms-workspace-scroll > * { max-width: 1180px; }
+
+/* Knappar: guld bara för primära, sekundära får neutral kontur. */
+.cms-admin :is(.btn-primary, .btn-secondary, .btn-gold, .logout-btn-full, .upload-box-label) { border-radius: 8px; font-size: 0.84375rem; font-weight: 500; }
+.cms-admin :is(.btn-primary, .btn-gold) { font-weight: 600; }
+.cms-admin :is(.btn-secondary, .upload-box-label) { border-color: #555; color: var(--cms-text); background: transparent; }
+.cms-admin :is(.btn-secondary, .upload-box-label):hover:not(:disabled) { background: var(--cms-hover); color: var(--cms-text); }
+.cms-admin :is(.btn-icon, .btn-action) { color: var(--cms-muted); }
+.cms-admin :is(.btn-icon, .btn-action):hover:not(:disabled) { color: var(--cms-text); background: var(--cms-hover); }
+.cms-admin .cms-row-edit { background: transparent; color: var(--cms-secondary); }
+.cms-admin .cms-row-edit:hover:not(:disabled) { background: var(--cms-hover); color: var(--cms-text); }
+
+/* Fält och kort */
+.cms-admin :is(.form-control, .section-title-input-editing) { border-color: #666; background: #111; }
+.cms-admin :is(.form-control, .section-title-input-editing):focus { border-color: var(--cms-accent); box-shadow: 0 0 0 3px rgb(202 159 114 / 0.18); }
+.cms-admin :is(.form-label, .form-group label) { color: #ccc; font-size: 0.8125rem; font-weight: 500; }
+.cms-admin .manager-card { border-color: var(--cms-line-strong); border-radius: 10px; }
+
+@media (max-width: 1100px) and (min-width: 901px) {
+  .cms-admin .admin-sidebar { width: 200px; }
+}
+@media (max-width: 900px) {
+  .cms-admin .admin-sidebar { width: 100%; }
+  .cms-admin .cms-sidebar-header { padding: var(--cms-s1) var(--cms-s4); }
+  .cms-admin .nav-item[aria-current="page"] { background: var(--cms-nav-highlight); color: var(--cms-text); }
+  /* På mobil ligger publiceringen i botten, nära tummen. */
+  .cms-admin .cms-publication-bar {
+    order: 2;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-bottom: 0;
+    border-top: 1px solid var(--cms-line-strong);
+    background: #111;
+    box-shadow: calc(-1 * var(--cms-workspace-padding)) 0 #111, var(--cms-workspace-padding) 0 #111;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .cms-admin .cms-topbar-crumb { display: none; }
+  .cms-admin .cms-publication-details { justify-items: start; text-align: start; }
+}
+@media (max-width: 600px) {
+  .cms-admin .cms-publication-bar { grid-template-columns: 1fr; }
+  .cms-admin .cms-publication-details { justify-items: center; text-align: center; }
+}

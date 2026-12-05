@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Designrevision på betan 2026-12-05
+
+Den publika sidan och dashboarden har fått den nya designen. Startsidan visar kommande provningar och de senaste inläggen. Provningssidan delar upp kommande och tidigare provningar. Sidhuvudet bokar bord och saknar egen menypost för Aktuellt. Provningssidan har ingen egen bokningsknapp. Dashboarden har grupperad sidomeny och publiceringsrad överst, som flyttas längst ned på mobil. Verifierat lokalt med `npm test` och `npm run build`, CMS-flödet från början till slut, bläddringstester samt kontroller i 375 och 1440 px. Endast betan driftsätts. augustbistro.se och den äldre Vite-sajten är orörda. `bottle-ui-regression` och tre kontroller i `spacing-dashboard` föll redan före ändringen.
+
 ## Fas A mot GO för etapp 6 2026-12-05
 
 Granskningen av `048d00f` bekräftade NO-GO för etapp 6. Lokalt loggar aktiveringen nu formen på obekräftade Cloudflare-svar, och avstämningen läser upprepade gånger utan ny aktivering. Workflowmallen stoppar andra brancher än `dashboard-test` före hemligheterna. Mallen är installerad på båda brancherna. Cloudflares riktiga aktiveringssvar innehåller bara ett id. Kod `4fc001c` bekräftar det genom att läsa den exakta betjänande versionen och nådde den bekräftade grenen på betan. Etapp 6 har fortsatt NO-GO tills R2-pekaren är verifierad. [Fas A](CMS_STAGE5_REPORT.md#väg-till-go-fas-a-2026-12-05).

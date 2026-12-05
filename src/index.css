@@ -276,7 +276,7 @@ nav a:hover {
   background: none;
   border: none;
   font: inherit;
-  font-size: 1.05rem;
+  font-size: inherit;
   letter-spacing: 0.8px;
   cursor: pointer;
   padding: 10px 15px;

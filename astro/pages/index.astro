@@ -5,8 +5,12 @@ import HeroCarousel from '../../src/components/HeroCarousel'
 import Footer from '../../src/components/Footer'
 import HomeInteractions from '../islands/HomeInteractions'
 import { home as snapshot, contact } from '../data/siteContent.mjs'
+import { news, tastings } from '../data/editorialContent.mjs'
+import TastingRows, { splitTastings } from '../../src/components/TastingRows'
+import HomeNews from '../components/HomeNews'
 import logo from '../../src/images/logo-vit.png'
 
+const upcoming = splitTastings(tastings.items).upcoming.slice(0, 3)
 const title = 'Whiskeyprovning och Bistro i Kungälv'
 const description = 'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky.'
 // Preserve the existing Restaurant identity and locally/live-checked contact data.
@@ -34,7 +38,13 @@ const restaurant = {
     <StaticHeader currentPath={Astro.url.pathname} />
     <main>
       <StaticHero><HeroCarousel client:load /></StaticHero>
-      <StaticAbout />
+      <StaticAbout>
+        {upcoming.length > 0 && <div class="home-tastings">
+          <h3>Kommande provningar</h3>
+          <TastingRows items={upcoming} clamp />
+        </div>}
+      </StaticAbout>
+      <HomeNews items={news.items} />
     </main>
     <Footer hours={snapshot.hours} liveHours={false} contact={contact} />
   </div>

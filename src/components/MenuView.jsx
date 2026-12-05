@@ -58,6 +58,9 @@ export default function MenuView({ sections, loadError = false, isMenuLoaded = t
         <button data-booking-trigger onClick={onBook} className="btn CTA_btn">
           Boka bord
         </button>
+        <p className="menu-alt">
+          Intresserad av provningar? <a href="/dryckesprovningar">Se kommande provningar</a>
+        </p>
       </div>
     </section>
   )

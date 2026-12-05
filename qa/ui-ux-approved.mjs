@@ -51,10 +51,15 @@ try {
   await page.waitForFunction(() => scrollY === 0)
   check('UX-01: desktop direct fragment, reload, cross-page and repeated link show intro')
 
-  for (const [path, name] of [['/meny', 'Meny'], ['/dryck', 'Whiskey & Rom'], ['/aktuellt', 'Aktuellt'], ['/aktuellt/sida/2', 'Aktuellt'], ['/news/demo-lorem-1', 'Aktuellt'], ['/dryckesprovningar', 'Provningar'], ['/tasting/1793368104770', 'Provningar']]) {
+  for (const [path, name] of [['/meny', 'Meny'], ['/dryck', 'Whiskey & Rom'], ['/dryckesprovningar', 'Provningar'], ['/tasting/1793368104770', 'Provningar']]) {
     await goto(path)
     assert.equal(await page.locator('#primary-nav [aria-current=page]').count(), 1)
     assert.equal(await page.locator('#primary-nav').getByRole('link', { name, exact: true }).getAttribute('aria-current'), 'page')
+  }
+  // Aktuellt har ingen egen menypost längre; nyheterna nås från startsidan.
+  for (const path of ['/aktuellt', '/aktuellt/sida/2', '/news/demo-lorem-1']) {
+    await goto(path)
+    assert.equal(await page.locator('#primary-nav [aria-current=page]').count(), 0)
   }
   await goto('/#about')
   assert.equal(await page.locator('#primary-nav').getByRole('link', { name: 'Om Oss', exact: true }).getAttribute('aria-current'), 'location')
@@ -66,7 +71,7 @@ try {
 
   for (const width of [375, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const path of ['/aktuellt', '/dryckesprovningar']) {
+    for (const path of ['/aktuellt']) {
       await goto(path)
       const box = await rect('.news-content')
       assert.ok(box.width <= Math.min(1100, width))
@@ -82,6 +87,12 @@ try {
       results.measurements.push({ path, width, container: box.width })
       if (width === 1920 || width === 375) await page.screenshot({ path: `${out}/${path.slice(1)}-${width}.png`, fullPage: true })
     }
+    await goto('/dryckesprovningar')
+    const rows = await page.locator('.tasting-row').all()
+    assert.ok(rows.length > 0)
+    for (const row of rows) assert.ok((await row.ariaSnapshot()).includes(await row.locator('.tasting-row__title').innerText()))
+    await noOverflow()
+    if (width === 1920 || width === 375) await page.screenshot({ path: `${out}/dryckesprovningar-${width}.png`, fullPage: true })
   }
   check('A11Y-01/UI-01: named links in accessibility snapshot, unique title IDs and centered 1100px lists')
 
@@ -166,7 +177,7 @@ try {
   await page.waitForFunction(() => document.activeElement.id === 'hamburger', null, { timeout: 3000 })
   assert.ok(await burger.evaluate(e => e === document.activeElement))
   await burger.click()
-  await page.getByRole('button', { name: 'Boka', exact: true }).click()
+  await page.locator('#primary-nav').getByRole('button', { name: 'Boka bord', exact: true }).click()
   assert.equal(await burger.getAttribute('aria-expanded'), 'false')
   assert.equal(await page.locator('main').evaluate(e => e.inert), false)
   const dialog = page.getByRole('dialog')
@@ -206,8 +217,8 @@ try {
 
   const nojs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } })
   const staticPage = await nojs.newPage()
-  await staticPage.goto(base + '/news/demo-lorem-1')
-  assert.equal(await staticPage.locator('#primary-nav').getByRole('link', { name: 'Aktuellt', exact: true }).getAttribute('aria-current'), 'page')
+  await staticPage.goto(base + '/tasting/1793368104770')
+  assert.equal(await staticPage.locator('#primary-nav').getByRole('link', { name: 'Provningar', exact: true }).getAttribute('aria-current'), 'page')
   await staticPage.goto(base + '/dryck')
   assert.equal(await staticPage.locator('.dryck-item').count(), 182)
   assert.equal(await staticPage.locator('meta[name=robots]').getAttribute('content'), 'noindex, nofollow')

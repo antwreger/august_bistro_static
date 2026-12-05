@@ -93,7 +93,7 @@ try {
       await page.locator('#hamburger').click()
     }
     assert.equal(await nav.getByRole('link', { name: 'Meny', exact: true }).getAttribute('href'), '/meny#dynamic-menu')
-    await nav.getByRole('button', { name: 'Boka', exact: true }).click()
+    await nav.getByRole('button', { name: 'Boka bord', exact: true }).click()
     const booking = page.getByRole('dialog', { name: 'Boka bord' })
     await booking.waitFor()
     if (width < 680) {
@@ -118,7 +118,7 @@ try {
     await page.keyboard.press('Escape')
     assert.equal(await page.getByRole('dialog').count(), 0)
     if (width < 1151) await page.locator('#hamburger').click()
-    await nav.getByRole('button', { name: 'Boka', exact: true }).click()
+    await nav.getByRole('button', { name: 'Boka bord', exact: true }).click()
     await page.getByRole('button', { name: 'Stäng', exact: true }).click()
     assert.equal(await page.getByRole('dialog').count(), 0)
     if (width < 1151) await page.locator('#hamburger').click()

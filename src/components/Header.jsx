@@ -18,10 +18,7 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
       <nav id="primary-nav">
         <ul>
           <li>
-            <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} aria-current={current('/meny')}>Meny</Link>
-          </li>
-          <li>
-            <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om Oss</Link>
+            <Link to="/dryckesprovningar" aria-current={current('/dryckesprovningar')}>Provningar</Link>
           </li>
           <li>
             <Link to={{ pathname: '/dryck', hash: '#catalogue' }} aria-current={current('/dryck')}>
@@ -29,18 +26,18 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
             </Link>
           </li>
           <li>
-            <Link to="/dryckesprovningar" aria-current={current('/dryckesprovningar')}>Provningar</Link>
+            <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} aria-current={current('/meny')}>Meny</Link>
           </li>
           <li>
-            <button className="nav-link-btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
-              Boka
-            </button>
-          </li>
-          <li>
-            <Link to="/aktuellt" aria-current={current('/aktuellt')}>Aktuellt</Link>
+            <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om Oss</Link>
           </li>
           <li>
             <Link to={{ pathname: '/', hash: '#findus' }} aria-current={currentSection('#findus')}>Hitta Oss</Link>
+          </li>
+          <li>
+            <button className="nav-link-btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
+              Boka bord
+            </button>
           </li>
         </ul>
       </nav>

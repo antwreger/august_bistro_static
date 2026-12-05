@@ -44,7 +44,7 @@ async function centeredDialog() {
 try {
   for (const width of [375, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const [path, selector] of [['/', '.btn_row'], ['/meny', '.menu-content > .btn'], ['/dryck', '.dryck-item'], ['/aktuellt', '.news-grid-footer'], ['/dryckesprovningar', '.news-grid-footer']]) {
+    for (const [path, selector] of [['/', '.btn_row, .home-news > *'], ['/meny', '.menu-content > .btn'], ['/dryck', '.dryck-item, .dryck-end > *'], ['/aktuellt', '.news-grid-footer'], ['/dryckesprovningar', '.tastings-page .about-content > *']]) {
       await goto(publicUrl, path)
       const gap = await page.evaluate(selector => {
         const bottom = Math.max(...[...document.querySelectorAll(selector)].map(e => e.getBoundingClientRect().bottom))

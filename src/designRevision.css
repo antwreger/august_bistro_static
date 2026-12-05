@@ -1,0 +1,156 @@
+/* Designrevision B (2026-12-05): same palette and typefaces, used more consistently.
+   Loaded after the page styles so these rules settle the cascade. */
+
+/* ---- Om-sektion och sektionsrytm (R11, R13) ---- */
+.about-content {
+  margin-top: 0;
+  padding: 96px 24px 0;
+  box-sizing: border-box;
+}
+.about-content h2 { margin-bottom: 24px; }
+.about-content p { max-width: 62ch; margin: 0 auto 16px; }
+.about-content p:last-of-type { margin-bottom: 16px; }
+.about-content p a,
+.tastings-page__private a {
+  color: var(--CTA_Color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-content .btn_row { margin-top: 40px; }
+
+footer { padding-top: 0; }
+.findus-section { padding: 96px 20px 80px; }
+.news-section .news-content { padding-bottom: 48px; }
+.findus-content h2 { margin-bottom: 48px; }
+.contact-info { margin-top: 0; }
+
+/* ---- Provningsrader (startsida och provningssida, R2, R5) ---- */
+.home-tastings { max-width: 800px; margin: 48px auto 0; text-align: left; }
+.home-tastings h3 { color: var(--CTA_Color); font-size: 1.3rem; font-weight: 400; text-align: center; margin: 0 0 8px; }
+.tasting-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); text-align: left; }
+.tasting-rows > li { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.tasting-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  padding: 20px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.tasting-row__date b { display: block; color: var(--CTA_Color); font-size: 1.6rem; font-weight: 400; line-height: 1.1; }
+.tasting-row__date small { color: #ccc; font-size: 0.9rem; }
+.tasting-row__body { display: flex; flex-direction: column; min-width: 0; }
+.tasting-row__title { color: var(--CTA_Color); font-size: 1.17em; margin-bottom: 4px; overflow-wrap: anywhere; text-wrap: balance; }
+.tasting-row__excerpt { color: rgba(255, 255, 255, 0.8); font-size: 1rem; line-height: 1.5; }
+.tasting-rows--clamp .tasting-row__excerpt {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 60ch;
+}
+.tasting-row__meta { text-align: right; white-space: nowrap; display: flex; flex-direction: column; gap: 2px; }
+.tasting-row__meta span { color: #ccc; font-size: 0.95rem; }
+.tasting-row__meta .tasting-row__more { color: var(--CTA_Color); font-size: 1rem; }
+.tasting-row:hover .tasting-row__title,
+.tasting-row:focus-visible .tasting-row__title { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- Provningssidan (R5, R6) ---- */
+.tastings-page { background: #000; }
+.tastings-page .about-content { padding-top: calc(var(--site-header-height) + 64px); padding-bottom: 32px; }
+.tastings-page h1 { color: var(--CTA_Color); font-size: 2rem; font-weight: 400; margin: 0 0 24px; }
+.tastings-page .tasting-rows { margin-top: 40px; }
+.tastings-page .tastings-page__none { margin-top: 40px; color: #ccc; }
+.tastings-page__pages { justify-content: center; margin-top: 28px; }
+.tastings-page__past { margin-top: 48px; text-align: center; }
+.tastings-page__past h2 { font-size: 1rem; color: var(--CTA_Color); margin: 0 0 6px; }
+.tastings-page__past ul { list-style: none; margin: 0; padding: 0; }
+.tastings-page__past a { display: block; padding: 3px 0; color: #aaa; font-size: 0.9rem; text-decoration: none; }
+.tastings-page__past a span { color: #888; margin-right: 10px; }
+.tastings-page__past b { font-weight: 400; }
+.tastings-page__past a:hover b { color: var(--CTA_Color); }
+.tastings-page .tastings-page__private { margin-top: 56px; }
+
+/* ---- Aktuellt på startsidan (R3) ---- */
+.home-news { max-width: 1100px; margin: 0 auto; padding: 96px 24px 64px; text-align: center; box-sizing: border-box; }
+.home-news h2 { color: var(--CTA_Color); margin: 0 0 32px; }
+.home-news__list { display: grid; gap: 0 40px; text-align: left; margin: 0 auto; }
+.home-news__list--1 { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
+.home-news__list--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-news__list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-news__item { border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 20px 0; display: flex; flex-direction: column; }
+.home-news__item small { color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; }
+.home-news__item h3 { color: var(--CTA_Color); font-size: 1.17em; font-weight: 400; margin: 10px 0 8px; }
+.home-news__item p { color: rgba(255, 255, 255, 0.8); line-height: 1.55; font-size: 1rem; margin: 0; }
+.home-news__item a { color: var(--CTA_Color); margin-top: 12px; text-decoration: none; }
+.home-news__all { display: inline-block; margin-top: 24px; color: var(--CTA_Color); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- Provningsdetalj (R7) ---- */
+.blob-crumb { display: inline-block; color: var(--CTA_Color); font-size: 0.95rem; margin-bottom: 24px; text-decoration: none; }
+.blob-crumb:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tasting-article .blob-title { margin-bottom: 20px; overflow-wrap: anywhere; text-wrap: balance; }
+.blob-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.blob-facts div { display: flex; flex-direction: column; }
+.blob-facts dt { color: rgba(255, 255, 255, 0.46); font-family: var(--font-ui); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.blob-facts dd { color: #fff; font-size: 1.05rem; margin: 0; }
+.tasting-article .blob-image-wrapper { margin-top: 32px; }
+
+/* ---- Dryck (R9, R13, R16) ---- */
+.dryck-content-wrapper, .dryck-content-container { padding-bottom: 0; }
+.dryck-intro .btn.dryck-cta { background: #0d0d0d; }
+.dryck-intro .btn.dryck-cta:hover { background: var(--CTA_Color); }
+.dryck-end { border-top: 1px solid #222; margin-top: 32px; padding: 40px 0 32px; text-align: center; }
+.dryck-end p { margin: 0 0 20px; font-size: 1.05rem; }
+.dryck-end .btn { background: #0d0d0d; }
+.dryck-end .btn:hover { background: var(--CTA_Color); }
+
+.dryck-item details[open] { padding: 8px 0 12px; }
+.dryck-item details[open] > .dryck-item-header { padding: 0; align-items: flex-start; }
+.view-mode-list .dryck-item details[open] .dryck-info-left { flex-direction: column; align-items: flex-start; gap: 6px; }
+.dryck-item details[open] .dryck-name { font-size: 1.6rem; line-height: 1.2; margin: 0; }
+.dryck-item details[open] .dryck-meta { font-size: 0.95rem; }
+.dryck-item details[open] .dryck-more-chevron { margin-top: 12px; }
+.view-mode-list .dryck-details-panel,
+.dryck-details-panel { margin: 20px 0 0; padding: 0; background: none; border: 0; }
+.dryck-details-grid,
+.view-mode-list .dryck-details-grid {
+  display: grid;
+  grid-template-columns: minmax(7.5em, max-content) minmax(0, 1fr);
+  gap: 8px 40px;
+  margin: 0;
+}
+.dryck-details-grid .detail-row { display: contents; }
+.dryck-details-grid .detail-label { color: #aaa; font-family: var(--font-ui); font-size: 0.95rem; line-height: 1.5; text-transform: none; letter-spacing: normal; margin: 0; }
+.dryck-details-grid .detail-value { color: #fff; font-size: 1rem; line-height: 1.5; margin: 0; }
+
+/* ---- Meny (R15) ---- */
+.menu-alt { margin: -40px 0 64px; font-size: 1rem; }
+.menu-alt a { color: var(--CTA_Color); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 800px) {
+  .dryck-content-wrapper { padding-bottom: 0; }
+  .dryck-item details[open] .dryck-name { font-size: 1.3rem; }
+  .dryck-details-grid,
+  .view-mode-list .dryck-details-grid { gap: 6px 20px; grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .tasting-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tasting-row__date { display: flex; gap: 10px; align-items: baseline; }
+  .tasting-row__date b { display: inline; font-size: 1.2rem; }
+  .tasting-row__meta { text-align: left; flex-direction: row; justify-content: space-between; align-items: baseline; }
+  .tastings-page .about-content { padding-top: calc(var(--site-header-height) + 40px); padding-bottom: 64px; }
+  .tastings-page h1 { font-size: 1.6rem; }
+  .home-news__list--2, .home-news__list--3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .about-content { padding: 64px 20px 0; }
+  .home-news { padding-top: 64px; }
+  .findus-section { padding: 64px 20px; }
+  .dryck-end { padding-bottom: 56px; }
+  .about-content .btn_row { margin-top: 24px; }
+}

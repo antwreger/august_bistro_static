@@ -49,8 +49,8 @@ await scenario('Booking 320px overflow',{context:{viewport:{width:320,height:568
   await p.locator('.booking-modal-actions').scrollIntoViewIfNeeded();await p.screenshot({path:out+'/screenshots/booking-320-actions.png'})
   return {measure:await measure(p),modal:await p.locator('.booking-modal').evaluate(e=>({clientWidth:e.clientWidth,scrollWidth:e.scrollWidth}))}
 })
-await scenario('Tasting booking prefill',{},async p=>{
-  await p.goto(base+'/tasting/0',{waitUntil:'networkidle'});await p.getByRole('button',{name:'Boka plats',exact:true}).click()
+await scenario('Hero table booking',{},async p=>{
+  await p.goto(base+'/',{waitUntil:'networkidle'});await p.locator('.hero-section').getByRole('button',{name:'Boka bord',exact:true}).click()
   return {date:await p.locator('#booking-date').inputValue(),time:await p.locator('#booking-time').inputValue(),title:await p.locator('.booking-modal-title').innerText()}
 })
 await scenario('Booking mock submission',{},async(p,writes)=>{

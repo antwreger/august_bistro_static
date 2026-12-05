@@ -24,6 +24,7 @@ const sections = {
   news: { label: 'Aktuellt', Icon: Newspaper, publicUrl: '/aktuellt' },
   tastings: { label: 'Provningar', Icon: CalendarDays, publicUrl: '/dryckesprovningar' },
 }
+const navGroups = [['Sortiment', ['bottles']], ['Restaurang', ['menu', 'hours', 'contact']], ['Redaktionellt', ['news', 'tastings']]]
 const managers = { bottles: BottleManager, menu: FoodMenuManager, hours: HoursManager, contact: ContactManager, news: NewsManager, tastings: TastingManager }
 
 export default function LocalCms(props) {
@@ -600,7 +601,9 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
       </div>
       <div id="cms-sidebar-panel" className={`sidebar-panel${navOpen ? ' is-open' : ''}`}>
       <nav className="sidebar-nav" aria-label="Administration">
-        {Object.entries(sections).map(([key, { label, Icon }]) => (
+        {navGroups.map(([group, keys]) => <div className="cms-nav-group" role="group" aria-labelledby={`cms-nav-${keys[0]}`} key={group}>
+          <p className="cms-nav-group-label" id={`cms-nav-${keys[0]}`}>{group}</p>
+          {keys.map(key => { const { label, Icon } = sections[key]; return (
           <a key={key} className={`nav-item${page === key ? ' active' : ''}`} href={`/ab-admin-portal/${key}/`}
             onClick={event => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -609,9 +612,10 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
               changeSection(key)
             }}
             aria-current={page === key ? 'page' : undefined}>
-            <Icon size={18} aria-hidden="true" /> {label}
+            <Icon size={16} aria-hidden="true" /> {label}
           </a>
-        ))}
+          ) })}
+        </div>)}
       </nav>
       <div className="sidebar-footer"><button className="logout-btn-full" disabled={busy || savingContent || deletingContent} onClick={async () => {
         if (busy || savingContent || deletingContent || !await confirmDiscardChanges(hasUnsavedChanges)) return
@@ -623,10 +627,28 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
         } catch (err) {
           if (err.status !== 401) setError(err.message)
         } finally { setBusy(false) }
-      }}><LogOut size={16} /> {hosted ? 'Stäng redigering' : 'Stäng lokal session'}</button></div>
+      }}><LogOut size={16} aria-hidden="true" /> {hosted ? 'Stäng redigering' : 'Stäng lokal session'}</button></div>
       </div>
     </aside>
     <main className="admin-content-area">
+      <section className="cms-publication-bar" aria-label="Publicering">
+        <p className="cms-topbar-crumb" aria-hidden="true">{sections[page].label}</p>
+        <div className="cms-publication-details" id="cms-publication-details" role="status" aria-atomic="true">
+          <p id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
+            {publicationTone === 'published' ? <span className="cms-publication-confirmed">
+              <CircleCheck size={16} aria-hidden="true" /> {publicationMessage}
+            </span> : publicationTone === 'publishing'
+              ? <>{publicationMessage}<span className="cms-publication-dots">…</span></>
+              : publicationMessage}
+          </p>
+          {supportingMessage && <p className="cms-publication-note">{supportingMessage}</p>}
+        </div>
+        <button type="button" className="btn-primary cms-publish-button"
+          onClick={statusUnavailable ? () => refresh(true) : publish} aria-describedby="cms-publication-details"
+          disabled={writeInProgress || checkingStatus || (statusUnavailable ? publishing : publicationInProgress || hasUnsavedChanges || operations.length > 0 || !status?.pending)}>
+          {actionLabel}
+        </button>
+      </section>
       <div className="cms-workspace-scroll" ref={workspace} tabIndex={-1}>
         {error && !history && !deleted && <p role="alert">{error}</p>}
         <p className="cms-content-feedback" role="status">{restoreStatus}</p>
@@ -688,23 +710,6 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
           </div>
         </dialog>}
       </div>
-      <footer className="cms-publication-bar" aria-label="Publicering">
-        <div className="cms-publication-details" id="cms-publication-details" role="status" aria-atomic="true">
-          <p id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
-            {publicationTone === 'published' ? <span className="cms-publication-confirmed">
-              <CircleCheck size={16} aria-hidden="true" /> {publicationMessage}
-            </span> : publicationTone === 'publishing'
-              ? <>{publicationMessage}<span className="cms-publication-dots">…</span></>
-              : publicationMessage}
-          </p>
-          {supportingMessage && <p className="cms-publication-note">{supportingMessage}</p>}
-        </div>
-        <button type="button" className="btn-primary cms-publish-button"
-          onClick={statusUnavailable ? () => refresh(true) : publish} aria-describedby="cms-publication-details"
-          disabled={writeInProgress || checkingStatus || (statusUnavailable ? publishing : publicationInProgress || hasUnsavedChanges || operations.length > 0 || !status?.pending)}>
-          {actionLabel}
-        </button>
-      </footer>
     </main>
   </div>
 }

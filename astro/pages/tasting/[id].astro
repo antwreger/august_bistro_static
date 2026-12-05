@@ -2,6 +2,7 @@
 import PublicLayout from '../../layouts/PublicLayout.astro'
 import { StaticHeader } from '../../components/StaticHome'
 import TastingArticle from '../../../src/components/TastingArticle'
+import Footer from '../../../src/components/Footer'
 import HomeInteractions from '../../islands/HomeInteractions'
 import { validatePublicTastings, tastingBookingPrefill } from '../../../src/utils/publicTastings'
 import { tastings as snapshot } from '../../data/editorialContent.mjs'
@@ -17,5 +18,6 @@ const { item } = Astro.props
   canonicalPath={`/tasting/${item.id}`}>
   <StaticHeader currentPath={Astro.url.pathname} />
   <TastingArticle {item} />
+  <Footer hours={home.hours} liveHours={false} contact={contact} />
   <HomeInteractions hours={home.hours} bookingPrefill={tastingBookingPrefill(item)} fadeEffects={false} client:load />
 </PublicLayout>

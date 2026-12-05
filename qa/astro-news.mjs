@@ -90,7 +90,7 @@ try {
     await page.screenshot({ path: `${out}/astro-article-${width}.png`, fullPage: true })
     results.comparisons.push({ width, page: 'article', differences: detailDifferences })
     assert.deepEqual(detailDifferences, [])
-    await page.getByRole('button', { name: 'Boka bord', exact: true }).click()
+    await page.locator('.blob-actions').getByRole('button', { name: 'Boka bord', exact: true }).click()
     await page.getByRole('dialog').waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'detached' })

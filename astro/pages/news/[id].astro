@@ -2,6 +2,7 @@
 import PublicLayout from '../../layouts/PublicLayout.astro'
 import { StaticHeader } from '../../components/StaticHome'
 import NewsArticle from '../../../src/components/NewsArticle'
+import Footer from '../../../src/components/Footer'
 import HomeInteractions from '../../islands/HomeInteractions'
 import { news as snapshot } from '../../data/editorialContent.mjs'
 import { home, contact } from '../../data/siteContent.mjs'
@@ -19,5 +20,6 @@ const { item } = Astro.props
 >
   <StaticHeader currentPath={Astro.url.pathname} />
   <NewsArticle {item} />
+  <Footer hours={home.hours} liveHours={false} contact={contact} />
   <HomeInteractions hours={home.hours} fadeEffects={false} client:load />
 </PublicLayout>
