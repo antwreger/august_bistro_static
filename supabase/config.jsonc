@@ -1,0 +1,26 @@
+{
+  "project_id": "august-bistro-stage1",
+  "api": {
+    "port": 58421,
+    "schemas": ["public"],
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "port": 58422,
+    "shadow_port": 58420,
+    "major_version": 17,
+    "seed": { "enabled": false }
+  },
+  "auth": {
+    "site_url": "http://127.0.0.1:58430",
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 12,
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } }
+  },
+  "storage": { "enabled": true, "file_size_limit": "2MiB", "s3_protocol": { "enabled": false } },
+  "studio": { "enabled": false },
+  "realtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "edge_runtime": { "enabled": false }
+}
