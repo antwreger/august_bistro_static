@@ -1,78 +1,10 @@
-import {execFileSync} from 'node:child_process'
-import {createHmac,randomUUID as uuid,createHash} from 'node:crypto'
-import {readFileSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {randomUUID as uuid,createHash} from 'node:crypto'
 import {setTimeout as wait} from 'node:timers/promises'
-
-const project='august-bistro-stage1', db='supabase_db_'+project, base='http://127.0.0.1:58421'
-function run(bin,args,input) {
-  try {return execFileSync(bin,args,{encoding:'utf8',input,stdio:['pipe','pipe','pipe'],maxBuffer:16e6}).trim()}
-  catch(e) {throw Error(bin+' failed: '+String(e.stderr).split('\n').filter(l=>/ERROR:|FATAL:/.test(l))[0]?.slice(0,120))}
-}
-const docker=(...args)=>run('docker',args)
-const sql=input=>run('docker',['exec','-i',db,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],input)
-let count=0
-function ok(test,label){assert.ok(test,label);console.log('PASS',++count,label)}
-const localSocket=process.env.DOCKER_HOST||docker('context','inspect','--format','{{.Endpoints.docker.Host}}')
-ok(localSocket.startsWith('unix:///') && !process.env.DOCKER_CONTEXT &&
-   JSON.parse(readFileSync('supabase/config.jsonc')).project_id===project &&
-   !existsSync('supabase/.temp/project-ref') && readFileSync('supabase/.branches/_current_branch','utf8').trim()==='main' &&
-   !['PGHOST','PGDATABASE','PGSERVICE','DATABASE_URL','SUPABASE_URL','SUPABASE_DB_URL','SUPABASE_PROJECT_ID'].some(k=>process.env[k]),
-   'local Unix socket and unlinked project only')
-const env=Object.fromEntries(run('supabase',['status','-o','env']).split('\n').map(l=>l.match(/^(\w+)="(.*)"$/)?.slice(1)).filter(Boolean))
-ok(env.API_URL===base && new URL(env.DB_URL).host==='127.0.0.1:58422' &&
-   docker('inspect','--format','{{index .Config.Labels "com.supabase.cli.project"}}',db)===project &&
-   sql("select current_database()='postgres' and exists(select from supabase_migrations.schema_migrations where version='20261212000100')")==='t',
-   'local API, database port, container label and migration')
+import { run,docker,db,sql,count,ok,base,admin,anon,http,requireOK,rpc,review,save,pub,change,publicRows,denied,creds,account } from './local.mjs'
 ok(sql('select not exists(select from auth.users) and not exists(select from august.drafts) and not exists(select from august.categories) and not exists(select from storage.objects) and not exists(select from public.august_published)')==='t','empty disposable test database')
-const admin=env.SERVICE_ROLE_KEY, anon=env.ANON_KEY
-assert(admin && anon)
-async function http(path,token=anon,data,method=data===undefined?'GET':'POST',extra={}) {
-  const blob=Buffer.isBuffer(data)
-  const r=await fetch(base+path,{method,redirect:'error',headers:{
-    apikey:token===admin?admin:anon,authorization:'Bearer '+token,
-    'content-type':blob?'image/png':'application/json',...extra},body:blob?data:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
-  const raw=await r.text()
-  let value
-  try {value=JSON.parse(raw)}catch{value=raw}
-  return {status:r.status,value}
-}
-function requireOK(r) {
-  if(r.status<200||r.status>=300) throw Error('HTTP '+r.status+' '+(r.value?.code||'')+' '+(r.value?.message||r.value?.msg||'').slice(0,140))
-  return r.value
-}
-const rpc=(t,n,d={})=>http('/rest/v1/rpc/august_'+n,t,d)
-const review=async t=>requireOK(await rpc(t,'review'))
-const save=(kind,id,body,rev=0)=>({p_op:uuid(),p_action:'save',p_expected:rev,p_kind:kind,p_id:id,p_body:body})
-const pub=rev=>({p_action:'publish',p_expected:rev,p_op:uuid()})
-const change=(d,t)=>rpc(t,'change',d)
-const publicRows=async()=>requireOK(await http('/rest/v1/august_published?order=kind,id'))
-const denied=r=>[401,403,404].includes(r.status)
-function totp(secret) {
-  const bits=[...secret.replace(/=+$/,'')].map(c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('')
-  const key=Buffer.from(bits.match(/.{8}/g).map(s=>parseInt(s,2)))
-  const clock=Buffer.alloc(8)
-  clock.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)))
-  const mac=createHmac('sha1',key).update(clock).digest()
-  return String((mac.readUInt32BE(mac[19]&15)&0x7fffffff)%1000000).padStart(6,'0')
-}
-const creds=()=>({email:uuid()+'@example.invalid',password:uuid()+'!Ax3'})
 const signup=await http('/auth/v1/signup',anon,creds())
 ok([403,422].includes(signup.status) && signup.value.error_code==='signup_disabled','self-registration disabled')
-async function account(editor) {
-  const login=creds()
-  const u=requireOK(await http('/auth/v1/admin/users',admin,{...login,email_confirm:true,user_metadata:{editor:true}}))
-  assert.match(u.id,/^[a-f0-9-]{36}$/)
-  if(editor)sql("insert into august.editors(id) values ('"+u.id+"')")
-  const session=requireOK(await http('/auth/v1/token?grant_type=password',anon,login))
-  const low=session.access_token
-  const factor=requireOK(await http('/auth/v1/factors',low,{factor_type:'totp',friendly_name:'test'}))
-  const prefix='/auth/v1/factors/'+factor.id
-  const challenge=requireOK(await http(prefix+'/challenge',low,{}))
-  if(Date.now()%30000>28000)await wait(2200)
-  const high=requireOK(await http(prefix+'/verify',low,{challenge_id:challenge.id,code:totp(factor.totp.secret)}))
-  return {token:high.access_token,low,id:u.id,refresh:high.refresh_token}
-}
 const a=await account(true), b=await account(true), stranger=await account(false)
 const A=a.token,B=b.token
 ok((await review(A)).rows.length===0 && (await review(B)).draft===0,'real password login and TOTP for two editors')
@@ -84,7 +16,7 @@ const bottle=(n,change={})=>({category_id:cats[n<163?0:n<185?1:2],name:'Testflas
   is_active:true,metadata:{lagerantal:'PRIVATE-STOCK',alder:'12',fat:null},description:null,...change})
 const make=save('bottle',first,bottle(0))
 for(const [role,t] of [['anonymous',anon],['AAL1',a.low],['non-editor with editor metadata',stranger.token]]) {
-  for(const [name,args] of [['review',{}],['change',make],['change',pub(0)],['receipt',{p_op:make.p_op}],['history',{p_kind:'bottle',p_id:first}]])
+  for(const [name,args] of [['review',{}],['loss_review',{}],['change',make],['change',pub(0)],['receipt',{p_op:make.p_op}],['history',{p_kind:'bottle',p_id:first}]])
     assert(denied(await rpc(t,name,args)),role+' '+name)
   ok(true,role+' cannot view drafts, mutate, publish, inspect receipts or history')
 }
@@ -92,7 +24,7 @@ ok(denied(await rpc(A.slice(0,-8)+'aaaaaaaa','review')),'invalid token denied')
 const exposure=sql(`select count(*) from pg_class c join pg_namespace n on c.relnamespace=n.oid
  where relkind='r' and (nspname='august' or (nspname='public' and relname='august_published')
  or (nspname='storage' and relname='objects')) and relrowsecurity`)
-ok(exposure==='8' && sql("select not rolbypassrls and not rolcanlogin from pg_roles where rolname='august_writer'")==='t','RLS on six private tables, projection and storage, restricted RPC owner')
+ok(exposure==='9' && sql("select not rolbypassrls and not rolcanlogin from pg_roles where rolname='august_writer'")==='t','RLS on seven private tables, projection and storage, restricted RPC owner')
 for (const role of ['anon','authenticated']) {
   ok(sql(`select not exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='august' and c.relkind='r' and has_table_privilege('${role}',c.oid,'select,insert,update,delete,truncate'))
@@ -224,6 +156,40 @@ ok([200,409].includes(published.status) && changed.status===200 &&
    'racing save is never accidentally published')
 sql("update august.editors set active=false where id='"+b.id+"'")
 ok(denied(await rpc(B,'review')) && denied(await change(pub((await review(A)).draft),B)),'disabled editor blocked with existing signed token')
+// Category shrinkage must be visible even when replacements mask the net drop.
+const inspectLoss=async()=>requireOK(await rpc(A,'loss_review'))
+const changeSelection=async (chosen,values)=>{
+  const current=await rows()
+  for(const id of chosen) {
+    const row=current.find(x=>x.id===id)
+    requireOK(await change(save('bottle',id,{...row.body,...values},row.revision),A))
+  }
+}
+const disappearing=ids.slice(4,10).sort()
+await changeSelection(disappearing,{is_active:false})
+const loss=await inspectLoss()
+const drop={...pub(loss.draft),p_removed:disappearing}
+ok((await change(drop,A)).value.message==='review_category_losses' &&
+   (await change({...drop,p_confirm:{}},A)).status===409 && loss.confirmation.whiskey.leaving.length===6,
+   'six losses require exact extra confirmation')
+requireOK(await change({...drop,p_confirm:loss.confirmation},A))
+ok(!(await publicRows()).some(x=>disappearing.includes(x.id)),'legitimate confirmed reduction succeeds')
+await changeSelection(disappearing,{is_active:true})
+requireOK(await change(pub((await review(A)).draft),A))
+const moved=ids.slice(163,168)
+await changeSelection(moved,{category_id:cats[0]})
+const move=await inspectLoss()
+ok(move.confirmation.rum.leaving.length===5 && (await change(pub(move.draft),A)).value.message==='review_category_losses',
+   'category move over 20 percent detected with unchanged total')
+await changeSelection(moved,{category_id:cats[1]})
+const cancel=await inspectLoss()
+ok(!cancel.confirmation && (await change({...pub(move.draft),p_confirm:move.confirmation},A)).status===409,
+   'stale loss review rejected after correction')
+requireOK(await change(pub(cancel.draft),A))
+ok((await http(bucket+img,anon)).status===200,'published image readable with anonymous token')
+requireOK(await change(save('news','news',{...news,thumbnail:''},2),A))
+requireOK(await change(pub((await review(A)).draft),A))
+ok((await http(bucket+img,anon)).status>=400,'withdrawn image no longer accessible via storage')
 // Even explicit confirmation of every ID must not permit emptying the live assortment.
 const visibleBefore=await publicRows()
 const removed=visibleBefore.filter(x=>x.kind==='bottle').map(x=>x.id).sort()
@@ -231,7 +197,8 @@ const fullSet=(await rows()).filter(x=>x.kind==='bottle')
 for(const x of fullSet) {
   requireOK(await change(save('bottle',x.id,{...x.body,is_active:false},x.revision),A))
 }
-const emptyAttempt=await change({...pub((await review(A)).draft),p_removed:removed},A)
+const allLoss=requireOK(await rpc(A,'loss_review'))
+const emptyAttempt=await change({...pub(allLoss.draft),p_removed:removed,p_confirm:allLoss.confirmation},A)
 ok(emptyAttempt.value.message==='empty_catalogue' && JSON.stringify(visibleBefore)===JSON.stringify(await publicRows()),
    'guard blocks an empty catalogue after 186 individual deactivations, even with exact confirmation')
 const logout=await http('/auth/v1/logout',A,{},'POST')
@@ -240,7 +207,7 @@ ok(logout.status===204 && (await http('/auth/v1/token?grant_type=refresh_token',
 ok(denied(await rpc(A,'review')) && denied(await change(pub(0),A)), 'logged-out access token cannot read or write')
 
 // Restore the seven app tables into a separate database. Only IDs are needed for auth FKs.
-const tables=['august.drafts','august.history','august.receipts','august.categories','august.editors','august.state','public.august_published']
+const tables=['august.import_origin','august.drafts','august.history','august.receipts','august.categories','august.editors','august.state','public.august_published']
 const digest=tables.map(t=>"select count(*),encode(sha256(convert_to(coalesce(string_agg(to_jsonb(x)::text,E'\\n' order by to_jsonb(x)::text),''),'UTF8')),'hex') from "+t+' x;').join('\n')
 const dump=docker('exec',db,'pg_dump','-U','postgres','-d','postgres','--no-owner','--no-acl',...tables.flatMap(t=>['-t',t]))
 const scratch='restore_'+uuid().replaceAll('-','')
@@ -249,7 +216,7 @@ try {
   const read=input=>run('docker',['exec','-i',db,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',scratch],input)
   read("create schema august;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values ('"+a.id+"'),('"+b.id+"');\n"+dump+'\n')
   ok(read(digest)===sql(digest) && read("select count(*) from august.drafts where kind='bottle'")==='186',
-    'pg_dump to isolated database restores row counts and SHA-256 for all seven app tables')
+    'pg_dump to isolated database restores row counts and SHA-256 for all eight app tables')
 } finally {sql('drop database '+scratch)}
 const bytes=await fetch(base+bucket+img,{headers:{apikey:admin,authorization:'Bearer '+admin},redirect:'error'})
 const file=Buffer.from(await bytes.arrayBuffer())

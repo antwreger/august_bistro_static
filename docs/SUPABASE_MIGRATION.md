@@ -1,8 +1,22 @@
 # August Bistro · Styrdokument för migreringen till Supabase
 
-**12 december 2026 · Revision 1.0 · Etapp 1.** Beslutade ramar nedan har företräde framför tidigare förslag. Ingen ändring av drift, innehåll, abonnemang eller Neat. Dokumentet finns lokalt i projektets docs-katalog. Granska sekretess före eventuell publicering i det öppna kodrepot.
+**12 december 2026 · Revision 2.0 · Etapp 2.** Beslutade ramar nedan har företräde framför tidigare förslag. Ingen ändring av drift, innehåll, abonnemang eller Neat. Dokumentet finns lokalt i projektets docs-katalog. Granska sekretess före eventuell publicering i det öppna kodrepot.
 
-**Etapp 1 genomförd. 39/39 lokala kontroller i två körningar och 143/143 regressionstester. NO-GO för etapp 2, driftsättning och avveckling.** Det saknas ett komplett, återläst produktionsunderlag. Betans identiteter stämmer inte med den publika källan. Senare produktionsbyte kräver separat uttryckligt godkännande.
+**Etapp 2A och 2B godkända för det lokala provet. GO för etapp 3, CMS-integration i isolerad miljö. NO-GO för produktionsbyte, avveckling och skarp synk.** Etapp 3 är inte påbörjad.
+
+### Etapp 2 · Senaste verifierade läge
+
+- [Backupmanifest och kvalitetsgrind 2A](ETAPP_2A.md) · 12 december 2026 kl. 12.14.25 svensk tid. Konsistent PostgreSQL-export, 37 filposter och separat SHA-256. Fullständiga offlineåterläsningar i 16.16 och 17.12. Alla 15 tabeller, 223 rader, 123 kolumner och 38 constraints inklusive 16 främmande nycklar matchade. Två refererade provningsbilder och två privata bilagor verifierades. Äldre public.bottles ingår enbart i backup. Grinden dokumenterades i 77c7b2b före arbetet med 2B.
+- [Datamappning, reproduktion och testprotokoll 2B](ETAPP_2B.md) · 186 aktiva flaskor med ursprungliga ID och metadata, 183 skilda namn. 163 whisky och 22 rom är publika. 1 gin bevarad enligt tidigare visningsregel. 4 menysektioner, 16 rätter med tillägg, 9 öppettidsrader, kontakt, 2 provningar, 2 bilder och 0 nyheter matchade. Kontaktadressen i driftsatt sidfot skiljer sig från betan och en provningslänk. Värdena bevarades var för sig. Inga oförklarade avvikelser i relevant innehåll. Privata konton och chattdata är avsiktligt exkluderade.
+- Importen använder ett tomt lokalt mål, separat privat ursprungsregister, befintlig validering och gemensam publiceringsprojektion. Avbrott provat före commit. Kontrollsummor, omkörning, nyare redigeringar och fältvis återjämförelse godkända. 45/45 syntetiska, 16/16 migrerade och 143/143 befintliga kontroller godkända. Testmiljöerna är avstängda. Skyddad ID-karta och migreringsarkiv finns lokalt utanför Git. Första gallringsprövning senast 11 januari 2027, utan automatisk radering.
+- Etapp 3 ska bevara äldre UX, utkast vid 409, individuell återställning, tillägg, exakta artikel-ID:n och kundens bekräftelse före större minskningar. Minst sex förlorade ID, tre eller fler som motsvarar minst en femtedel av kategorin, eller en försvunnen kategori kräver extra granskning. Kategoribyten räknas. Gränserna kan omprövas efter användarprov. En annan kontroll behöver fortsatt övervaka ackumulerat bortfall. Verifiera vilket kontaktmejl som ska gälla innan lansering.
+
+### Framtida backupstrategi för Supabase · Förslag utan driftsättning
+
+1. Behåll nuvarande timbackup och oberoende sortimentsövervakning under hela övergången. Föreslå maximalt en timmes dataförlust och mät återställningstid i ett realistiskt prov innan mål för återställning godkänns. Supabases ordinarie dygnskopior räcker inte ensamma.
+2. Varje timme, ta konsekvent logisk kopia med skyddad roll, schema, data, policyer, funktionsdefinitioner och nödvändiga beroenden. Säkerställ särskild återställningsplan för Auth och nycklar utan att lagra klartext i Git. Bevara Storage-original separat med versionsreferenser. Verifiera varje manifest, hämta tillbaka och jämför hash innan lyckad körning registreras.
+3. Krypterad och oberoende lagring med separata behörigheter. Behåll minst tidigare nivå, sju dygn timvis, 90 dygn dagligen och tolv månader månadsvis. Testa larm även när jobb uteblir. Följ ID, aktiva, kategorier och omfördelningar vid publicering och oberoende minst lika ofta som dagens kontroll. Jämför även rullande dygn mot känd frisk version.
+4. Månatligt isolerat återläsningsprov och extra prov inför större ändringar. Verifiera applikationsdata, filer, Auth, RLS och drift utan produktion. Ingen gammal kopiering, övervakning eller återställningsväg tas ur bruk förrän ersättningen i parallell drift visat likvärdigt eller bättre skydd. Kostnad för lagring, extern körning, larm och eventuellt PITR måste beräknas före driftbeslut. Ingenting har beställts.
 
 ### Produktägarens beslut 12 december 2026
 
@@ -13,7 +27,7 @@
 
 ### Etapp 1 · Genomförande och kritisk granskning
 
-**Lokalt godkänd 12 december 2026. NO-GO för etapp 2 tills fullständig migreringsbackup är verifierad.** Inget arbete i befintlig beta, produktion eller Neat. Ingen produktionsinloggning i etapp 1. Inga ändrade abonnemang. Koden ligger i den isolerade kopian av 341abdb och i leveranspaketet. Ingen commit eller push.
+**Historisk etapp 1, godkänd av produktägaren. Backupkravet uppfyllt i etapp 2A.** Inget arbete i befintlig beta, produktion eller Neat. Ingen produktionsinloggning i etapp 1. Inga ändrade abonnemang. Koden ligger i den isolerade kopian av 341abdb och i leveranspaketet. Ingen commit eller push.
 
 **Vad som kördes.** Supabase CLI 3.6.0, PostgreSQL 17.12, Auth v2.199.0, PostgREST v16.7, Storage v1.106.5 och Node 24.24.0. Docker saknades. Lokala verktyg för Colima, Lima och Docker hämtades och verifierades mot Homebrews SHA-256. En separat lokal VM skapades med endast supabase-katalogen monterad. Vid första start band automatisk portvidarebefordran på alla gränssnitt. Den instansen stoppades och kasserades före kontoskapande och testdata. Slutproven använde endast 127.0.0.1 på portarna 58421 och 58422. Testvolymer kasserade, VM stoppad och portarna stängda efteråt. VM-konfiguration och lokala verktyg finns kvar för fortsatt arbete.
 
@@ -38,13 +52,6 @@
 3. Innehållskontraktet är avsiktligt strikt. Exempelvis godtas endast begränsad riktext utan attribut, lokala bildreferenser och kända metadatafält. Äldre länkar, tillägg på menyrätter, bildreferenser och andra avvikelser måste kartläggas utan förlust före import. Inga fält får tyst rensas bort. Provningars pris- och tidsformat ska jämföras med exporten.
 4. Redaktörer har ingen direkt uppladdningsrätt. Signaturkontroll, bildhantering, CMS-sessionens cookies, CSRF, återställningsmejl, utkast i webbläsaren och fullständig UI-regression kräver senare integration. Detsamma gäller cache och tidsmålet på 60 s. Inget konsumtionsflöde i befintligt CMS ändrades.
 5. Ingen fullständig Auth- eller produktionsåterläsning genomfördes. Källan använder PostgreSQL 16 och det lokala målet 17. Gör återläsningsprovet av källan separat från import till målmodellen. Beräkna också kostnaden för timbackup, larm och lagring innan ett driftbeslut. Tidigare budget är preliminär.
-
-### Obligatorisk kontroll före etapp 2
-
-- [ ] Planera en separat, avgränsad backupinsats. Fastställ behörig operatör, skyddad lagringsplats, återläsningsmiljö och åtkomst till filoriginal. Ingen administrativ produktionsanslutning i testkoden.
-- [ ] Säkerställ konsistent, fullständig backup av Augusts schema, data och beroenden, inklusive public.bottles, originalfiler och bilder. Dokumentera tidpunkt, avgränsning, roller och SHA-256-manifest. Skydda hemligheter och eventuella andra verksamheters data.
-- [ ] Återläs i isolerad miljö. Kontrollera ID, alla metadatafält, aktiva och dolda, kategorier, relationer, dokument, mediereferenser och filhashar. Stäm av mot de 186 verifierade ID:na och redovisa alla senare förändringar. Utred de tre äldre raderna separat.
-- [ ] Dokumentera återläsningstid, avvikelser och godkännande. Bevara befintlig timbackup, övervakning och återställning tills ersättning testats. Först därefter nytt GO/NO-GO.
 
 ## 1. Vad som är verifierat i etapp 0
 
@@ -217,7 +224,7 @@ Att behålla statisk beta kan ge lägre löpande kostnad och bättre läsbarhet 
 |---|---|
 | 0 · Inventering | Genomförd med redovisade luckor. Förankra riktning, datakällor och tillgänglighetskrav. Säkra referensrevisioner. |
 | 1 · Databas och säkerhet | Genomförd och verifierad lokalt. Se protokoll ovan. |
-| 2 · Import och återställning | Spärrad tills komplett migreringsbackup återlästs och verifierats. Börja sedan med syntetiska importer. Två identiska körningar ger samma rader och versioner. Avbruten import kan återupptas utan dubbelposter. Fält-, relations- och mediediff utan oförklarade skillnader. |
+| 2 · Import och återställning | Lokalt verifierad. Se beslut och protokoll för 2A och 2B ovan. |
 | 3 · CMS | Ersätt lagringsdelen i dataProvider och /_cms. Alla sex sektioner, bildflöde, historik, förhandsvisning, konfliktbesked och samtidig redigering passerar. Ingen redaktionell GitHub-trafik eller statuspollning mot Actions. |
 | 4 · Publik webb | Börja med /dryck och startsidan för att upptäcka CPU- och sidfotsproblem. Följ med övriga rutter, sitemap och separat säker bokningsväg. Verifiera HTML, cache, datumväxling och uteblivna innehållsbyggen. |
 | 5 · Total QA | Kör regressioner från qa, säkerhetsmatris, no-JS, visuella tester, SEO, prestanda, tappade svar och leverantörsavbrott. Redovisa tidigare fel separat. Inga öppna kritiska fel. |
@@ -244,6 +251,6 @@ Ersätt cloudflare/github-content.mjs och Git-delarna i content-store.mjs, lokal
 
 ## 10. Beslutslogg och öppna frågor
 
-- **Nästa beslut** gäller ett särskilt avgränsat backup- och återläsningsarbete enligt kontrollistan i början. Ingen automatisk import av äldre data eller betasortiment. Produktionsmigrering kräver separat uttryckligt godkännande.
+- **Nästa arbete** är lokal CMS-integration efter separat uppdrag. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
 - **Före staging** besluta om kontoseparering och kostnadstak, redaktörer och publiceringsrätt, 60 sekunders synlighet, acceptabelt avbrott och tolererad dataförlust. Kontrollera faktisk trafik, kontokvoter, SMTP, domän och leveransmottagare.
 - **Efter varje etapp** uppdatera detta dokument med datum, kod-SHA, dataversion utan hemligheter, miljö, testprotokoll, kostnadsutfall, kvarvarande risker, beslutsfattare och GO/NO-GO. Senaste beslut gäller tills ersatt. Produktion kräver eget uttryckligt godkännande.
