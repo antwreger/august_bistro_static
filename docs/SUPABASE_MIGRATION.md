@@ -1,6 +1,6 @@
 # August Bistro · Styrdokument för migreringen till Supabase
 
-**14 december 2026 · Revision 2.2 · D2 lokalt verifierad.** GO för D3 lokalt. NO-GO för driftsättning och produktionsbyte. Demonstrationsspåret ändrar tillfälligt arbetsordningen. Alla produktionskrav och tidigare beslut om innehåll, skydd, backup och återställning kvarstår. Beslutet om separat sparning nedan ersätter äldre förslag om en gemensam publiceringsåtgärd.
+**14 december 2026 · Revision 2.3 · D2 lokalt verifierad.** GO för D3 lokalt. NO-GO för driftsättning och produktionsbyte. Demonstrationsspåret ändrar tillfälligt arbetsordningen. Alla produktionskrav och tidigare beslut om innehåll, skydd, backup och återställning kvarstår. Beslutet om separat sparning nedan ersätter äldre förslag om en gemensam publiceringsåtgärd.
 
 ### Demonstrationsroadmap
 
@@ -21,6 +21,53 @@ Målet är en fungerande Supabase-demo på en separat webbadress. Behåll design
 
 - 143/143 befintliga tester, 32/32 lokala kontroller mot Supabase och 9/9 kontroller i webbläsarprovet inklusive miljövillkor. Båda Astro-byggena godkända. Verifierat bland annat enskild direktpublicering, isolerat utkast, jämförelse och återställning, versionskonflikt, återställning av transaktionen vid fel, privat lager och bildåtkomst. [Köranvisning](../supabase/README.md).
 - Provet använde endast syntetiska data. Ingen ny import eller kontroll mot produktion. D2 verifierar databasens publika rader. Publik webb och fullständig kedja återstår. Lokal HTTP på loopback och kortlivad lokal bildbehörighet måste ersättas inför extern drift. Utkast finns i öppna formulär och överlever inte utloggning. Ingen ny kostnad. Backupsektionen är fortsatt planerad, utan implementation.
+
+### Överlämning till Claude · 14 december 2026
+
+**Exakt arbetskatalog** är `/Users/anton/Documents/Codex/2026-12-12/files-pasted-by-the-user-august/work/site`. Öppna den katalogen i Claude. Git-grenen `migration/supabase` saknar upstream. Före denna dokumentationscommit var arbetskopian ren vid `4e4fad2`, fem commits före lokal `main` (`341abdb`). Med överlämningen är grenen sex commits före main. Kontrollera aktuell HEAD med `git log -1 --oneline` och arbetskopian med `git status -sb`. Ingen push eller merge.
+
+**Gällande beslut.** Betan styr kod, design och användarupplevelse. Verifierad aktiv produktionsdatabas styr innehåll vid migrering. Bevara 186 flaskor med ID och metadata, varav 185 publika i 2B och gin privat. Ingen namnmatchning. Äldre public.bottles ingår i backup och utreds separat. För lokal utveckling används syntetiska data. Ingen administrativ produktionsanslutning. Se ovan för sparflödet, nedan för backupbeslut och avsnitt 8–10 för kvarstående produktionskrav. Kontaktmejl inför lansering är fortfarande öppet.
+
+### Lokal start på denna Mac
+
+Miljön är avstängd och D2:s tillfälliga testvolymer är borttagna. Node 24, npm-beroenden, Supabase CLI och den isolerade Colima-profilen finns lokalt. Kör följande i **båda terminalerna**. Läs in env.sh från work eftersom sökvägarna beror på aktuell katalog. Åsidosätt dess utgångna temporära COLIMA_HOME för att använda befintlig profil i ~/.colima.
+
+```sh
+cd /Users/anton/Documents/Codex/2026-12-12/files-pasted-by-the-user-august/work
+source ./env.sh
+unset COLIMA_HOME
+cd site
+git status -sb
+```
+
+**Terminal 1** startar den lokala virtuella maskinen och håller tunneln öppen. SSH här går enbart till den lokala Colima-maskinen.
+
+```sh
+colima start --activate=false --ssh-config=false --port-forwarder none
+ssh -o ExitOnForwardFailure=yes -S none -F "$HOME/.colima/_lima/colima/ssh.config" \
+  -L 127.0.0.1:58421:127.0.0.1:58421 -L 127.0.0.1:58422:127.0.0.1:58422 -N lima-colima
+```
+
+**Terminal 2** startar det olänkade projektet august-bistro-stage1 och CMS. Kontrollera att båda portarna enbart lyssnar på 127.0.0.1. Dela aldrig CLI-utskrifter med nycklar.
+
+```sh
+lsof -nP -iTCP:58421 -iTCP:58422 -sTCP:LISTEN
+supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+npm run cms:supabase
+```
+
+Öppna http://127.0.0.1:58430/ab-admin-portal/. En tom instans saknar redaktör och innehåll. Manuell inloggning kräver aktiv lokal redaktör med verifierad TOTP. För syntetiskt innehåll och automatiserad inloggning finns [D2-proven](../supabase/README.md) för en tom engångsinstans. De skapar inga bestående inloggningsuppgifter för manuell användning. Bildbehörigheten gäller en timme per CMS-start. För dagens statiska referens kör `npm run dev` i separat terminal från projektroten och använd adressen Astro visar. Den publika Supabase-kopplingen saknas ännu. Avsluta med Ctrl+C i CMS, `supabase stop --project-id august-bistro-stage1`, Ctrl+C i tunneln och `colima stop`.
+
+### D3 · Arbetsomfång och acceptanskriterier
+
+Börja i `astro/pages/dryck.astro` och `astro/pages/index.astro`. Anslut sedan meny, aktuellt, provningar, detaljsidor och gemensam sidfot. Återanvänd komponenter och befintlig mappning. Läs vid sidbegäran med anonym behörighet från `public.august_published` och använd endast publikt tillåtna bildreferenser. Håll demoläget separat från betans byggflöde. Ändra inte CMS-flödet. D4 omfattar hela redigeringskedjan.
+
+D3 kan godkännas lokalt när följande är uppfyllt.
+
+- En ny begäran visar ändrat publicerat innehåll utan ombyggnad. Katalog och meny finns i HTML utan JavaScript. Samtliga sex innehållstyper visas i rätt vy, inklusive öppettider och kontakt i sidfoten.
+- Befintliga URL:er, stabila ID:n, sortering, filtrering, tillval, bilder och bokningslänkar fungerar med oförändrad design. Inga riktiga bokningar eller utskick. Okänt artikel-ID ger 404.
+- Dolda flaskor, gin, lagerantal, historik, privata bilder, utkast och nycklar saknas i publika svar och hydreringsdata. Databasfel får aldrig visas som tomt sortiment med HTTP 200. Utan giltig cache ska sidan ge 503 enligt avsnitt 3.
+- Återanvänd `npm test`, `npm run build` och riktade lokala sidkontroller med syntetiska data. Dokumentera startkommando för den nya publika vyn, resultat och kvarstående hinder inför D4. Ingen driftsättning.
 
 ### Etapp 2 · Senaste verifierade läge
 
@@ -305,6 +352,6 @@ Ersätt cloudflare/github-content.mjs och Git-delarna i content-store.mjs, lokal
 ## 10. Beslutslogg och öppna frågor
 
 - **Beslut 12 december 2026** – säkerhetskopiering och återställning i CMS ingår i roadmapen. Planering i etapp 3 och verifiering före produktionssättning är obligatoriska. R2 är förstahandsval. Slutligt lagringsval och retention återstår.
-- **Nästa arbete** är lokal CMS-integration efter separat uppdrag. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
+- **Nästa arbete** är D3, lokal publik läsning från Supabase enligt kriterierna ovan. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
 - **Före staging** besluta om kontoseparering och kostnadstak, redaktörer och publiceringsrätt, 60 sekunders synlighet, acceptabelt avbrott och tolererad dataförlust. Kontrollera faktisk trafik, kontokvoter, SMTP, domän och leveransmottagare.
 - **Efter varje etapp** uppdatera detta dokument med datum, kod-SHA, dataversion utan hemligheter, miljö, testprotokoll, kostnadsutfall, kvarvarande risker, beslutsfattare och GO/NO-GO. Senaste beslut gäller tills ersatt. Produktion kräver eget uttryckligt godkännande.
