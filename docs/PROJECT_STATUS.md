@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Supabase-demo · 14 december 2026
+
+D1 och D2 verifierade lokalt på migration/supabase i 68d7d15. Varje sparning gäller direkt för vald åtgärd. Nästa steg är D3, publik läsning från Supabase. Se [styrdokumentet](SUPABASE_MIGRATION.md). Ingen driftsättning.
+
 ## Stavningen whisky på betan 2026-12-06
 
 All synlig text på sajten och i CMS skriver nu "Whisky". URL:er och datanycklar (`?category=whiskey`) och egennamn som W.D. O'Connell Whiskey Merchants är oförändrade. Kod `5fa1e94` driftsattes på betan. [Publiceringskörning 47582750339](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47582750339).

@@ -1,8 +1,26 @@
 # August Bistro · Styrdokument för migreringen till Supabase
 
-**12 december 2026 · Revision 2.0 · Etapp 2.** Beslutade ramar nedan har företräde framför tidigare förslag. Ingen ändring av drift, innehåll, abonnemang eller Neat. Dokumentet finns lokalt i projektets docs-katalog. Granska sekretess före eventuell publicering i det öppna kodrepot.
+**14 december 2026 · Revision 2.2 · D2 lokalt verifierad.** GO för D3 lokalt. NO-GO för driftsättning och produktionsbyte. Demonstrationsspåret ändrar tillfälligt arbetsordningen. Alla produktionskrav och tidigare beslut om innehåll, skydd, backup och återställning kvarstår. Beslutet om separat sparning nedan ersätter äldre förslag om en gemensam publiceringsåtgärd.
 
-**Etapp 2A och 2B godkända för det lokala provet. GO för etapp 3, CMS-integration i isolerad miljö. NO-GO för produktionsbyte, avveckling och skarp synk.** Etapp 3 är inte påbörjad.
+### Demonstrationsroadmap
+
+Målet är en fungerande Supabase-demo på en separat webbadress. Behåll design och komponenter i både CMS och publik webb. Endast funktionellt nödvändiga anpassningar får göras. Inga ändringar i produktion, befintlig beta, Neat eller DNS. Inga nya betaltjänster, ingen koppling till Augusts domän och ingen merge till main.
+
+| Steg | Status och uppgift |
+|---|---|
+| D1 · Nuläge | Klart. Vid 79dbc52 var datamodell, lokal import och återläsning verifierade. CMS använde fortfarande Git. |
+| D2 · CMS | Klart lokalt med syntetiska data i 68d7d15. Se prov nedan. |
+| D3 · Publik webb | Nästa steg. Anslut först /dryck och startsidan till public.august_published. Bevara filtrering, innehålls-ID, bilder, design och privat fälturval. Fortsätt med övriga publika vyer. |
+| D4 · Lokal kedja | Verifiera ändra, spara, läsa publikt, jämföra och återställa utan ombyggnad. Prova konflikter, dolda poster, bilder och bortfall. |
+| D5 · Isolerad demo | Senare, efter separat klartecken. Egen skyddad adress och isolerat projekt. Verifiera åtkomst, mediebehörigheter och tillämpliga stagingkrav före driftsättning. |
+| D6 · Liveprov | Funktionstesta CMS och publik läsning på demoadressen. Dokumentera avvikelser och återgå till återstående produktionskrav. |
+
+**Redaktionellt beslut.** Allt sparas separat. Ingen global sparknapp och ingen publiceringsknapp. Spara, ta bort och återställ gäller direkt för vald åtgärd. Versionskontroll, historik, publik projektion och kvitto ingår i samma transaktion. Privata fält förblir privata. Ett öppet formulär är ett lokalt utkast som kan ligga kvar vid vybyte och konflikt. Det följer aldrig med en annan sparning. Menyn versionshanteras som ett dokument med en åtgärd per sparning. Öppettider och kontakt är separata formulär. Nyheter och provningar ändras och återställs per ID.
+
+**Lokalt prov 14 december.** Befintliga sex CMS-vyer via /_cms med Supabase Auth, TOTP och aktiv redaktör. Den äldre tvåstegsfunktionen är spärrad för klienter. Sortimentsskyddet räknar skilda flask-ID:n under 24 timmar över redaktörsgränser, inklusive kategoribyten. Trösklarna från 2B kräver extra bekräftelse bunden till operation och aktuell version. Sista synliga flaskan kan inte tas bort. Oberoende övervakning och larm kvarstår som produktionskrav.
+
+- 143/143 befintliga tester, 32/32 lokala kontroller mot Supabase och 9/9 kontroller i webbläsarprovet inklusive miljövillkor. Båda Astro-byggena godkända. Verifierat bland annat enskild direktpublicering, isolerat utkast, jämförelse och återställning, versionskonflikt, återställning av transaktionen vid fel, privat lager och bildåtkomst. [Köranvisning](../supabase/README.md).
+- Provet använde endast syntetiska data. Ingen ny import eller kontroll mot produktion. D2 verifierar databasens publika rader. Publik webb och fullständig kedja återstår. Lokal HTTP på loopback och kortlivad lokal bildbehörighet måste ersättas inför extern drift. Utkast finns i öppna formulär och överlever inte utloggning. Ingen ny kostnad. Backupsektionen är fortsatt planerad, utan implementation.
 
 ### Etapp 2 · Senaste verifierade läge
 
@@ -11,12 +29,37 @@
 - Importen använder ett tomt lokalt mål, separat privat ursprungsregister, befintlig validering och gemensam publiceringsprojektion. Avbrott provat före commit. Kontrollsummor, omkörning, nyare redigeringar och fältvis återjämförelse godkända. 45/45 syntetiska, 16/16 migrerade och 143/143 befintliga kontroller godkända. Testmiljöerna är avstängda. Skyddad ID-karta och migreringsarkiv finns lokalt utanför Git. Första gallringsprövning senast 11 januari 2027, utan automatisk radering.
 - Etapp 3 ska bevara äldre UX, utkast vid 409, individuell återställning, tillägg, exakta artikel-ID:n och kundens bekräftelse före större minskningar. Minst sex förlorade ID, tre eller fler som motsvarar minst en femtedel av kategorin, eller en försvunnen kategori kräver extra granskning. Kategoribyten räknas. Gränserna kan omprövas efter användarprov. En annan kontroll behöver fortsatt övervaka ackumulerat bortfall. Verifiera vilket kontaktmejl som ska gälla innan lansering.
 
-### Framtida backupstrategi för Supabase · Förslag utan driftsättning
+### Beslutat utvecklingsområde · Säkerhetskopiering och återställning i CMS
 
-1. Behåll nuvarande timbackup och oberoende sortimentsövervakning under hela övergången. Föreslå maximalt en timmes dataförlust och mät återställningstid i ett realistiskt prov innan mål för återställning godkänns. Supabases ordinarie dygnskopior räcker inte ensamma.
-2. Varje timme, ta konsekvent logisk kopia med skyddad roll, schema, data, policyer, funktionsdefinitioner och nödvändiga beroenden. Säkerställ särskild återställningsplan för Auth och nycklar utan att lagra klartext i Git. Bevara Storage-original separat med versionsreferenser. Verifiera varje manifest, hämta tillbaka och jämför hash innan lyckad körning registreras.
-3. Krypterad och oberoende lagring med separata behörigheter. Behåll minst tidigare nivå, sju dygn timvis, 90 dygn dagligen och tolv månader månadsvis. Testa larm även när jobb uteblir. Följ ID, aktiva, kategorier och omfördelningar vid publicering och oberoende minst lika ofta som dagens kontroll. Jämför även rullande dygn mot känd frisk version.
-4. Månatligt isolerat återläsningsprov och extra prov inför större ändringar. Verifiera applikationsdata, filer, Auth, RLS och drift utan produktion. Ingen gammal kopiering, övervakning eller återställningsväg tas ur bruk förrän ersättningen i parallell drift visat likvärdigt eller bättre skydd. Kostnad för lagring, extern körning, larm och eventuellt PITR måste beräknas före driftbeslut. Ingenting har beställts.
+**Beslut 12 december 2026.** Planering ingår i etapp 3. Funktionen ska vara verifierad före produktionssättning enligt avsnitt 8. Detta beslut ändrar inte pågående etapp. Ingen implementation eller beställning ingår i dokumentationsändringen.
+
+#### Redaktörens och administratörens arbetsflöde
+
+CMS får en egen sektion **Säkerhetskopiering och återställning**. Visa tid och utfall för senaste automatiska försök, senaste verifierade kopia och nästa planerade timbackup. Markera försenade, misslyckade och ofullständiga körningar. Visa när statusen senast uppdaterades så att gamla uppgifter inte ser aktuella ut.
+
+- **Säkerhetskopiera nu** startar en manuell kopia utan att flytta nästa schemalagda körning. Visa förlopp och verifierat slutresultat.
+- **Historik** visar tid, typ, omfattning, verifieringsstatus och planerad gallring. Skilj godkända kontrollsummor från genomfört återställningsprov.
+- **Förhandsgranska** jämför vald kopia med nuläget utan att skriva till den aktiva miljön. Visa tillkommande, ändrade och försvinnande poster, antal per kategori, dolda flaskor, menyer, utkast, publicerat innehåll och saknade eller ändrade bilder.
+
+**Endast administratörer får återställa från backup.** Kräv förnyad autentisering med MFA, granskad jämförelse och uttrycklig bekräftelse av kopia och mål. Om nuläget ändras ska jämförelsen göras om. Före ersättning ska systemet automatiskt skapa och verifiera en separat backup av nuläget. Vid fel ska ersättningen stoppas. Återläs först i isolerad miljö, kontrollera resultatet och dokumentera utfallet. Redaktörens befintliga möjlighet att återställa en enskild innehållsrevision till utkast kvarstår.
+
+#### Drift oberoende av CMS
+
+- Kör automatiska timbackuper även när CMS är stängt eller otillgängligt. Säkerhetskopiera databasschema, data, policyer, funktioner, nödvändiga beroenden och originalbilder. Knyt rätt bildversion till varje återställningspunkt via ett manifest. Dokumentera separat hur Auth och nycklar återställs. Inga hemligheter i Git.
+- Använd extern, privat, krypterad lagring med separata behörigheter. Cloudflare R2 är förstahandsvalet. Den framtida lösningen ska fungera utan DigitalOcean, även för schemaläggning, larm och återställning. Dokumentera och öva en separat administrativ återställningsväg med tillgång till instruktioner, nycklar och kopior även när CMS ligger nere.
+- Hämta tillbaka lagrade kopior och verifiera SHA-256 mot manifestet innan de markeras som lyckade. Föreslagen provfrekvens är månatlig och före större ändringar. Kontrollera data, relationer, bilder, Auth och RLS. Mät faktisk återställningstid och möjlig dataförlust. Föreslaget mål är högst en timmes dataförlust.
+- Övervaka sortimentet vid publicering och oberoende av CMS minst lika ofta som dagens kontroll. Följ ID, aktiva poster och kategoriförändringar samt ackumulerat bortfall över ett rullande dygn. Larma automatiskt även vid utebliven backup, kontrollsummefel, saknade bilder eller misslyckat återställningsprov. Larm ska nå ansvarig utanför CMS.
+
+#### Retention · Preliminärt förslag
+
+| Kopior | Befintlig driftguide 31 oktober | Förslag |
+|---|---|---|
+| Timvisa | 7 dagar | 7 dagar |
+| Dagliga | 90 dagar | 30 dagar |
+| Veckovisa | Ingen separat serie dokumenterad | 12 veckor |
+| Månatliga | 12 månader | 12 månader |
+
+**Slutligt beslut återstår.** Efter dag 30 ger förslaget färre valbara återställningsdagar. Tolv veckor motsvarar 84 dagar och veckokopiorna ersätter inte möjligheten att välja en viss dag under dag 31–90. Kontrollera faktiskt bevarade kopior, kostnad inklusive bilder och vilka återställningspunkter som behövs. Jämför även ett alternativ med 90 dagars dagskopior. Behåll nuvarande skydd tills en likvärdig eller bättre ersättning har verifierats i parallell drift. Ingen ny gallringsregel är godkänd.
 
 ### Produktägarens beslut 12 december 2026
 
@@ -119,9 +162,9 @@ Enligt driftguiden från 31 oktober finns krypterad extern databasbackup varje t
 
 **Behåll det lilla gränssnittet /_cms.** LocalCms.jsx, src/utils/dataProvider.js och manager-komponenterna kan då fortsätta fungera med samma ursprung och restriktiv CSP. Workern hanterar cookies, origin, CSRF, storleksgränser, SSR, cache, säkra uppladdningar och eventuell bokningspost. Supabase hanterar Auth, PostgreSQL, rättigheter, transaktioner och filobjekt. Använd användarens JWT vid CMS-anrop. Inga GitHub-token eller generella adminnycklar i körvägen. Direkt klientåtkomst skulle kräva ändrad CSP, annan sessionsmodell och ändå säkra transaktioner. Inget separat Express-lager, Realtime eller kö behövs för detta.
 
-**Spara och publicera.** Behåll översikt, förhandsvisning, historik, ångra, osparade formulär, fokus, mobilnavigation och konfliktbesked. Gemensam arbetsversion som idag. Visa exakt vilka ändringar som följer med. Spara privat per objekt med förväntat versionsnummer och unikt operations-ID. Samma ID med annan nyttolast avvisas. Vid förlorat svar läs kvitto. En gammal version ger konflikt även efter A→B→A. Utgå aldrig från att timeout betyder misslyckande.
+**Spara och publicera.** Behåll översikt, förhandsvisning, historik, ångra, osparade formulär, fokus, mobilnavigation och konfliktbesked. Visa exakt vad den enskilda åtgärden påverkar. Spara per objekt med förväntat versionsnummer och unikt operations-ID. Samma ID med annan nyttolast avvisas. Vid förlorat svar läs kvitto. En gammal version ger konflikt även efter A→B→A. Utgå aldrig från att timeout betyder misslyckande.
 
-Publicera den granskade arbetsrevisionen i en kort databastransaktion. Kontrollera behörighet, version, relationer, tillåtna publika fält, bilder och oväntade bortfall. Kräv ny granskning vid ändrat underlag. För över bara ändrade objekt, öka publiceringsnumret och skriv kvitto i samma transaktion. Läs en konsekvent sidversion i ett SQL-anrop. Spara efter commit förblir utkast. Inga innehållsbyggen. Skilj på bekräftad publicering och att alla cachar hunnit uppdateras.
+Publicera den enskilda ändringen vid sparning i en kort databastransaktion. Kontrollera behörighet, version, relationer, tillåtna publika fält, bilder och oväntade bortfall. Kräv ny granskning vid ändrat underlag. För över bara det berörda objektet, öka publiceringsnumret och skriv kvitto i samma transaktion. Läs en konsekvent sidversion i ett SQL-anrop. Andra öppna formulär förblir utkast. Inga innehållsbyggen. Skilj på bekräftad publicering och att alla cachar hunnit uppdateras.
 
 **Cachemål.** Börja utan HTML-cache för mätning. Vid behov högst 30 s per publik normaliserad sökväg i Worker Cache API, webbläsaren omvaliderar. Avgränsa per miljö och kodversion. Cachelagra endast anonym lyckad HTML, aldrig session, CMS, förhandsvisning, privata bilder, fel eller svar med cookie. Ignorera bara verifierat presentationsneutrala parametrar. Lägg inte till en andra TTL för data. Kapa vid midnatt i Stockholm för provningar. Kontrollera svarens ålder även vid långsam hämtning. [Cache API är lokalt per datacenter](https://developers.cloudflare.com/workers/runtime-apis/cache/). En lokal tömning räcker inte globalt.
 
@@ -137,10 +180,10 @@ Förslag till prov, inget fastställt schema. Ett August-projekt per miljö, ing
 |---|---|
 | categories och bottles | Stabilt ID, kategori-FK, unik slug, ordning, namn, beskrivning, pristext, sortering, synlighet, privat lager, typkontrollerade metadata. Bevara namn, destilleri, ålder, procent, land, region, stil, fat, rökighet, importör, serie, flaska, buteljerad, buteljerare, pris och fritext. Hantera alias och skillnad mellan saknat, tomt och null. Avvisa oklara priser för granskning utan att tappa källvärdet. Endast ett flask-ID per åtgärd. Ingen kedjeradering från kategori. |
 | menu | Ett versionsstyrt dokument med ordnade sektioner och rätter, stabila interna ID, titel, namn, pris som text och ingredienser. Validera unika ID och struktur. Flytt mellan sektioner atomisk. Kontrollera bortfallslista. Dela upp först vid påvisade redigeringskonflikter. |
-| hours och contact | Varsitt validerat dokument. En ordnad lista öppettider, härled gamla alias. Validera kontaktformat. Båda följer Spara/Publicera eftersom de används över hela sajten. |
+| hours och contact | Varsitt validerat dokument. En ordnad lista öppettider, härled gamla alias. Validera kontaktformat. Spara och publicera varje formulär för sig i en enda åtgärd. |
 | news och tastings | En rad per artikel respektive provning, stabilt URL-ID, datum, titel, ingress, sanerad riktext, bildreferens. För provning även lokal tid, pris och platser. Sekundär sortering på ID. Inget nytt reservationssystem. |
 | media | Privat original med objekt-ID, hash, typ, storlek och referenser. Kontrollera filsignatur och dimensioner. Låt CMS ladda upp ändringsbara bilder till privat Supabase Storage. Servera via behörighetskontrollerad väg för publicerade referenser. Förhandsvisning privat. Behåll gamla filer så länge återställning kräver dem. |
-| Historik och åtkomst | Aktiv redaktör kopplad till auth.users. Versionsnummer per objekt, ändrad av/när, mjuk radering, historik, operationskvitto samt arbets- och publiceringsnummer. Återställ till nytt utkast. Ingen ny utkastsversion för privat lager om det kan sparas separat utan publik effekt. |
+| Historik och åtkomst | Aktiv redaktör kopplad till auth.users. Versionsnummer per objekt, ändrad av/när, mjuk radering, historik, operationskvitto samt arbets- och publiceringsnummer. Återställ vald version som en ny direkt publicerad revision. Ingen ny utkastsversion för privat lager om det kan sparas separat utan publik effekt. |
 
 ### Behörighetsgränser
 
@@ -150,7 +193,7 @@ Idag kontrollerar cloudflare/access.mjs Access-JWT, e-post, signerad sessionscoo
 |---|---|---|
 | Anonym | Godkänd publicerad projektion | Utkast, dolda, lager, historik, original, ändring och publicering |
 | Inloggad utan aktiv roll | Ingen ytterligare åtkomst | Samtliga CMS-anrop och privata filer |
-| Aktiv redaktör | Läs privat, spara ett objekt, återställ, publicera enligt nuvarande gemensamma flöde | Massersättning, godtycklig SQL, rollbyte, ändring av historik och direkt uppdatering av publika rader |
+| Aktiv redaktör | Läs privat, spara ett objekt, återställ en enskild revision med omedelbar verkan | Återställning från backup, massersättning, godtycklig SQL, rollbyte, ändring av historik och direkt uppdatering av publika rader |
 | Importör | Tidsbegränsad körning i isolerat mål | Webbsession, produktionsskrivning under utveckling, åtkomst till Neat |
 
 RLS och minsta grants på alla exponerade tabeller inklusive storage.objects. Håll känsliga tabeller utanför exponerade scheman. Begränsa EXECUTE, använd i första hand anroparens rättigheter. Granska särskilt vyägare och eventuella privilegierade funktioner med låst search_path och smal ägarroll. [Supabase om RLS och nycklar](https://supabase.com/docs/guides/database/postgres/row-level-security). Testa mot databasen och HTTP, inklusive förfalskad roll, gammal JWT, fel origin, fel MIME, XSS, omspelning och privata värden i HTML, hydrering, loggar och cache. Se etapp 1 ovan för verifierad delmängd. Övriga tester kvarstår inför integrerad leverans.
@@ -225,12 +268,22 @@ Att behålla statisk beta kan ge lägre löpande kostnad och bättre läsbarhet 
 | 0 · Inventering | Genomförd med redovisade luckor. Förankra riktning, datakällor och tillgänglighetskrav. Säkra referensrevisioner. |
 | 1 · Databas och säkerhet | Genomförd och verifierad lokalt. Se protokoll ovan. |
 | 2 · Import och återställning | Lokalt verifierad. Se beslut och protokoll för 2A och 2B ovan. |
-| 3 · CMS | Ersätt lagringsdelen i dataProvider och /_cms. Alla sex sektioner, bildflöde, historik, förhandsvisning, konfliktbesked och samtidig redigering passerar. Ingen redaktionell GitHub-trafik eller statuspollning mot Actions. |
+| 3 · CMS | Planera den nya backupsektionen, behörigheter, jämförelseflöde, larm, lagring, retention och återställning utan CMS. Ersätt lagringsdelen i dataProvider och /_cms. Alla sex sektioner, bildflöde, historik, förhandsvisning, konfliktbesked och samtidig redigering passerar. Ingen redaktionell GitHub-trafik eller statuspollning mot Actions. |
 | 4 · Publik webb | Börja med /dryck och startsidan för att upptäcka CPU- och sidfotsproblem. Följ med övriga rutter, sitemap och separat säker bokningsväg. Verifiera HTML, cache, datumväxling och uteblivna innehållsbyggen. |
-| 5 · Total QA | Kör regressioner från qa, säkerhetsmatris, no-JS, visuella tester, SEO, prestanda, tappade svar och leverantörsavbrott. Redovisa tidigare fel separat. Inga öppna kritiska fel. |
-| 6 · Staging | Egen skyddad Worker och eget projekt med separata nycklar, inga riktiga bokningar. Restaurangen provar spara, publicera, rätta, återställa och mobilflöden. Tre regioner, verifierad synlighet och övad rollback. |
-| 7 · Produktion | Skriftlig övergångsplan, bemanning, godkänt avbrottsfönster, senaste diff, återställningsprov och uttryckligt GO från produktägaren innan någon produktionsändring. |
-| 8 · Avveckling | Först efter accepterad stabil drift och avslutat rollbackbehov. Arkivera privat innehåll, verifiera återläsning, stäng överflödiga behörigheter och beroenden. Ingen borttagning av delade resurser utan ägarkontroll. |
+| 5 · Total QA | Testa backupflöden, skydd mot obehörig återställning och avbrott. Kör regressioner från qa, säkerhetsmatris, no-JS, visuella tester, SEO, prestanda, tappade svar och leverantörsavbrott. Redovisa tidigare fel separat. Inga öppna kritiska fel. |
+| 6 · Staging | Genomför och protokollför den obligatoriska backupkontrollen nedan. Egen skyddad Worker och eget projekt med separata nycklar, inga riktiga bokningar. Restaurangen provar spara med direktpublicering, rätta, återställa och mobilflöden. Tre regioner, verifierad synlighet och övad rollback. |
+| 7 · Produktion | NO-GO utan godkänd backupkontroll. Skriftlig övergångsplan, bemanning, godkänt avbrottsfönster, senaste diff, återställningsprov och uttryckligt GO från produktägaren innan någon produktionsändring. |
+| 8 · Avveckling | Bevara befintlig backup, övervakning och återställning tills ersättningen visat minst likvärdigt skydd i parallell drift. Först efter accepterad stabil drift och avslutat rollbackbehov. Arkivera privat innehåll, verifiera återläsning, stäng överflödiga behörigheter och beroenden. Ingen borttagning av delade resurser utan ägarkontroll. |
+
+### Obligatorisk backupkontroll före produktionssättning
+
+**NO-GO för produktionssättning tills samtliga punkter är verifierade.** Dokumentera miljö, datum, ansvarig, resultat och avvikelser i stagingprotokollet. Det lokala återläsningsprovet i etapp 2A avser källsystemet och uppfyller inte denna kontroll.
+
+- [ ] Verifiera CMS-status, nästa körning, manuell backup och historik mot faktiska jobb. Stäng CMS och visa att timbackup och övervakning fortsätter.
+- [ ] Prova uteblivet jobb, skadad kopia, saknad bild och partiell sortimentsförlust. Bekräfta att ansvarig får larm utanför CMS.
+- [ ] Visa att redaktör och administratör utan förnyad autentisering nekas återställning. Prova ändrat nuläge och misslyckad automatisk säkerhetskopia före återställning. Ingen aktiv data får skrivas över i dessa fall.
+- [ ] Prova hela administratörsflödet med jämförelse och verifierad nulägeskopia. Återställ även utan CMS och utan DigitalOcean. Kontrollera databas, originalbilder, referenser, behörigheter och kontrollsummor mot manifestet.
+- [ ] Jämför uppmätt återställningstid, möjlig dataförlust, retention och kostnad med befintligt skydd. Dokumentera beslutad retention och godkänt resultat från parallell drift.
 
 ### Etapp 1 · Utfall mot kriterierna
 
@@ -247,10 +300,11 @@ Ersätt cloudflare/github-content.mjs och Git-delarna i content-store.mjs, lokal
 3. Prova import med käll-ID och fast ID-karta. Logga per objekt skapad, oförändrad, konflikt eller avvisad. Jämför kategorier, aktiva/dolda, metadata, priser, null/tomma värden, sektioner, positioner, datum, HTML, filer och länkar. Saknad rad får aldrig tolkas som raderingsorder. Ingen tyst standardisering mot Neat.
 4. Efter framtida godkännande, pausa redaktionella skrivningar, gör slutexport och diff, verifiera kontakt och bokningsväg. Växla trafik först efter godkända läsprov. Behåll gamla miljön skrivskyddad och öppna nya CMS först efter kontroll.
 5. Vid förlust, läcka, bokningsfel eller allvarligt driftfel, stoppa nya skrivningar, spara journal och ny snapshot, isolera berörd tjänst. Vid rent kodfel återställ kompatibel Worker. Vid innehållsfel återställ berörd revision som utkast och granska. Vid större fel växla till verifierad tidigare läsväg. Hantera eventuella nya bokningar utan dubbla utskick. Stäm av samtliga senare redigeringar innan någon gammal skrivväg öppnas. Återläs till separat mål, skriv aldrig över enda kopian.
-6. Föreslå oberoende kopia minst varje timme samt extra före byte. Mät verklig tid till återställning och möjlig förlust i övning. Daglig backup ensam kan förlora upp till ett dygn. Besluta om tätare backup utifrån verksamhetens tolerans.
+6. Kör oberoende timbackup och ta en extra kopia före byte. Mät verklig tid till återställning och möjlig förlust i övning. Daglig backup ensam kan förlora upp till ett dygn. Besluta om tätare backup utifrån verksamhetens tolerans.
 
 ## 10. Beslutslogg och öppna frågor
 
+- **Beslut 12 december 2026** – säkerhetskopiering och återställning i CMS ingår i roadmapen. Planering i etapp 3 och verifiering före produktionssättning är obligatoriska. R2 är förstahandsval. Slutligt lagringsval och retention återstår.
 - **Nästa arbete** är lokal CMS-integration efter separat uppdrag. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
 - **Före staging** besluta om kontoseparering och kostnadstak, redaktörer och publiceringsrätt, 60 sekunders synlighet, acceptabelt avbrott och tolererad dataförlust. Kontrollera faktisk trafik, kontokvoter, SMTP, domän och leveransmottagare.
 - **Efter varje etapp** uppdatera detta dokument med datum, kod-SHA, dataversion utan hemligheter, miljö, testprotokoll, kostnadsutfall, kvarvarande risker, beslutsfattare och GO/NO-GO. Senaste beslut gäller tills ersatt. Produktion kräver eget uttryckligt godkännande.

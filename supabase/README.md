@@ -1,8 +1,24 @@
-# August Bistro · Lokal provmiljö för etapp 1 och 2
+# August Bistro · Lokal provmiljö för Supabase
 
 Den här katalogen tillhör kodbasen august_bistro_static vid 341abdb. Inga produktionsdata, hemligheter eller driftsättningssteg ingår. Kör endast i en isolerad, olänkad projektkopia med en egen lokal Docker-motor och tomma volymer. Använd inga fjärranslutningar, befintliga projekt eller miljövariabler för databasåtkomst. Reservera portarna 58421 och 58422 för localhost. Kontrollera brandvägg och portbindningar innan några testidentiteter skapas.
 
-## Reproduktion
+## D2 · Separat sparning med direktpublicering
+
+Använd en ny tom instans med samtliga migreringar och projektets npm-beroenden. Starta Supabase med kommandot nedan och kör sedan `npm run cms:supabase` i projektroten. Detta bygger CMS separat i .local-cms/direct och startar enbart CMS på http://127.0.0.1:58430/ab-admin-portal/. Lokal inloggning kräver en aktiv redaktör med verifierad TOTP. Ingen självregistrering. För test skapar skripten sina egna syntetiska konton.
+
+Kör i ett annat terminalfönster med samma lokala miljö. Webbläsarprovet använder Chrome och följer projektets PLAYWRIGHT_MODULE-konvention.
+
+```sh
+node supabase/tests/direct.mjs
+PLAYWRIGHT_MODULE=playwright-core node supabase/tests/direct-browser.mjs
+```
+
+RPC august_commit sparar, tar bort eller återställer ett objekt och uppdaterar dess publika rad i samma transaktion. Läs august_receipt vid osäkert utfall. Funktionen august_versions ger redaktören historik per typ. Bildservern använder en lokal, avgränsad Storage-behörighet i en timme från start. Starta om CMS för ett längre lokalt prov. Lokala CLI-nycklar och HTTP-upplägget får inte flyttas till extern drift.
+
+## Historisk reproduktion av etapp 1 och 2
+
+Följande avsnitt beskriver det äldre tvåstegsflödet. Använd revision 79dbc52 för stage1.mjs och migrated.mjs i ett separat tomt projekt. D2 har spärrat august_change för redaktörer. Återöppna inte funktionen för att köra äldre testfall.
+
 
 Testat på macOS arm64 med Supabase CLI 3.6.0, Docker, Node 24.24.0 och inbyggda Node-moduler. Inga npm-paket behövs för databasproven. Kör från roten ovanför supabase. CLI skapar lokala nycklar vid uppstart. Dela inte CLI-utskrifter.
 
