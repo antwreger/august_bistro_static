@@ -7,6 +7,8 @@ let scrollToMiddleOnHashChange = null
 const customScrollRules = {
   '#meny': { behavior: 'auto', block: 'start', offset: 80 },
   '#dynamic-menu': { behavior: 'auto', block: 'start', offset: 80 },
+  // The menu content starts where the photo ends: align it with the header so the title is on top and no photo shows.
+  '#matmeny': { behavior: 'auto', block: 'start', offset: 'header' },
   '#about': { behavior: 'auto', block: 'start', offset: 80 },
   '#findus': { behavior: 'auto', block: 'start', offset: 80 },
   // Sits flush after the "Boka Provning" CTA with no spacing of its

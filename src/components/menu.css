@@ -144,3 +144,6 @@
     text-align: center;
   }
 }
+
+/* Before scripts run, native fragment scrolling keeps the title clear of the fixed header. */
+#matmeny { scroll-margin-top: var(--site-header-height, 64px); }

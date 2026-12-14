@@ -26,7 +26,7 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
             </Link>
           </li>
           <li>
-            <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} aria-current={current('/meny')}>Meny</Link>
+            <Link to={{ pathname: '/meny', hash: '#matmeny' }} aria-current={current('/meny')}>Meny</Link>
           </li>
           <li>
             <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om oss</Link>

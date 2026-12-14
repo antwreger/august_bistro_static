@@ -14,7 +14,7 @@ export default function MenuView({ sections, loadError = false, isMenuLoaded = t
           alt="August Bistro interiör"
         />
       </div>
-      <div className="menu-content">
+      <div className="menu-content" id="matmeny">
         <h1 id="menu-title">Meny</h1>
         <div id="dynamic-menu">
           {loadError && <LoadError message="Kunde inte ladda matmenyn." />}

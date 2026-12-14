@@ -24,7 +24,7 @@ export function Hero({ LinkComponent: Link = RouterLink, children }) {
           <Link to={{ pathname: '/', hash: '#provningar' }} className="btn">
             Kommande provningar
           </Link>
-          <Link to="/meny" className="btn">
+          <Link to={{ pathname: '/meny', hash: '#matmeny' }} className="btn">
             Bistromeny
           </Link>
         </div>
