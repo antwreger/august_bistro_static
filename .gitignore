@@ -44,3 +44,6 @@ dist-vite/
 .wrangler/
 .dev.vars
 .dev.vars.*
+
+# Supabase demo build
+dist-demo/

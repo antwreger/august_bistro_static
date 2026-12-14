@@ -889,6 +889,12 @@ body:has(.admin-layout.cms-admin) {
 .cms-admin .login-box h1 { color: var(--cms-accent); font-size: 1.625rem; margin-bottom: 12px; }
 .cms-admin .login-box p + p { margin-top: 8px; }
 .cms-admin .login-box .btn-gold { margin-top: 24px; }
+/* Sign-in with email, password and code: one field per row. */
+.cms-admin .login-box form { display: grid; gap: 16px; margin-top: 20px; text-align: left; }
+.cms-admin .login-box label { display: grid; gap: 6px; font-size: 0.875rem; font-weight: 600; }
+.cms-admin .login-box input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 1rem; color: inherit; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--cms-line); border-radius: 8px; }
+.cms-admin .login-box input:focus-visible { outline: 2px solid var(--cms-accent); outline-offset: 2px; }
+.cms-admin .login-box form .btn-gold { margin-top: 8px; }
 
 /* Sidomeny */
 .cms-admin .admin-sidebar { width: 232px; background: var(--cms-sidebar); border-inline-end: 1px solid var(--cms-line); }

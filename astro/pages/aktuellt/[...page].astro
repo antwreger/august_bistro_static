@@ -4,18 +4,22 @@ import { StaticHeader } from '../../components/StaticHome'
 import NewsListing, { NEWS_PER_PAGE, newsPageHref } from '../../../src/components/NewsListing'
 import Footer from '../../../src/components/Footer'
 import HomeInteractions from '../../islands/HomeInteractions'
-import { news as snapshot } from '../../data/editorialContent.mjs'
-import { home, contact } from '../../data/siteContent.mjs'
+import { loadContent } from '../../data/publicContent.mjs'
+import { pageNumber } from '../../data/pageNumber.mjs'
 import { validatePublicNews } from '../../../src/utils/publicNews'
 import '../../styles/news.css'
 
 export function getStaticPaths() {
-  const news = validatePublicNews(snapshot)
+  const news = validatePublicNews(loadContent().news)
   return Array.from({ length: Math.max(1, Math.ceil(news.length / NEWS_PER_PAGE)) }, (_, index) => ({
-    params: { page: index === 0 ? undefined : `sida/${index + 1}` }, props: { currentPage: index + 1, news },
+    params: { page: index === 0 ? undefined : `sida/${index + 1}` },
   }))
 }
-const { news, currentPage } = Astro.props
+const content = loadContent(Astro.locals)
+const { home, contact } = content
+const news = validatePublicNews(content.news)
+const currentPage = pageNumber(Astro.params.page, Math.max(1, Math.ceil(news.length / NEWS_PER_PAGE)))
+if (!currentPage) return Astro.rewrite('/404')
 ---
 <PublicLayout
   title={`Aktuellt & Nyheter hos August Bistro${currentPage > 1 ? ` – sida ${currentPage}` : ''}`}

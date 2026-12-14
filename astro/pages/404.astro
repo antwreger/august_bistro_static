@@ -2,7 +2,8 @@
 import PublicLayout from '../layouts/PublicLayout.astro'
 import { StaticHeader } from '../components/StaticHome'
 import HomeInteractions from '../islands/HomeInteractions'
-import { home, contact } from '../data/siteContent.mjs'
+import { loadContent } from '../data/publicContent.mjs'
+const { home, contact } = loadContent(Astro.locals)
 ---
 <PublicLayout title="Sidan hittades inte" description="Fel 404 på August Bistro. Gå tillbaka till startsidan eller se vår meny i Kungälv." canonicalPath="/404">
   <div class="app-root">

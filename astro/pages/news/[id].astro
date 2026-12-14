@@ -4,14 +4,15 @@ import { StaticHeader } from '../../components/StaticHome'
 import NewsArticle from '../../../src/components/NewsArticle'
 import Footer from '../../../src/components/Footer'
 import HomeInteractions from '../../islands/HomeInteractions'
-import { news as snapshot } from '../../data/editorialContent.mjs'
-import { home, contact } from '../../data/siteContent.mjs'
+import { loadContent } from '../../data/publicContent.mjs'
 import { validatePublicNews } from '../../../src/utils/publicNews'
 
 export function getStaticPaths() {
-  return validatePublicNews(snapshot).map(item => ({ params: { id: item.id }, props: { item } }))
+  return validatePublicNews(loadContent().news).map(item => ({ params: { id: item.id } }))
 }
-const { item } = Astro.props
+const { home, contact, news } = loadContent(Astro.locals)
+const item = validatePublicNews(news).find(entry => entry.id === Astro.params.id)
+if (!item) return Astro.rewrite('/404')
 ---
 <PublicLayout
   title={`${item.title} – Aktuellt`}

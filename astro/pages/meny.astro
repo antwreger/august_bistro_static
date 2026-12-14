@@ -4,9 +4,9 @@ import { StaticHeader } from '../components/StaticHome'
 import MenuView from '../../src/components/MenuView'
 import Footer from '../../src/components/Footer'
 import HomeInteractions from '../islands/HomeInteractions'
-import { home, contact } from '../data/siteContent.mjs'
-import { menu } from '../data/siteContent.mjs'
+import { loadContent } from '../data/publicContent.mjs'
 
+const { home, contact, menu } = loadContent(Astro.locals)
 const sections = menu.sections
 if (!Array.isArray(sections) || !sections.every(section =>
   typeof section.title === 'string' && Array.isArray(section.items) &&

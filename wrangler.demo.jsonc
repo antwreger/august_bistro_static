@@ -1,0 +1,14 @@
+// Protected Supabase demo. SUPABASE_URL, SUPABASE_ANON_KEY, ACCESS_AUD and
+// BETA_ADMIN_EMAIL are Worker secrets (the name is shared with the beta check).
+{
+  "name": "august-bistro-demo",
+  "account_id": "ff2059543dc99f502013308f85bf1e21",
+  "main": "cloudflare/demo/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": { "binding": "ASSETS", "run_worker_first": true },
+  "vars": { "TEAM_DOMAIN": "https://august-bistro.cloudflareaccess.com" }
+}

@@ -5,16 +5,11 @@ import Catalogue from '../islands/Catalogue'
 import Footer from '../../src/components/Footer'
 import HomeInteractions from '../islands/HomeInteractions'
 import { groupBottles } from '../../src/utils/bottleData'
-import { validatePublicCatalogue } from '../../src/utils/publicCatalogue'
-import defaultSnapshot from '../data/catalogue.json'
-import { readFile } from 'node:fs/promises'
-import { home, contact } from '../data/siteContent.mjs'
+import { loadContent } from '../data/publicContent.mjs'
 import '../styles/catalogue.css'
 
-const snapshot = process.env.CMS_CATALOGUE_SNAPSHOT
-  ? JSON.parse(await readFile(process.env.CMS_CATALOGUE_SNAPSHOT, 'utf8'))
-  : defaultSnapshot
-const data = groupBottles(validatePublicCatalogue(snapshot, { allowEmpty: process.env.CMS_DASHBOARD_TEST === '1' }))
+const { home, contact, bottles } = loadContent(Astro.locals)
+const data = groupBottles(bottles)
 for (const item of [...data.whiskey, ...data.rums]) {
   delete item.lagerantal
   delete item.revision

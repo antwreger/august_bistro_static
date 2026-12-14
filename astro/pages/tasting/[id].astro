@@ -5,13 +5,14 @@ import TastingArticle from '../../../src/components/TastingArticle'
 import Footer from '../../../src/components/Footer'
 import HomeInteractions from '../../islands/HomeInteractions'
 import { validatePublicTastings, tastingBookingPrefill } from '../../../src/utils/publicTastings'
-import { tastings as snapshot } from '../../data/editorialContent.mjs'
-import { home, contact } from '../../data/siteContent.mjs'
+import { loadContent } from '../../data/publicContent.mjs'
 
 export function getStaticPaths() {
-  return validatePublicTastings(snapshot).map(item => ({ params: { id: item.id }, props: { item } }))
+  return validatePublicTastings(loadContent().tastings).map(item => ({ params: { id: item.id } }))
 }
-const { item } = Astro.props
+const { home, contact, tastings } = loadContent(Astro.locals)
+const item = validatePublicTastings(tastings).find(entry => entry.id === Astro.params.id)
+if (!item) return Astro.rewrite('/404')
 ---
 <PublicLayout title={`${item.title} – Dryckesprovning`}
   description={`Boka ${item.title} - provning hos August Bistro i Kungälv med whisky, rom och drinkar.`}
