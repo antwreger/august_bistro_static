@@ -68,7 +68,7 @@ async function account(editor) {
   const challenge=requireOK(await http(prefix+'/challenge',low,{}))
   if(Date.now()%30000>28000)await wait(2200)
   const high=requireOK(await http(prefix+'/verify',low,{challenge_id:challenge.id,code:totp(factor.totp.secret)}))
-  return {token:high.access_token,low,id:u.id,refresh:high.refresh_token}
+  return {login,secret:factor.totp.secret,token:high.access_token,low,id:u.id,refresh:high.refresh_token}
 }
 
-export { run,docker,db,sql,count,ok,base,admin,anon,http,requireOK,rpc,review,save,pub,change,publicRows,denied,creds,account }
+export { totp,run,docker,db,sql,count,ok,base,admin,anon,http,requireOK,rpc,review,save,pub,change,publicRows,denied,creds,account }

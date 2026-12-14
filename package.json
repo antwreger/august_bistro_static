@@ -20,6 +20,7 @@
     "build:pages": "vite build --mode pages",
     "deploy:pages": "npm run build:pages && gh-pages --nojekyll -d dist-pages -b gh-pages",
     "import:catalogue": "node scripts/import-catalogue.mjs",
+    "cms:supabase": "CMS_SUPABASE=1 npm run build -- --outDir .local-cms/direct && node scripts/cms/supabase-server.mjs",
     "dev:cms": "node scripts/dev-cms.mjs",
     "preview:cms": "astro preview --config astro.config.mjs --outDir .local-cms/build-published/site --host 127.0.0.1 --port 4322 --ignore-lock"
   },
@@ -46,6 +47,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "sharp": "^0.35.6",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4"

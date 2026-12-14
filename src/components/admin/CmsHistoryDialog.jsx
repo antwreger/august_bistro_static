@@ -75,10 +75,10 @@ export default function CmsHistoryDialog({ history, opener, busy, writeLock, onC
         {history.entries.length ? <ul className="cms-history-list" role="list">
           {history.entries.map((entry, index) => <li key={entry.commit}>
             <div className="cms-history-version">
-              <span>{index === 0 && entry.restorable ? 'Aktuell sparad version' : entry.restorable ? 'Tidigare version' : 'Flaskan togs bort'}</span>
+              <span>{entry.label || ((entry.current ?? (index === 0)) && entry.restorable ? 'Aktuell sparad version' : entry.restorable ? 'Tidigare version' : 'Flaskan togs bort')}</span>
               <time dateTime={entry.date}>Version {history.entries.length - index} · {historyDate.format(new Date(entry.date))}</time>
             </div>
-            {index > 0 && entry.restorable && <button type="button" className="btn-secondary"
+            {!(entry.current ?? (index === 0)) && entry.restorable && <button type="button" className="btn-secondary"
               onClick={event => compare(entry, event)}>Jämför version</button>}
           </li>)}
         </ul> : <p>Det finns inga sparade versioner ännu.</p>}
@@ -87,7 +87,7 @@ export default function CmsHistoryDialog({ history, opener, busy, writeLock, onC
       {selected && <section>
         <button type="button" className="cms-back-button" disabled={busy} onClick={() => setSelected(null)}>Tillbaka till historiken</button>
         <h3 tabIndex={-1} ref={detailTitle}>Ändringar vid återställning</h3>
-        <p>{history.document && 'Återställningen gäller hela innehållet i den här vyn. '}Ändringarna sparas direkt och publiceras separat.</p>
+        <p>{selected.current !== undefined ? 'Den valda versionen publiceras direkt vid återställning.' : <>{history.document && 'Återställningen gäller hela innehållet i den här vyn. '}Ändringarna sparas direkt och publiceras separat.</>}</p>
         {comparison ? (comparison.changes.length
           ? <HistoryChanges changes={comparison.changes} />
           : <p>Versionen har samma innehåll som den aktuella.</p>)

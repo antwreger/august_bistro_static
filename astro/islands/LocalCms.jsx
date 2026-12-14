@@ -14,7 +14,7 @@ import { createCmsReadOrder } from '../../src/utils/cmsReadOrder'
 import { readCmsBottle } from '../../src/utils/dataProvider'
 import BottleManager from '../../src/components/admin/BottleManager'
 import { CmsWriteLock } from '../../src/components/admin/cmsWriteLock'
-import { clearCmsSession, cmsPublicationLockEvent, cmsSessionExpiredEvent, localCmsRequest } from '../../src/utils/localCmsData'
+import { registerLossConfirmation, clearCmsSession, cmsPublicationLockEvent, cmsSessionExpiredEvent, localCmsRequest } from '../../src/utils/localCmsData'
 
 const sections = {
   bottles: { label: 'Flaskor', Icon: Wine, publicUrl: '/dryck' },
@@ -34,9 +34,10 @@ export default function LocalCms(props) {
 const publicationChannelName = 'august-cms-publication'
 const operationLabels = Object.fromEntries(Object.entries(sections).map(([key, { label }]) => [key, label]))
 
-function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
+function CmsWorkspace({ page: initialPage = 'bottles', hosted = false, direct = false }) {
   const confirmDiscardChanges = useCmsDiscard()
   const confirm = useCmsConfirm()
+  useEffect(() => direct ? registerLossConfirmation(confirm) : undefined, [direct, confirm])
   const allOperations = useCmsOperations()
   const operations = hosted ? allOperations : []
   const reads = useMemo(createCmsReadOrder, [])
@@ -135,7 +136,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
     refreshAbort.current = abort
     setCheckingStatus(true)
     try {
-      const current = await localCmsRequest(hosted ? '/publication?detail=summary' : '/publication', { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]) })
+      const current = await localCmsRequest(direct ? '/revisions' : hosted ? '/publication?detail=summary' : '/publication', { signal: AbortSignal.any([abort.signal, AbortSignal.timeout(15000)]) })
       if (typeof current?.pending !== 'boolean' || (hosted && typeof current.running !== 'boolean')) throw new Error('Ogiltig publiceringsstatus.')
       if (request !== statusRequest.current) return
       peerStarting.current = false
@@ -151,7 +152,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
       if (refreshAbort.current === abort) refreshAbort.current = null
       if (request === statusRequest.current) setCheckingStatus(false)
     }
-  }, [hosted])
+  }, [hosted, direct])
   useEffect(() => {
     if (!sectionActionsOpen) return
     const closeOutside = event => {
@@ -316,12 +317,12 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
   }, [session, refresh, clearWorkspace, checkSession])
 
   useEffect(() => {
-    if (!session || publishing || checkingStatus) return
+    if (direct || !session || publishing || checkingStatus) return
     const observing = status?.running || status?.releaseBlocked || statusUnavailable
     if (!hosted && !observing) return
     const timer = setTimeout(() => { if (!document.hidden) void refresh() }, observing ? 5000 : 30000)
     return () => clearTimeout(timer)
-  }, [hosted, session, status, statusUnavailable, publishing, checkingStatus, refresh])
+  }, [direct, hosted, session, status, statusUnavailable, publishing, checkingStatus, refresh])
 
   useEffect(() => {
     if (!session || !window.visualViewport) return
@@ -353,10 +354,12 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
       opener?.focus()
     }
   }, [deletedDialogOpen])
-  async function open() {
+  async function open(event) {
+    event.preventDefault()
+    const body = direct ? Object.fromEntries(new FormData(event.currentTarget)) : {}
     setError(''); setBusy(true)
     try {
-      const current = await localCmsRequest('/session', { method: 'POST', body: {} })
+      const current = await localCmsRequest('/session', { method: 'POST', body })
       setSession({ expiresAt: current.expiresAt })
       if (typeof BroadcastChannel === 'function') {
         const channel = new BroadcastChannel(publicationChannelName)
@@ -512,9 +515,15 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
     <div className="login-box">
       <h1>{hosted ? 'Innehållsredigering' : 'Lokal innehållsredigering'}</h1>
       {checkingSession ? <p role="status">Kontrollerar redigeringssessionen…</p> : <>
+        {direct ? <form method="post" onSubmit={open}>
+          <label>E-post<input required type="email" name="email" autoComplete="username" /></label>
+          <label>Lösenord<input required type="password" name="password" autoComplete="current-password" /></label>
+          <label>Engångskod<input required name="code" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" /></label>
+          <button className="btn-gold" disabled={busy}>Logga in</button>
+        </form> : <>
         <p>{hosted ? 'Redigera och publicera webbplatsens innehåll.' : 'Redigera och publicera på den här datorn. Ingen databas eller produktionsmiljö används.'}</p>
         <p>{hosted ? 'Sparade ändringar publiceras först när du väljer Publicera.' : 'Detta är ett lokalt testläge, inte en inloggning för extern åtkomst.'}</p>
-        <button className="btn-gold" onClick={open} disabled={busy}>{hosted ? 'Öppna redigering' : 'Öppna lokal redigering'}</button>
+        <button className="btn-gold" onClick={open} disabled={busy}>{hosted ? 'Öppna redigering' : 'Öppna lokal redigering'}</button></>}
         {error && <p role="alert">{error}</p>}
       </>}
     </div>
@@ -547,7 +556,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
     publicationMessage = pendingMessage
   } else {
     publicationTone = 'published'
-    publicationMessage = hosted ? 'Webbplatsen är uppdaterad.' : 'Den lokala förhandsvisningen är uppdaterad.'
+    publicationMessage = direct ? 'Varje ändring publiceras när du sparar den.' : hosted ? 'Webbplatsen är uppdaterad.' : 'Den lokala förhandsvisningen är uppdaterad.'
   }
 
   supportingMessage = [supportingMessage, saveMessage !== supportingMessage ? saveMessage : ''].filter(Boolean).join(' ')
@@ -556,7 +565,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
   const actionLabel = statusUnavailable ? 'Kontrollera status'
     : publicationProblem && status?.pending && !publicationInProgress ? 'Försök igen' : publishLabel
 
-  const publicLink = <a className="cms-public-link" href={(hosted ? '' : 'http://127.0.0.1:4322') + sections[page].publicUrl} target="_blank" rel="noreferrer">
+  const publicLink = !direct && <a className="cms-public-link" href={(hosted ? '' : 'http://127.0.0.1:4322') + sections[page].publicUrl} target="_blank" rel="noreferrer">
     {page === 'bottles' ? 'Visa katalogen' : 'Visa publicerad sida'} <ArrowUpRight size={14} aria-hidden="true" />
   </a>
   const pageActions = <div ref={sectionActions} className="cms-section-page-actions"
@@ -647,11 +656,11 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
           </p>
           {supportingMessage && <p className="cms-publication-note">{supportingMessage}</p>}
         </div>
-        <button type="button" className="btn-primary cms-publish-button"
+        {!direct && <button type="button" className="btn-primary cms-publish-button"
           onClick={statusUnavailable ? () => refresh(true) : publish} aria-describedby="cms-publication-details"
           disabled={writeInProgress || checkingStatus || (statusUnavailable ? publishing : publicationInProgress || hasUnsavedChanges || operations.length > 0 || !status?.pending)}>
           {actionLabel}
-        </button>
+        </button>}
       </section>
       <div className="cms-workspace-scroll" ref={workspace} tabIndex={-1}>
         {error && !history && !deleted && <p role="alert">{error}</p>}
@@ -687,7 +696,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false }) {
             <div className="deleted-bottles-header">
               <div>
                 <h2 id="deleted-title">Borttagna flaskor</h2>
-                <p id="deleted-description">Återställ en flaska till dryckeslistan i dashboarden. Publicera sedan ändringen.</p>
+                <p id="deleted-description">{direct ? 'Återställningen gäller direkt för den valda flaskan.' : 'Återställ en flaska till dryckeslistan i dashboarden. Publicera sedan ändringen.'}</p>
               </div>
               <button type="button" className="btn-icon deleted-bottles-close" aria-label="Stäng borttagna flaskor"
                 onClick={closeDeleted}>

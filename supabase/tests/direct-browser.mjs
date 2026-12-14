@@ -1,0 +1,57 @@
+// Run only after direct.mjs in its disposable project.
+import {account,totp,publicRows,ok,sql} from './local.mjs'
+const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
+ok(sql("select not exists(select from august.import_origin) and exists(select from august.drafts where kind='news' and id='001' and body->>'title'='Artikel')")==='t','synthetic D2 fixture')
+const a = await account(true)
+const browser = await chromium.launch({channel:'chrome',headless:true})
+try {
+  const page = await browser.newPage({viewport:{width:1440,height:950}})
+  const errors = []
+  page.on('pageerror', () => errors.push('script'))
+  page.on('request', r => {
+    if (r.url().includes('/_cms/publi')) errors.push('publication')
+  })
+  page.setDefaultTimeout(6000)
+  const click = name => page.getByRole('button',{name,exact:true}).click()
+  const nav = key => page.locator('a[href="/ab-admin-portal/'+key+'/"]').click()
+  const save = async path => {
+    const response = page.waitForResponse(r => r.request().method()==='PUT' && r.url().includes(path))
+    await click('Spara')
+    if (!(await response).ok()) throw Error('Save failed')
+  }
+  await page.goto('http://127.0.0.1:58430/ab-admin-portal/')
+  for (const [key,value] of Object.entries({...a.login,code:totp(a.secret)})) await page.locator('[name='+key+']').fill(value)
+  await click('Logga in')
+  await page.locator('.cms-publication-bar').waitFor()
+  ok(!await page.locator('.cms-publish-button').count() && !await page.getByRole('button',{name:/Publicera/}).count(),'no publish button')
+  await nav('hours')
+  const hours = page.locator('#hoursmanager-field-1')
+  const old = await hours.inputValue()
+  await hours.fill('Osparat utkast')
+  await nav('contact')
+  const city = 'Separat'+Date.now()
+  await page.locator('#contact-city').fill(city)
+  await save('/contact')
+  const rows = await publicRows()
+  ok(rows.find(r=>r.kind==='hours').body.lines[0]===old && rows.find(r=>r.kind==='contact').body.city===city,'contact alone published')
+  await click('Fler åtgärder för kontaktuppgifter')
+  await click('Historik')
+  await page.getByRole('button',{name:'Jämför version'}).first().click()
+  await click('Återställ denna version')
+  await page.locator('.cms-history-panel').waitFor({state:'hidden'})
+  ok((await publicRows()).find(r=>r.kind==='contact').body.city!==city,'history comparison and direct restore')
+  await nav('hours')
+  ok(await hours.inputValue()==='Osparat utkast','draft still open')
+  await nav('bottles')
+  await click('Lägg till flaska')
+  const name = 'Demoflaska'+Date.now()
+  await page.locator('#bottlemanager-field-3').fill(name)
+  await page.locator('#bottlemanager-field-4').fill('85')
+  await save('/items/')
+  ok((await publicRows()).some(r=>r.body.name===name),'individual bottle visible immediately')
+  for (const [key,label] of [['news','Artikel'],['menu','Tillval'],['tastings','Provning']]) {
+    await nav(key)
+    await page.locator('[data-cms-section='+key+']').getByText(label,{exact:false}).first().waitFor()
+  }
+  ok(!errors.length,'six sections without publication requests or script errors')
+} finally { await browser.close() }

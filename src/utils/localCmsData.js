@@ -1,6 +1,11 @@
 import { finishCmsOperation, markCmsOperationUnknown, operationScope, selectCmsOperationsOwner, startCmsOperation } from './cmsOperations.js'
 
 let csrfToken = ''
+let confirmLoss
+export function registerLossConfirmation(confirm) {
+  confirmLoss = confirm
+  return () => { if (confirmLoss === confirm) confirmLoss = undefined }
+}
 let hostedOperations = false
 let sessionGeneration = 0
 export const cmsSessionExpiredEvent = 'cms-session-expired'
@@ -93,6 +98,11 @@ async function send(path, { method, body, revision, signal, id }) {
   const value = await response.json().catch(() => null)
   ensureCurrentSession(generation)
   if (response.type === 'opaqueredirect' || [401, 403].includes(response.status)) expireSession()
+  if (response.status === 409 && value?.challenge && id && !body?.ack &&
+      await confirmLoss?.(value.error, 'Kontrollera sortimentsminskning', 'Bekräfta ändring')) {
+    ensureCurrentSession(generation)
+    return send(path, { method, body: { ...body, ack: value.challenge }, revision, signal, id })
+  }
   if (!response.ok) throw requestError(response, value?.error || 'CMS:et kunde inte nås. Ladda om sidan och kontrollera inloggningen.', value?.operationState)
   if (!value || typeof value !== 'object') throw new Error('Åtgärden kunde inte bekräftas.')
   if (path === '/session' && value.csrfToken) {
