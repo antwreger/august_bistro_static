@@ -4,13 +4,23 @@ import { StaticHeader, StaticHero, StaticAbout } from '../components/StaticHome'
 import HeroCarousel from '../../src/components/HeroCarousel'
 import Footer from '../../src/components/Footer'
 import HomeInteractions from '../islands/HomeInteractions'
-import { home as snapshot, contact } from '../data/siteContent.mjs'
-import { news, tastings } from '../data/editorialContent.mjs'
-import TastingRows, { splitTastings } from '../../src/components/TastingRows'
-import HomeNews from '../components/HomeNews'
+import { loadContent } from '../data/publicContent.mjs'
+import { splitTastings, longDate, fullDate, shortDate, hasValue } from '../../src/components/TastingRows'
+import HomeCarousel from '../components/HomeCarousel'
 import logo from '../../src/images/logo-vit.png'
 
-const upcoming = splitTastings(tastings.items).upcoming.slice(0, 3)
+const { home, contact, news, tastings } = loadContent(Astro.locals)
+const upcoming = splitTastings(tastings.items).upcoming
+const tastingCards = upcoming.slice(0, 6).map(item => ({
+  id: String(item.id), href: `/tasting/${item.id}`, title: item.title, excerpt: item.excerpt, thumbnail: item.thumbnail || '',
+  meta: fullDate(item.date) + (item.time ? ` · ${item.time}` : ''),
+  note: hasValue(item.price) ? `${item.price} kr per person` : '',
+  badge: { day: shortDate(item.date).split(' ')[0], month: shortDate(item.date).split(' ')[1] || '' },
+}))
+const newsCards = news.items.slice(0, 6).map(item => ({
+  id: String(item.id), href: `/news/${item.id}`, title: item.title, excerpt: item.excerpt, thumbnail: item.thumbnail || '',
+  meta: longDate(item.date),
+}))
 const title = 'Whiskyprovning och Bistro i Kungälv'
 const description = 'Guidad whiskyprovning och romprovning i Kungälv, endast en kort bit från Göteborg. God klassisk bistromeny och personlig atmosfär med ett stort utbud av whisky.'
 // Preserve the existing Restaurant identity and locally/live-checked contact data.
@@ -38,15 +48,11 @@ const restaurant = {
     <StaticHeader currentPath={Astro.url.pathname} />
     <main>
       <StaticHero><HeroCarousel client:load /></StaticHero>
-      <StaticAbout>
-        {upcoming.length > 0 && <div class="home-tastings">
-          <h3>Kommande provningar</h3>
-          <TastingRows items={upcoming} clamp />
-        </div>}
-      </StaticAbout>
-      <HomeNews items={news.items} />
+      <StaticAbout />
+      <HomeCarousel id="provningar" title="Kommande provningar" cards={tastingCards} allHref="/dryckesprovningar" allLabel="Alla provningar" client:visible />
+      <HomeCarousel id="aktuellt" className="home-news" title="Aktuellt hos oss" cards={newsCards} allHref="/aktuellt" allLabel="Alla inlägg" client:visible />
     </main>
-    <Footer hours={snapshot.hours} liveHours={false} contact={contact} />
+    <Footer hours={home.hours} liveHours={false} contact={contact} />
   </div>
-  <HomeInteractions hours={snapshot.hours} client:load />
+  <HomeInteractions hours={home.hours} stickyBooking client:load />
 </PublicLayout>

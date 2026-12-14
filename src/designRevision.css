@@ -17,6 +17,8 @@
   text-underline-offset: 3px;
 }
 .about-content .btn_row { margin-top: 40px; }
+/* Paired buttons share one width so neither looks like an afterthought. */
+.about-content .btn_row .btn { min-width: 200px; }
 
 footer { padding-top: 0; }
 .findus-section { padding: 96px 24px 80px; }
@@ -25,8 +27,6 @@ footer { padding-top: 0; }
 .contact-info { margin-top: 0; }
 
 /* ---- Provningsrader (startsida och provningssida, R2, R5) ---- */
-.home-tastings { max-width: 800px; margin: 48px auto 0; text-align: left; }
-.home-tastings h3 { color: var(--CTA_Color); font-size: 1.3rem; font-weight: 400; text-align: center; margin: 0 0 8px; }
 .tasting-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.1); text-align: left; }
 .tasting-rows > li { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
 .tasting-row {
@@ -69,18 +69,42 @@ footer { padding-top: 0; }
 .tastings-page .tastings-page__private { margin-top: 56px; }
 
 /* ---- Aktuellt på startsidan (R3) ---- */
-.home-news { max-width: 1100px; margin: 0 auto; padding: 96px 24px 0; text-align: center; box-sizing: border-box; }
-.home-news h2 { color: var(--CTA_Color); margin: 0 0 32px; }
-.home-news__list { display: grid; gap: 0 40px; text-align: left; margin: 0 auto; }
-.home-news__list--1 { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
-.home-news__list--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.home-news__list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.home-news__item { border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 20px 0; display: flex; flex-direction: column; }
-.home-news__item small { color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; }
-.home-news__item h3 { color: var(--CTA_Color); font-size: 1.17em; font-weight: 400; margin: 10px 0 8px; }
-.home-news__item p { color: rgba(255, 255, 255, 0.8); line-height: 1.55; font-size: 1rem; margin: 0; }
-.home-news__item a { color: var(--CTA_Color); margin-top: 12px; text-decoration: none; }
-.home-news__all { display: inline-block; margin-top: 24px; color: var(--CTA_Color); text-decoration: underline; text-underline-offset: 4px; }
+.home-carousel { max-width: 1100px; margin: 0 auto; padding: 96px 24px 0; text-align: center; box-sizing: border-box; }
+.home-carousel h2 { color: var(--CTA_Color); margin: 0 0 32px; }
+.home-carousel__controls { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 20px; }
+.home-carousel__arrow { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.85); cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease; }
+.home-carousel__arrow:hover { border-color: var(--CTA_Color); color: var(--CTA_Color); background: rgba(255, 255, 255, 0.06); }
+.home-carousel__arrow:focus-visible, .home-carousel__dots button:focus-visible, .home-carousel__track:focus-visible { outline: 2px solid var(--CTA_Color); outline-offset: 3px; }
+/* Two cards and a glimpse of the next on wide screens, one and a glimpse on narrow ones. */
+.home-carousel__track { list-style: none; margin: 0; padding: 0 0 4px; display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; text-align: left; }
+.home-carousel__track::-webkit-scrollbar { display: none; }
+.home-carousel__track--fits { justify-content: safe center; }
+.home-carousel__track--single .home-carousel__card { flex-basis: min(100%, 560px); }
+.home-carousel__card { flex: 0 0 calc((100% - 40px) / 2.2); scroll-snap-align: start; display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; overflow: hidden; }
+.home-carousel__media { position: relative; }
+.home-carousel__image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+/* Tastings: the date reads before anything else, on the image or at the top of a text card. */
+.home-carousel__badge { position: absolute; top: 14px; left: 14px; display: grid; place-items: center; min-width: 58px; padding: 8px 10px 7px; border-radius: 10px; background: rgba(0, 0, 0, 0.78); border: 1px solid rgba(202, 159, 114, 0.55); color: var(--CTA_Color); font-size: 0.8rem; line-height: 1.1; text-transform: lowercase; }
+.home-carousel__badge b { font-size: 1.6rem; font-weight: 400; line-height: 1; color: #fff; }
+.home-carousel__card--dated.home-carousel__card--text .home-carousel__media { padding: 20px 22px 0; }
+.home-carousel__card--dated.home-carousel__card--text .home-carousel__badge { position: static; justify-self: start; display: inline-grid; }
+.home-carousel__card--dated .home-carousel__note { color: #fff; font-size: 1rem; margin-top: 12px; }
+/* News: lighter, so the tastings above lead. No panel, a hairline instead. */
+.home-news .home-carousel__card { background: transparent; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); border-radius: 0; }
+.home-news .home-carousel__image { aspect-ratio: 3 / 2; border-radius: 8px; margin-top: 20px; }
+.home-news .home-carousel__body { padding: 16px 0 0; }
+.home-news .home-carousel__card--text .home-carousel__body { justify-content: flex-start; padding-top: 20px; }
+.home-carousel__body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
+.home-carousel__card--text .home-carousel__body { justify-content: center; }
+.home-carousel__card small { color: rgba(255, 255, 255, 0.6); font-size: 0.85rem; }
+.home-carousel__card h3 { color: var(--CTA_Color); font-size: 1.17em; font-weight: 400; margin: 10px 0 8px; }
+.home-carousel__card p { color: rgba(255, 255, 255, 0.8); line-height: 1.55; font-size: 1rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.home-carousel__note { color: rgba(255, 255, 255, 0.6); font-size: 0.9rem; margin-top: 10px; }
+.home-carousel__card a { color: var(--CTA_Color); margin-top: auto; padding-top: 12px; text-decoration: none; }
+.home-carousel__dots { display: flex; justify-content: center; gap: 8px; }
+.home-carousel__dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.3); cursor: pointer; transition: width 0.2s ease; }
+.home-carousel__dots button[aria-current] { width: 22px; background: var(--CTA_Color); }
+.home-carousel__all { display: inline-block; margin-top: 24px; color: var(--CTA_Color); text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---- Provningsdetalj (R7) ---- */
 .blob-crumb { display: inline-block; color: var(--CTA_Color); font-size: 0.95rem; margin-bottom: 24px; text-decoration: none; }
@@ -139,7 +163,7 @@ footer { padding-top: 0; }
   .view-mode-list .dryck-details-grid { gap: 6px 20px; grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
-  .home-news__list--2, .home-news__list--3 { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
+  .home-carousel__card { flex-basis: 82%; }
 }
 @media (max-width: 720px) {
   .tasting-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -151,11 +175,21 @@ footer { padding-top: 0; }
 }
 @media (max-width: 560px) {
   .about-content { padding: 64px 20px 0; }
-  .home-news { padding-top: 64px; padding-inline: 20px; }
+  .home-carousel { padding-top: 64px; padding-inline: 20px; }
   .about-content h2,
-  .home-news h2,
+  .home-carousel h2,
   .findus-content h2 { margin-bottom: 24px; }
   .findus-section { padding: 64px 20px; }
   .dryck-end { padding-bottom: 56px; }
   .about-content .btn_row { margin-top: 24px; }
 }
+
+/* Sticky booking button on phones (home page). */
+.sticky-booking { display: none; }
+@media (max-width: 720px) {
+  /* A full-width bar that fades the page out behind the button, so no text shows beneath it. */
+  .sticky-booking { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; padding: 28px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 55%); opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+  .sticky-booking.is-shown { opacity: 1; pointer-events: auto; }
+  .sticky-booking .btn { display: block; width: 100%; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sticky-booking { transition: none; } }

@@ -470,7 +470,8 @@ section {
   line-height: 1.6;
 }
 
-.about-content button {
+/* Not .btn: a button styled as one must centre its text like the link buttons beside it. */
+.about-content button:not(.btn) {
   padding-bottom: 1rem;
 }
 

@@ -21,7 +21,7 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
             <Link to="/dryckesprovningar" aria-current={current('/dryckesprovningar')}>Provningar</Link>
           </li>
           <li>
-            <Link to={{ pathname: '/dryck', hash: '#catalogue' }} aria-current={current('/dryck')}>
+            <Link to={{ pathname: '/dryck', search: '?category=whiskey', hash: '#catalogue' }} aria-current={current('/dryck')}>
               Whisky & Rom
             </Link>
           </li>
@@ -29,10 +29,10 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
             <Link to={{ pathname: '/meny', hash: '#dynamic-menu' }} aria-current={current('/meny')}>Meny</Link>
           </li>
           <li>
-            <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om Oss</Link>
+            <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om oss</Link>
           </li>
           <li>
-            <Link to={{ pathname: '/', hash: '#findus' }} aria-current={currentSection('#findus')}>Hitta Oss</Link>
+            <Link to={{ pathname: '/', hash: '#findus' }} aria-current={currentSection('#findus')}>Hitta oss</Link>
           </li>
           <li>
             <button className="nav-link-btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>

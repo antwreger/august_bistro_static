@@ -62,9 +62,9 @@ try {
     assert.equal(await page.locator('#primary-nav [aria-current=page]').count(), 0)
   }
   await goto('/#about')
-  assert.equal(await page.locator('#primary-nav').getByRole('link', { name: 'Om Oss', exact: true }).getAttribute('aria-current'), 'location')
-  await page.locator('#primary-nav').getByRole('link', { name: 'Hitta Oss', exact: true }).click()
-  await page.waitForFunction(() => document.querySelector('#primary-nav a[aria-current]')?.textContent === 'Hitta Oss')
+  assert.equal(await page.locator('#primary-nav').getByRole('link', { name: 'Om oss', exact: true }).getAttribute('aria-current'), 'location')
+  await page.locator('#primary-nav').getByRole('link', { name: 'Hitta oss', exact: true }).click()
+  await page.waitForFunction(() => document.querySelector('#primary-nav a[aria-current]')?.textContent === 'Hitta oss')
   assert.equal(await page.locator('.contact a[href^="tel:"]').getAttribute('href'), 'tel:+46706730442')
   assert.equal(await page.locator('.contact a[href^="tel:"]').innerText(), '0706-730 442')
   check('UX-02/UX-03: current page, parent sections, home fragments, contact source tel link')

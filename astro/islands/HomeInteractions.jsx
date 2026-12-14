@@ -13,7 +13,28 @@ function FadeEffects() {
   return null
 }
 
-export default function HomeInteractions({ hours, fadeEffects = true, bookingPrefill = EMPTY_PREFILL }) {
+// Mobile only: a booking button within thumb reach once the hero is gone, hidden again at the footer.
+function StickyBooking() {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const hero = document.querySelector('.hero-section')
+    const end = document.querySelector('footer, .footer')
+    if (!hero) return
+    const state = { hero: true, end: false }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) state[entry.target === hero ? 'hero' : 'end'] = entry.isIntersecting
+      setShown(!state.hero && !state.end)
+    })
+    observer.observe(hero)
+    if (end) observer.observe(end)
+    return () => observer.disconnect()
+  }, [])
+  return <div className={`sticky-booking${shown ? ' is-shown' : ''}`} aria-hidden={!shown}>
+    <button type="button" className="btn CTA_btn" data-booking-trigger tabIndex={shown ? 0 : -1}>Boka bord</button>
+  </div>
+}
+
+export default function HomeInteractions({ hours, fadeEffects = true, bookingPrefill = EMPTY_PREFILL, stickyBooking = false }) {
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(EMPTY_PREFILL)
   const returnFocusRef = useRef(null)
@@ -78,6 +99,7 @@ export default function HomeInteractions({ hours, fadeEffects = true, bookingPre
 
   return <>
     {fadeEffects && <FadeEffects />}
+    {stickyBooking && !open && <StickyBooking />}
     <MobileNav />
     <BookingModal open={open} onClose={close} returnFocusRef={returnFocusRef}
       initialHours={hours} prefill={prefill} previewOnly />

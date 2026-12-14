@@ -1,6 +1,8 @@
 import { Link as RouterLink } from 'react-router-dom'
+import { useBooking } from '../context/BookingContext'
 
 export function OmAugustBistro({ LinkComponent: Link = RouterLink, children }) {
+  const { openModal } = useBooking() || {}
   return (
     <section className="about-section fade-near-header-text" id="about">
       <div className="about-content">
@@ -10,10 +12,11 @@ export function OmAugustBistro({ LinkComponent: Link = RouterLink, children }) {
         <p>Varmt välkomna till oss, där ägarna välkomnar er personligen!</p>
         {children}
         <div className="btn_row" aria-label="Knapprad">
-          <Link to="/dryckesprovningar" className="btn CTA_btn">
-            Provningar
-          </Link>
-          <Link to={{ pathname: '/dryck', hash: '#catalogue' }} className="btn">
+          {/* The hero covers tastings and the menu, so table booking lives here in the page body. */}
+          <button type="button" className="btn CTA_btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
+            Boka bord
+          </button>
+          <Link to={{ pathname: '/dryck', search: '?category=whiskey', hash: '#catalogue' }} className="btn">
             Whisky & Rom
           </Link>
         </div>

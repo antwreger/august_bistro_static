@@ -4,7 +4,7 @@ import OmAugustBistro from '../../src/components/OmAugustBistro'
 
 // Astro owns routing. Preserve the existing hrefs and normal browser navigation.
 function StaticLink({ to, children, ...props }) {
-  const href = typeof to === 'string' ? to : `${to.pathname || ''}${to.hash || ''}`
+  const href = typeof to === 'string' ? to : `${to.pathname || ''}${to.search || ''}${to.hash || ''}`
   return <a href={href} {...props}>{children}</a>
 }
 

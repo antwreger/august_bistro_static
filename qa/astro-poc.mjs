@@ -122,7 +122,7 @@ try {
     await page.getByRole('button', { name: 'Stäng', exact: true }).click()
     assert.equal(await page.getByRole('dialog').count(), 0)
     if (width < 1151) await page.locator('#hamburger').click()
-    await nav.getByRole('link', { name: 'Om Oss', exact: true }).click()
+    await nav.getByRole('link', { name: 'Om oss', exact: true }).click()
     await page.waitForFunction(() => location.hash === '#about' && scrollY > 0)
     await page.waitForFunction(() => Math.abs(document.querySelector('#about').getBoundingClientRect().top - 80) <= 2)
     results.checks.push(`desktop/mobile navigation, anchor, modal open/close/Escape, preview submit: ${width}px`)

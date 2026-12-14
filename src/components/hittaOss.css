@@ -1,8 +1,14 @@
-.extra-hours {
-  margin-top: 20px;
-  font-size: 0.9rem;
-  color: #cccccc;
-}
+.hours-table { display: grid; grid-template-columns: auto auto; column-gap: 20px; row-gap: 6px; width: fit-content; margin: 0 auto; text-align: left; }
+.hours-list, .extra-hours { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 6px; margin: 0; }
+.hours-list > div { display: contents; }
+.hours-list > .hours-row--full dd { grid-column: 1 / -1; }
+.hours-list dt { color: rgba(255, 255, 255, 0.75); }
+.hours-list dd { margin: 0; color: #fff; font-variant-numeric: tabular-nums; }
+.hours-list dd.is-closed { color: rgba(255, 255, 255, 0.5); }
+
+/* Exceptions: a small heading and a hairline across both columns. */
+.extra-hours { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.extra-hours h4 { grid-column: 1 / -1; margin: 0 0 4px; text-align: center; color: var(--CTA_Color); font-size: 0.95rem; font-weight: 400; }
 
 .find-us-link {
   margin-top: 10px;
@@ -17,4 +23,9 @@
 .contact-link:hover,
 .contact-link:focus-visible {
   color: var(--CTA_Color);
+}
+
+/* Phones: cap the value column so a long exception wraps and the table stays centred. */
+@media (max-width: 720px) {
+  .hours-table { grid-template-columns: auto minmax(0, 10em); column-gap: 14px; }
 }

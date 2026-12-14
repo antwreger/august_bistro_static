@@ -1,12 +1,11 @@
 import { Link as RouterLink } from 'react-router-dom'
 import HeroCarousel from './HeroCarousel'
 import logo from '../images/logo-vit.png'
-import { useBooking } from '../context/BookingContext'
 
 import './hero.css'
 
+// Two equal outlined buttons: tastings first. Solid gold is kept for booking a table, elsewhere on the page.
 export function Hero({ LinkComponent: Link = RouterLink, children }) {
-  const { openModal } = useBooking() || {}
   return (
     <section className="hero-section" id="top">
       {children || <HeroCarousel />}
@@ -22,11 +21,11 @@ export function Hero({ LinkComponent: Link = RouterLink, children }) {
         </span>
 
         <div className="hero-cta-group">
-          <button type="button" className="btn CTA_btn" data-booking-trigger onClick={(event) => openModal?.({}, event.currentTarget)}>
-            Boka bord
-          </button>
-          <Link to="/dryckesprovningar" className="btn">
-            Provningar
+          <Link to={{ pathname: '/', hash: '#provningar' }} className="btn">
+            Kommande provningar
+          </Link>
+          <Link to="/meny" className="btn">
+            Bistromeny
           </Link>
         </div>
       </div>
