@@ -1,6 +1,6 @@
 # August Bistro · Styrdokument för migreringen till Supabase
 
-**14 december 2026 · Revision 2.3 · D2 lokalt verifierad.** GO för D3 lokalt. NO-GO för driftsättning och produktionsbyte. Demonstrationsspåret ändrar tillfälligt arbetsordningen. Alla produktionskrav och tidigare beslut om innehåll, skydd, backup och återställning kvarstår. Beslutet om separat sparning nedan ersätter äldre förslag om en gemensam publiceringsåtgärd.
+**15 december 2026 · Revision 2.8 · Demon i drift bakom Access, startsidan omarbetad.** Publika sidor och CMS kör mot Supabase. Produktägaren har sparat en ändring som syntes direkt på den publika sidan. NO-GO för driftsättning och produktionsbyte. Demonstrationsspåret ändrar tillfälligt arbetsordningen. Alla produktionskrav och tidigare beslut om innehåll, skydd, backup och återställning kvarstår. Beslutet om separat sparning nedan ersätter äldre förslag om en gemensam publiceringsåtgärd.
 
 ### Demonstrationsroadmap
 
@@ -10,9 +10,9 @@ Målet är en fungerande Supabase-demo på en separat webbadress. Behåll design
 |---|---|
 | D1 · Nuläge | Klart. Vid 79dbc52 var datamodell, lokal import och återläsning verifierade. CMS använde fortfarande Git. |
 | D2 · CMS | Klart lokalt med syntetiska data i 68d7d15. Se prov nedan. |
-| D3 · Publik webb | Nästa steg. Anslut först /dryck och startsidan till public.august_published. Bevara filtrering, innehålls-ID, bilder, design och privat fälturval. Fortsätt med övriga publika vyer. |
+| D3 · Publik webb | Klart lokalt i Astros utvecklingsserver med syntetiska data. Workerd och driftbygge återstår före D5. Se D3-utfallet nedan. |
 | D4 · Lokal kedja | Verifiera ändra, spara, läsa publikt, jämföra och återställa utan ombyggnad. Prova konflikter, dolda poster, bilder och bortfall. |
-| D5 · Isolerad demo | Senare, efter separat klartecken. Egen skyddad adress och isolerat projekt. Verifiera åtkomst, mediebehörigheter och tillämpliga stagingkrav före driftsättning. |
+| D5 · Isolerad demo | Driftsatt 14 december före D4, på produktägarens uppdrag. Sparning i demon verifierad av produktägaren. Bilduppladdning återstår. |
 | D6 · Liveprov | Funktionstesta CMS och publik läsning på demoadressen. Dokumentera avvikelser och återgå till återstående produktionskrav. |
 
 **Redaktionellt beslut.** Allt sparas separat. Ingen global sparknapp och ingen publiceringsknapp. Spara, ta bort och återställ gäller direkt för vald åtgärd. Versionskontroll, historik, publik projektion och kvitto ingår i samma transaktion. Privata fält förblir privata. Ett öppet formulär är ett lokalt utkast som kan ligga kvar vid vybyte och konflikt. Det följer aldrig med en annan sparning. Menyn versionshanteras som ett dokument med en åtgärd per sparning. Öppettider och kontakt är separata formulär. Nyheter och provningar ändras och återställs per ID.
@@ -24,7 +24,7 @@ Målet är en fungerande Supabase-demo på en separat webbadress. Behåll design
 
 ### Överlämning till Claude · 14 december 2026
 
-**Exakt arbetskatalog** är `/Users/anton/Documents/Codex/2026-12-12/files-pasted-by-the-user-august/work/site`. Öppna den katalogen i Claude. Git-grenen `migration/supabase` saknar upstream. Före denna dokumentationscommit var arbetskopian ren vid `4e4fad2`, fem commits före lokal `main` (`341abdb`). Med överlämningen är grenen sex commits före main. Kontrollera aktuell HEAD med `git log -1 --oneline` och arbetskopian med `git status -sb`. Ingen push eller merge.
+**Exakt arbetskatalog** är `/Users/anton/Documents/Codex/2026-12-12/files-pasted-by-the-user-august/work/site`. Öppna den katalogen i Claude. Git-grenen `migration/supabase` saknar upstream. Före denna dokumentationscommit var arbetskopian ren vid `4e4fad2`, fem commits före lokal `main` (`341abdb`). Med överlämningen är grenen sex commits före main. Den 15 december tillkom `caa17d5` (publik läsning och demon), `6b8723c` (startsidan) och dokumentationen av dessa. Kontrollera aktuell HEAD med `git log -1 --oneline` och arbetskopian med `git status -sb`. Ingen push eller merge.
 
 **Gällande beslut.** Betan styr kod, design och användarupplevelse. Verifierad aktiv produktionsdatabas styr innehåll vid migrering. Bevara 186 flaskor med ID och metadata, varav 185 publika i 2B och gin privat. Ingen namnmatchning. Äldre public.bottles ingår i backup och utreds separat. För lokal utveckling används syntetiska data. Ingen administrativ produktionsanslutning. Se ovan för sparflödet, nedan för backupbeslut och avsnitt 8–10 för kvarstående produktionskrav. Kontaktmejl inför lansering är fortfarande öppet.
 
@@ -68,6 +68,53 @@ D3 kan godkännas lokalt när följande är uppfyllt.
 - Befintliga URL:er, stabila ID:n, sortering, filtrering, tillval, bilder och bokningslänkar fungerar med oförändrad design. Inga riktiga bokningar eller utskick. Okänt artikel-ID ger 404.
 - Dolda flaskor, gin, lagerantal, historik, privata bilder, utkast och nycklar saknas i publika svar och hydreringsdata. Databasfel får aldrig visas som tomt sortiment med HTTP 200. Utan giltig cache ska sidan ge 503 enligt avsnitt 3.
 - Återanvänd `npm test`, `npm run build` och riktade lokala sidkontroller med syntetiska data. Dokumentera startkommando för den nya publika vyn, resultat och kvarstående hinder inför D4. Ingen driftsättning.
+
+#### D3 · Utfall 14 december
+
+**Start.** Starta den lokala Supabase-miljön enligt ovan och kör `npm run dev:public`. Adressen är http://127.0.0.1:58440. Skriptet godtar bara det lokala olänkade projektet och ger webbservern endast den anonyma nyckeln. Stoppa med `npx astro dev stop` om Astro startar i bakgrunden.
+
+**Upplägg.** `astro.live.config.mjs` och `astro/live/` gäller bara den publika Supabase-vyn. `astro.config.mjs`, det statiska bygget och betans flöde använder samma data som förut. Sidorna hämtar innehåll genom `astro/data/publicContent.mjs`. Alla publicerade rader läses i ett anrop per sidbegäran, utan cache. Vid databasfel, avkortat svar, saknad meny, kontakt, öppettider eller sortiment ges 503 med Retry-After. Publicerade CMS-bilder hämtas via `/images/cms/<namn>` med anonym behörighet.
+
+**Verifierat.** 149 npm-tester, statiskt bygge med 21 sidor. Mot lokal Supabase med innehåll från D2-provet (32/32): /, /dryck, /meny, /aktuellt, /dryckesprovningar, provnings- och artikelsida gav 200. Okända ID, sidnummer och adresser gav 404. En ändrad rad syntes på nästa begäran utan ombyggnad. Stoppad REST-tjänst gav 503 på samtliga provade sidor, liksom borttagen kontaktrad. Publicerad inbäddad bild gav 200, okänt bildnamn 404. Lager, nycklar och aktivstatus saknades i svaren. Startsidan och /dryck kontrollerades visuellt i webbläsare, och sökningen fungerade.
+
+**Inte verifierat.** Paginering med mer än en sida, miniatyrbilder, rom med innehåll, bokningslänkar och filterpanelens val, mobilbredd. Kontakt i sidfoten lästes ur HTML men inte visuellt.
+
+**Hinder före D5.** Ingen driftadapter är installerad, så den publika vyn kan bara köras med utvecklingsservern. Inför D4 krävs inget mer. Före D5 ska `@astrojs/cloudflare` och Wrangler provas, särskilt textsaneringen (`isomorphic-dompurify` bygger på jsdom och kan sakna stöd i Workerd). Astro varnar för att `getStaticPaths` ignoreras i serverläget, vilket är avsett.
+
+#### D5 · Läge 14 december
+
+**Miljö.** Eget Supabase-projekt `august-bistro-demo` (`rufidueifigbjgqwladh`, Stockholm, gratisnivå) med de tre migreringarna. Självregistrering avstängd. Innehållet är repots exempeldata, 192 rader och tre bilder, inlagt med `scripts/cms/demo-seed.mjs`. Ingen produktionsdata. Worker `august-bistro-demo` på https://august-bistro-demo.antwreger.workers.dev. Beta, produktion och DNS är orörda. Ingen push.
+
+**Bygge och driftsättning.** `npx astro build --config astro.demo.config.mjs` följt av `npx wrangler deploy -c dist-demo/server/wrangler.json`. Workern kontrollerar Access-token själv och svarar 403 utan `ACCESS_AUD` och `BETA_ADMIN_EMAIL`. Demobygget använder `astro/live/sanitizeHtml.worker.mjs` eftersom DOMPurify kräver ett DOM. Betan och det statiska bygget använder samma sanering som förut.
+
+**Access.** Påslaget för all trafik på workers.dev-adressen. Workerns hemligheter är satta. Anonyma besökare skickas till inloggningen.
+
+**CMS.** Logiken i `scripts/cms/supabase-api.mjs` delas av den lokala Node-servern och `cloudflare/demo/cms.mjs`. Redaktörens inloggning med lösenord och engångskod, ursprungskontroll och CSRF är desamma. Kakan är även Secure. Bilduppladdning är avstängd i demon: den kräver projektets signeringsnyckel och bildbearbetning som Workern saknar.
+
+**Redaktörskonto.** Skapa användaren i Supabase (Authentication → Users), kör `node scripts/cms/demo-editor.mjs` för autentiseringsappen och lägg sedan kontot i `august.editors`.
+
+**Verifierat.** Lokalt: 32 D2-kontroller mot den omgjorda Node-servern, inloggning till ändrad publik sida i Workerbygget, 151 tester, lint och statiskt bygge. I demon, inloggad: publika sidor och bilder svarar 200, okänd adress 404, administrationen visar inloggningen.
+
+**Redaktör.** Ett konto med verifierad autentiseringsapp och aktiv rad i `august.editors`. Produktägaren har loggat in och sparat en ändring som syntes direkt på den publika sidan.
+
+**Inte verifierat.** Bilduppladdning (avstängd), CMS i mobil bredd, alla redigeringstyper i demon.
+
+**Betalplan.** Produktägaren beställde Cloudflare Workers Paid (5 USD/månad plus användning över gränserna) den 14 december. Planen gäller hela Cloudflare-kontot. `/dryck` använde cirka 65 ms CPU per anrop, över gratisnivåns 10 ms. Gratisprojektet i Supabase pausas fortfarande efter en veckas inaktivitet.
+
+#### Startsidan · Produktägarens designbeslut 14–15 december
+
+Produktägaren beslutade dessa avsteg från principen att behålla designen. De gäller startsidan i demon och har inte prövats mot betans godkända visuella referenser i `qa/design/`.
+
+- **Hero.** Två lika breda knappar med guldkant: Kommande provningar, som hoppar till `#provningar`, och Bistromeny. De står sida vid sida från 721 px och staplade på mobil. Ett prov med nästa provning som kort och som piller i heron avvisades som för plottrigt.
+- **Ordning.** Hero, Välkommen, Kommande provningar, Aktuellt hos oss och Hitta oss. Att lägga provningarna före Välkommen prövades och avvisades.
+- **Guld betyder boka bord.** Fylld guldknapp används bara för Boka bord: i sidhuvudet, i Välkommen och i en fast knapp på mobil, som visas mellan heron och sidfoten. Whisky & Rom i Välkommen och i sidhuvudet leder till `/dryck?category=whiskey#catalogue`.
+- **Karuseller.** Kommande provningar (upp till sex, med datumetikett och pris) och Aktuellt hos oss (sex, lättare kort, bild valfri) använder `astro/components/HomeCarousel.jsx`. Pilar och prickar visas bara när korten inte ryms.
+- **Öppettider.** Rader med `": "` delas i dag och tid i ett gemensamt rutnät för ordinarie och avvikande tider. CMS-formatet är oförändrat.
+- **Text.** Om oss och Hitta oss med liten begynnelsebokstav i andra ordet.
+
+Kontrollerat 15 december: 151 tester, lint, statiskt bygge och demobygge. Knapparnas mått och textcentrering har mätts i 375, 768 och 1280 px på startsidan och i 1280 px på provningslistan, en provningssida och menysidan. Fullbokad provning syns bara i titeln. Ett eget fält vore en förutsättning för att hoppa över fullbokade provningar.
+
+**Nästa spår.** En engelsk version utvecklas i grenen `feature/engelska` från detta läge: fast text, språkväxlare och engelska sidor under `/en/`, med svensk text som reserv för CMS-innehåll. Engelska fält i CMS är ett senare steg.
 
 ### Etapp 2 · Senaste verifierade läge
 
@@ -352,6 +399,6 @@ Ersätt cloudflare/github-content.mjs och Git-delarna i content-store.mjs, lokal
 ## 10. Beslutslogg och öppna frågor
 
 - **Beslut 12 december 2026** – säkerhetskopiering och återställning i CMS ingår i roadmapen. Planering i etapp 3 och verifiering före produktionssättning är obligatoriska. R2 är förstahandsval. Slutligt lagringsval och retention återstår.
-- **Nästa arbete** är D3, lokal publik läsning från Supabase enligt kriterierna ovan. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
+- **Nästa arbete** är D4, den lokala kedjan ändra, spara, läsa publikt, jämföra och återställa. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
 - **Före staging** besluta om kontoseparering och kostnadstak, redaktörer och publiceringsrätt, 60 sekunders synlighet, acceptabelt avbrott och tolererad dataförlust. Kontrollera faktisk trafik, kontokvoter, SMTP, domän och leveransmottagare.
 - **Efter varje etapp** uppdatera detta dokument med datum, kod-SHA, dataversion utan hemligheter, miljö, testprotokoll, kostnadsutfall, kvarvarande risker, beslutsfattare och GO/NO-GO. Senaste beslut gäller tills ersatt. Produktion kräver eget uttryckligt godkännande.
