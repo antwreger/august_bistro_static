@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Mjukare fade i hero på mobilen 2026-12-15
+
+Logga och knappar i hero bleknar nu med en scrollstyrd CSS-animation i stället för ett skript, så fadet följer scrollningen utan hack och utan ryck när mobilens adressfält ändras. Skriptet finns kvar som reserv i äldre webbläsare och vid minskad rörelse. Hero-knapparnas osynliga bakgrundsoskärpa är borttagen. Kod `a374125` driftsattes på betan. Första aktiveringen stoppades före driftsättning när Cloudflare inte kunde läsa den nyss uppladdade versionen; omkörningen lyckades. Verifierat med `npm test` (143), `npm run build` och webbläsarkontroller i mobil- och desktopläge. [Publiceringskörning 49577287693](https://github.com/antwreger/august_bistro_beta_content/actions/runs/49577287693).
+
 ## Stavningen whisky på betan 2026-12-06
 
 All synlig text på sajten och i CMS skriver nu "Whisky". URL:er och datanycklar (`?category=whiskey`) och egennamn som W.D. O'Connell Whiskey Merchants är oförändrade. Kod `5fa1e94` driftsattes på betan. [Publiceringskörning 47582750339](https://github.com/antwreger/august_bistro_beta_content/actions/runs/47582750339).
