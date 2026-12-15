@@ -1,5 +1,9 @@
 # Projektstatus – August Bistro Static
 
+## Provningssidan med bakgrundsbild och provningsbilder på betan 2026-12-15
+
+Provningssidan har åter den tidigare bakgrundsbilden (`bust.webp`, tonad 65 %) med innehållet på ett gemensamt svart kort som whiskylistan; på mobil har kortet en smal kant så att bilden syns. Provningslistan på provningssidan och startsidan visar artikelns omslagsbild i 4:3 med datumet på bilden, i full bredd 16:9 på mobil. Provningar utan bild får en datumruta på bred skärm och en datumrad på mobil. Testkopian `dashboard-test` har i dag inga provningar med bild. Kod `630c8bc` driftsattes på betan. Verifierat med `npm test` (143), `npm run build` och webbläsarkontroller i 320–1920 px. `qa/ui-ux-approved.mjs` fastnar redan på `main` i steget som klickar Whisky & Rom från menysidan; övriga kontroller passerar. [Publiceringskörning 49588483684](https://github.com/antwreger/august_bistro_beta_content/actions/runs/49588483684).
+
 ## Mjukare fade i hero på mobilen 2026-12-15
 
 Logga och knappar i hero bleknar nu med en scrollstyrd CSS-animation i stället för ett skript, så fadet följer scrollningen utan hack och utan ryck när mobilens adressfält ändras. Skriptet finns kvar som reserv i äldre webbläsare och vid minskad rörelse. Hero-knapparnas osynliga bakgrundsoskärpa är borttagen. Kod `a374125` driftsattes på betan. Första aktiveringen stoppades före driftsättning när Cloudflare inte kunde läsa den nyss uppladdade versionen; omkörningen lyckades. Verifierat med `npm test` (143), `npm run build` och webbläsarkontroller i mobil- och desktopläge. [Publiceringskörning 49577287693](https://github.com/antwreger/august_bistro_beta_content/actions/runs/49577287693).
