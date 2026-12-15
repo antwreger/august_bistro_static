@@ -53,8 +53,27 @@ footer { padding-top: 0; }
 .tasting-row:focus-visible .tasting-row__title { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---- Provningssidan (R5, R6) ---- */
-.tastings-page { background: #000; }
-.tastings-page .about-content { padding-top: calc(var(--site-header-height) + 64px); padding-bottom: 32px; }
+/* Same treatment as the whisky list: the earlier tasting photo behind one
+   shared black card. The card keeps a margin on phones so the photo shows. */
+.tastings-page {
+  position: relative;
+  min-height: 100vh;
+  padding: calc(var(--site-header-height) + var(--space-3)) 16px var(--space-6);
+  box-sizing: border-box;
+  justify-content: flex-start;
+  background: #000 url('./images/bust.webp') center / cover fixed;
+}
+.tastings-page::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.65); pointer-events: none; }
+.tastings-page .about-content {
+  position: relative;
+  width: 100%;
+  max-width: 880px;
+  margin: 0;
+  padding: 56px 64px;
+  background-color: #0d0d0d;
+  border-radius: 14px;
+  box-shadow: 0 6px 32px 0 rgba(0, 0, 0, 0.18);
+}
 .tastings-page h1 { color: var(--CTA_Color); font-size: 2rem; font-weight: 400; margin: 0 0 24px; }
 .tastings-page .tasting-rows { margin-top: 40px; }
 .tastings-page .tastings-page__none { margin-top: 40px; color: #ccc; }
@@ -145,8 +164,9 @@ footer { padding-top: 0; }
   .tasting-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .tasting-row__date { display: flex; gap: 10px; align-items: baseline; }
   .tasting-row__date b { display: inline; font-size: 1.2rem; }
-  .tasting-row__meta { text-align: left; flex-direction: row; justify-content: space-between; align-items: baseline; }
-  .tastings-page .about-content { padding-top: calc(var(--site-header-height) + 40px); padding-bottom: 64px; }
+  .tasting-row__meta { text-align: left; flex-direction: row; flex-wrap: wrap; gap: 2px 16px; justify-content: space-between; align-items: baseline; }
+  .tastings-page { background-attachment: scroll; }
+  .tastings-page .about-content { padding: 40px 20px 48px; }
   .tastings-page h1 { font-size: 1.6rem; }
 }
 @media (max-width: 560px) {
