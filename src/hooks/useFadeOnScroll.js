@@ -9,9 +9,15 @@ let fadeOnScrollUpdate = null
 
 export default function useFadeOnScroll(className = 'fade-on-scroll') {
   useEffect(() => {
+    // hero.css fades the hero content with a scroll timeline where the
+    // browser supports it. The global reduced-motion rule turns that
+    // animation off, so this script keeps the fade in that case.
+    const cssHandlesHero =
+      CSS.supports?.('animation-timeline: scroll()') &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     fadeOnScrollElements = Array.from(
       document.querySelectorAll(`.${className}`)
-    )
+    ).filter(el => !(cssHandlesHero && el.matches('.hero-content')))
 
     const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 

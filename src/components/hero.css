@@ -36,17 +36,38 @@
   .hero-cta-group .btn { white-space: nowrap; }
 }
 
+/* Hero content fades out while the page scrolls from the top down to
+   half a viewport. The browser runs this scroll-linked animation off
+   the main thread, so it stays in step with touch scrolling. lvh keeps
+   the range fixed while a mobile toolbar shows or hides. Browsers
+   without scroll timelines use useFadeOnScroll instead. */
+@supports (animation-timeline: scroll()) {
+  @keyframes hero-content-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+
+  /* Longhands only: the CSS minifier would otherwise fold the timeline
+     into the animation shorthand, which browsers reject. */
+  .hero-content.fade-on-scroll {
+    animation-name: hero-content-fade-out;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 50lvh;
+  }
+}
+
 /* Subtle frosted CTAs, hero only. Scoped to .hero-content so the
    rest of the site's .btn instances keep their solid background.
-   Kept restrained (not a strong glassmorphism look) — mostly solid
-   with just a hint of transparency and depth. Hover is restated
+   No backdrop blur: behind 70% black it is practically invisible,
+   and blurring the moving carousel inside a fading layer costs
+   every frame on phones. Hover is restated
    explicitly (not just inherited) so it wins the specificity tie
    with the resting-state rules above and still flips to solid gold
    with the site's usual glow, exactly like every other .btn. */
 .hero-content .btn {
   background-color: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 

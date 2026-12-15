@@ -24,7 +24,7 @@ Målet är en fungerande Supabase-demo på en separat webbadress. Behåll design
 
 ### Överlämning till Claude · 14 december 2026
 
-**Exakt arbetskatalog** är `/Users/anton/Documents/Codex/2026-12-12/files-pasted-by-the-user-august/work/site`. Öppna den katalogen i Claude. Git-grenen `migration/supabase` saknar upstream. Före denna dokumentationscommit var arbetskopian ren vid `4e4fad2`, fem commits före lokal `main` (`341abdb`). Med överlämningen är grenen sex commits före main. Den 15 december tillkom `caa17d5` (publik läsning och demon), `6b8723c` (startsidan) och dokumentationen av dessa. Kontrollera aktuell HEAD med `git log -1 --oneline` och arbetskopian med `git status -sb`. Ingen push eller merge.
+**Exakt arbetskatalog** är `/Users/anton/Documents/august-bistro/site`. Öppna den katalogen i Claude. Sedan 15 december är `migration/supabase` sammanslagen och uppladdad som `main` på GitHub. Arbeta på `main`. Beskrivningen nedan av läget 14 december är historik. Före denna dokumentationscommit var arbetskopian ren vid `4e4fad2`, fem commits före lokal `main` (`341abdb`). Med överlämningen är grenen sex commits före main. Den 15 december tillkom `caa17d5` (publik läsning och demon), `6b8723c` (startsidan) och dokumentationen av dessa. Kontrollera aktuell HEAD med `git log -1 --oneline` och arbetskopian med `git status -sb`. Ingen push eller merge.
 
 **Gällande beslut.** Betan styr kod, design och användarupplevelse. Verifierad aktiv produktionsdatabas styr innehåll vid migrering. Bevara 186 flaskor med ID och metadata, varav 185 publika i 2B och gin privat. Ingen namnmatchning. Äldre public.bottles ingår i backup och utreds separat. För lokal utveckling används syntetiska data. Ingen administrativ produktionsanslutning. Se ovan för sparflödet, nedan för backupbeslut och avsnitt 8–10 för kvarstående produktionskrav. Kontaktmejl inför lansering är fortfarande öppet.
 
@@ -33,7 +33,7 @@ Målet är en fungerande Supabase-demo på en separat webbadress. Behåll design
 Miljön är avstängd och D2:s tillfälliga testvolymer är borttagna. Node 24, npm-beroenden, Supabase CLI och den isolerade Colima-profilen finns lokalt. Kör följande i **båda terminalerna**. Läs in env.sh från work eftersom sökvägarna beror på aktuell katalog. Åsidosätt dess utgångna temporära COLIMA_HOME för att använda befintlig profil i ~/.colima.
 
 ```sh
-cd /Users/anton/Documents/Codex/2026-12-12/files-pasted-by-the-user-august/work
+cd /Users/anton/Documents/august-bistro
 source ./env.sh
 unset COLIMA_HOME
 cd site

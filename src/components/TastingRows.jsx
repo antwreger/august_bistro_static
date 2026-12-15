@@ -23,9 +23,13 @@ export default function TastingRows({ items, linkText = 'Läs mer ›', clamp = 
   return <ul className={`tasting-rows${clamp ? ' tasting-rows--clamp' : ''}`}>
     {items.map(item => <li key={item.id}>
       <a className="tasting-row" href={`/tasting/${item.id}`}>
-        <span className="tasting-row__date">
-          <b>{shortDate(item.date)}</b>
-          <small>{weekday(item.date)}{item.time ? ` · ${item.time}` : ''}</small>
+        {/* The article's cover image with the date on it; a dark date tile without one keeps rows aligned. */}
+        <span className={`tasting-row__media${item.thumbnail ? '' : ' tasting-row__media--empty'}`}>
+          {item.thumbnail && <img src={item.thumbnail} alt="" loading="lazy" decoding="async" />}
+          <span className="tasting-row__date">
+            <b>{shortDate(item.date)}</b>
+            <small>{weekday(item.date)}{item.time ? ` · ${item.time}` : ''}</small>
+          </span>
         </span>
         <span className="tasting-row__body">
           <span className="tasting-row__title">{item.title}</span>

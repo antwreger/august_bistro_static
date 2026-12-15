@@ -1,8 +1,20 @@
 # Projektstatus – August Bistro Static
 
+## En enda version · 15 december 2026
+
+Supabase-versionen är nu den enda versionen av August Bistro. Grenen `migration/supabase` är sammanslagen med betans ändringar från 15 december (mjukare fade i hero på mobil och provningsbilder) och är `main` på GitHub. Det automatiska arbetsflödet som skickade varje push till `main` vidare till betan (`deploy-cloudflare.yml`) är borttaget, så en push driftsätter ingenting. Demon körs på august-bistro-demo.antwreger.workers.dev. Betan på august-bistro-beta.antwreger.workers.dev och dess innehållsrepo `august_bistro_beta_content` används inte längre. augustbistro.se kör fortfarande den äldre Vite-sajten (repot `August-2.0`) tills bytet görs. Gamla lokala kopior är flyttade till `~/Documents/_arkiv/august-bistro-2026-12-15`.
+
 ## Supabase-demo · 14 december 2026
 
 D1 och D2 verifierade lokalt på migration/supabase i 68d7d15. Varje sparning gäller direkt för vald åtgärd. Nästa steg är D3, publik läsning från Supabase. Se [styrdokumentet](SUPABASE_MIGRATION.md). Ingen driftsättning.
+
+## Provningssidan med bakgrundsbild och provningsbilder på betan 2026-12-15
+
+Provningssidan har åter den tidigare bakgrundsbilden (`bust.webp`, tonad 65 %) med innehållet på ett gemensamt svart kort som whiskylistan; på mobil har kortet en smal kant så att bilden syns. Provningslistan på provningssidan och startsidan visar artikelns omslagsbild i 4:3 med datumet på bilden, i full bredd 16:9 på mobil. Provningar utan bild får en datumruta på bred skärm och en datumrad på mobil. Testkopian `dashboard-test` har i dag inga provningar med bild. Kod `630c8bc` driftsattes på betan. Verifierat med `npm test` (143), `npm run build` och webbläsarkontroller i 320–1920 px. `qa/ui-ux-approved.mjs` fastnar redan på `main` i steget som klickar Whisky & Rom från menysidan; övriga kontroller passerar. [Publiceringskörning 49588483684](https://github.com/antwreger/august_bistro_beta_content/actions/runs/49588483684).
+
+## Mjukare fade i hero på mobilen 2026-12-15
+
+Logga och knappar i hero bleknar nu med en scrollstyrd CSS-animation i stället för ett skript, så fadet följer scrollningen utan hack och utan ryck när mobilens adressfält ändras. Skriptet finns kvar som reserv i äldre webbläsare och vid minskad rörelse. Hero-knapparnas osynliga bakgrundsoskärpa är borttagen. Kod `a374125` driftsattes på betan. Första aktiveringen stoppades före driftsättning när Cloudflare inte kunde läsa den nyss uppladdade versionen; omkörningen lyckades. Verifierat med `npm test` (143), `npm run build` och webbläsarkontroller i mobil- och desktopläge. [Publiceringskörning 49577287693](https://github.com/antwreger/august_bistro_beta_content/actions/runs/49577287693).
 
 ## Stavningen whisky på betan 2026-12-06
 

@@ -1,6 +1,6 @@
 # August Bistro Static
 
-Astro bygger restaurangens sidor som statisk HTML. React används för bland annat dryckessökning, bokningsdialog och CMS. Betan körs i Cloudflare Workers bakom Access. Webbplatsen på augustbistro.se använder tills vidare den äldre lösningen.
+Astro bygger restaurangens sidor som statisk HTML. React används för bland annat dryckessökning, bokningsdialog och CMS. Innehållet läses från Supabase, och demon körs i Cloudflare Workers bakom Access på august-bistro-demo.antwreger.workers.dev. Webbplatsen på augustbistro.se använder tills vidare den äldre lösningen. Se [CLAUDE.md](CLAUDE.md).
 
 ## Kom igång
 
