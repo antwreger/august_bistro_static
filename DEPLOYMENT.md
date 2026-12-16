@@ -122,7 +122,7 @@ Run the read-only schema/configuration check from `platform-api/` with the same 
 DOTENV_CONFIG_PATH=/absolute/server/path/platform-api/.env.production npm run check:deployment -- --tenant=a3d_dev
 ```
 
-This checks configuration and database compatibility without running migrations, changing data or sending email. A pass is necessary but does not replace authenticated staging tests, delivery/upload verification, backups or rollback planning. See [RELEASE_READINESS.md](RELEASE_READINESS.md).
+This checks configuration and database compatibility without running migrations, changing data or sending email. A pass is necessary but does not replace authenticated staging tests, delivery/upload verification, backups or rollback planning.
 
 ## Public Read Protection
 

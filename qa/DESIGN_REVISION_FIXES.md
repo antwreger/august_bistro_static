@@ -35,7 +35,7 @@ The UI regressions include a 150-item drinks catalog, filters and pagination, ke
 
 ## Deployment follow-up
 
-Subsequent read-only checks reached the live API and confirmed database-backed public responses. See [RELEASE_READINESS.md](../RELEASE_READINESS.md) for evidence, the backend-first compatibility requirement and remaining release gates. No live database writes were performed.
+Subsequent read-only checks reached the live API and confirmed database-backed public responses. No live database writes were performed.
 
 ## Remaining limitations
 

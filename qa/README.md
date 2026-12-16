@@ -89,7 +89,7 @@ Non-Pages builds require explicit production configuration. For a local-only rel
 VITE_API_URL=https://api.augustbistro.se VITE_TENANT_SLUG=a3d_dev npm run build:legacy -- --outDir /private/tmp/august-release-check
 ```
 
-See [release readiness](../RELEASE_READINESS.md) for live read evidence and remaining server verification. `live-content-check.mjs` expects that build served locally on port 5174 and renders public GET snapshots in Chromium/WebKit. It does not test production writes or new backend compatibility.
+`live-content-check.mjs` expects that build served locally on port 5174 and renders public GET snapshots in Chromium/WebKit. It does not test production writes or new backend compatibility.
 
 ## Customer catalogue fixes
 

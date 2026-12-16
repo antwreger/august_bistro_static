@@ -163,7 +163,7 @@ Current public API cache behavior:
 
 ## Deployment Order Summary
 
-Only execute deployment steps after explicit user authorization. See [RELEASE_READINESS.md](RELEASE_READINESS.md) for the repository replacement checks.
+Only execute deployment steps after explicit user authorization.
 
 1. Build/check locally using the production API URL and tenant slug.
 2. Confirm a restorable database backup and retain the previous frontend/API release.
