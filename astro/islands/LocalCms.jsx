@@ -556,7 +556,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false, direct = 
     publicationMessage = pendingMessage
   } else {
     publicationTone = 'published'
-    publicationMessage = direct ? 'Varje ändring publiceras när du sparar den.' : hosted ? 'Webbplatsen är uppdaterad.' : 'Den lokala förhandsvisningen är uppdaterad.'
+    publicationMessage = direct ? '' : hosted ? 'Webbplatsen är uppdaterad.' : 'Den lokala förhandsvisningen är uppdaterad.'
   }
 
   supportingMessage = [supportingMessage, saveMessage !== supportingMessage ? saveMessage : ''].filter(Boolean).join(' ')
@@ -648,7 +648,7 @@ function CmsWorkspace({ page: initialPage = 'bottles', hosted = false, direct = 
         </p>
         <div className="cms-publication-details" id="cms-publication-details" role="status" aria-atomic="true">
           <p id="cms-publication-state" className="cms-publication-state" data-state={publicationTone}>
-            {publicationTone === 'published' ? <span className="cms-publication-confirmed">
+            {publicationTone === 'published' && publicationMessage ? <span className="cms-publication-confirmed">
               <CircleCheck size={16} aria-hidden="true" /> {publicationMessage}
             </span> : publicationTone === 'publishing'
               ? <>{publicationMessage}<span className="cms-publication-dots">…</span></>
