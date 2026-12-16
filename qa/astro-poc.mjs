@@ -92,7 +92,7 @@ try {
       assert.equal(await page.locator('#hamburger').getAttribute('aria-expanded'), 'false')
       await page.locator('#hamburger').click()
     }
-    assert.equal(await nav.getByRole('link', { name: 'Meny', exact: true }).getAttribute('href'), '/meny#dynamic-menu')
+    assert.equal(await nav.getByRole('link', { name: 'Bistromeny', exact: true }).getAttribute('href'), '/meny#matmeny')
     await nav.getByRole('button', { name: 'Boka bord', exact: true }).click()
     const booking = page.getByRole('dialog', { name: 'Boka bord' })
     await booking.waitFor()

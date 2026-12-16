@@ -51,7 +51,7 @@ try {
   await page.waitForFunction(() => scrollY === 0)
   check('UX-01: desktop direct fragment, reload, cross-page and repeated link show intro')
 
-  for (const [path, name] of [['/meny', 'Meny'], ['/dryck', 'Whisky & Rom'], ['/dryckesprovningar', 'Provningar'], ['/tasting/1793368104770', 'Provningar']]) {
+  for (const [path, name] of [['/meny', 'Bistromeny'], ['/dryck', 'Whisky & Rom'], ['/dryckesprovningar', 'Provningar'], ['/tasting/1793368104770', 'Provningar']]) {
     await goto(path)
     assert.equal(await page.locator('#primary-nav [aria-current=page]').count(), 1)
     assert.equal(await page.locator('#primary-nav').getByRole('link', { name, exact: true }).getAttribute('aria-current'), 'page')

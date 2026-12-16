@@ -113,9 +113,9 @@ try {
     assert.equal(await page.getByRole('dialog').count(), 0)
     // Exercise normal navigation from the static homepage to the menu anchor.
     await page.goto(astro + '/', { waitUntil: 'networkidle' })
-    await page.getByRole('link', { name: 'Meny', exact: true }).last().click()
-    await page.waitForFunction(() => location.pathname.replace(/\/$/, '') === '/meny' && location.hash === '#dynamic-menu')
-    await page.waitForFunction(() => Math.abs(document.querySelector('#dynamic-menu').getBoundingClientRect().top - 80) <= 2)
+    await page.getByRole('link', { name: 'Bistromeny', exact: true }).last().click()
+    await page.waitForFunction(() => location.pathname.replace(/\/$/, '') === '/meny' && location.hash === '#matmeny')
+    await page.waitForFunction(() => Math.abs(document.querySelector('#matmeny').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().height) <= 2)
     if (width < 1151) await page.locator('#hamburger').click()
     await page.locator('#primary-nav').getByRole('button', { name: 'Boka bord', exact: true }).click()
     await page.getByRole('dialog').waitFor()

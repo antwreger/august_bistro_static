@@ -18,15 +18,15 @@ function HeaderContent({ LinkComponent: Link, currentPath, currentHash = '' }) {
       <nav id="primary-nav">
         <ul>
           <li>
-            <Link to="/dryckesprovningar" aria-current={current('/dryckesprovningar')}>Provningar</Link>
-          </li>
-          <li>
             <Link to={{ pathname: '/dryck', search: '?category=whiskey', hash: '#catalogue' }} aria-current={current('/dryck')}>
               Whisky & Rom
             </Link>
           </li>
           <li>
-            <Link to={{ pathname: '/meny', hash: '#matmeny' }} aria-current={current('/meny')}>Meny</Link>
+            <Link to={{ pathname: '/meny', hash: '#matmeny' }} aria-current={current('/meny')}>Bistromeny</Link>
+          </li>
+          <li>
+            <Link to="/dryckesprovningar" aria-current={current('/dryckesprovningar')}>Provningar</Link>
           </li>
           <li>
             <Link to={{ pathname: '/', hash: '#about' }} aria-current={currentSection('#about')}>Om oss</Link>
