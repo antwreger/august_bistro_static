@@ -92,7 +92,7 @@ footer { padding-top: 0; }
 .tasting-row:focus-visible .tasting-row__title { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---- Provningssidan (R5, R6) ---- */
-/* Same treatment as the whisky list: the earlier tasting photo behind one
+/* Same treatment as the whisky list: the hero carousel's tasting glasses behind one
    shared black card. The card keeps a margin on phones so the photo shows. */
 .tastings-page {
   position: relative;
@@ -100,7 +100,7 @@ footer { padding-top: 0; }
   padding: calc(var(--site-header-height) + var(--space-3)) 16px var(--space-6);
   box-sizing: border-box;
   justify-content: flex-start;
-  background: #000 url('./images/bust.webp') center / cover fixed;
+  background: #000 url('./images/tasting.webp') center / cover fixed;
 }
 .tastings-page::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.65); pointer-events: none; }
 .tastings-page .about-content {
