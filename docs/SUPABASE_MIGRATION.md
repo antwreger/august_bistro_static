@@ -402,3 +402,9 @@ Ersätt cloudflare/github-content.mjs och Git-delarna i content-store.mjs, lokal
 - **Nästa arbete** är D4, den lokala kedjan ändra, spara, läsa publikt, jämföra och återställa. Ingen driftsättning eller förändring av befintlig beta i detta beslut.
 - **Före staging** besluta om kontoseparering och kostnadstak, redaktörer och publiceringsrätt, 60 sekunders synlighet, acceptabelt avbrott och tolererad dataförlust. Kontrollera faktisk trafik, kontokvoter, SMTP, domän och leveransmottagare.
 - **Efter varje etapp** uppdatera detta dokument med datum, kod-SHA, dataversion utan hemligheter, miljö, testprotokoll, kostnadsutfall, kvarvarande risker, beslutsfattare och GO/NO-GO. Senaste beslut gäller tills ersatt. Produktion kräver eget uttryckligt godkännande.
+
+### WRE-37 · 19 december 2026
+
+Kod för granskning på `codex/wre-37-august-baseline` vid `328c632`, inklusive dokumentstädning `ebc6329`. GitHub main låg på `29e584c`. Inga ospårade filer. Lokalt med Node 24.24.0 passerade 151 tester, lint, statiskt bygge och Worker-bygget med astro.demo.config.mjs. Chrome på statiska exempeldata vid 390×844 och 1440×900 visade meny, kontakt och bokningsdialog utan horisontellt sidspill. Inga utskick eller driftändringar.
+
+**NO-GO för produktion.** HomeInteractions använder previewOnly. Visa testläget före inmatning och gör svar synliga även på mobil (testbeskedet började vid y=901 på 844 px skärm). Verifiera riktig leverans separat före byte. Anton behöver bekräfta publik kontakt, mottagare för bordsbokning och om provningar ska använda kontaktadressen. Kontrollera även fullbokade provningar, där knappen nu styrs av datum och ord i rubriken. Nästa steg är drift- och backupinventering enligt WRE-38.
