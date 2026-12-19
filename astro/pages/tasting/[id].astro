@@ -18,7 +18,7 @@ if (!item) return Astro.rewrite('/404')
   description={`Boka ${item.title} - provning hos August Bistro i Kungälv med whisky, rom och drinkar.`}
   canonicalPath={`/tasting/${item.id}`}>
   <StaticHeader currentPath={Astro.url.pathname} />
-  <TastingArticle {item} />
+  <TastingArticle {item} {contact} />
   <Footer hours={home.hours} liveHours={false} contact={contact} />
   <HomeInteractions hours={home.hours} bookingPrefill={tastingBookingPrefill(item)} fadeEffects={false} client:load />
 </PublicLayout>

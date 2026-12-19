@@ -76,7 +76,7 @@
   box-shadow: 0 5px 15px rgba(202, 159, 114, 0.4);
 }
 
-/* Both hero buttons are outlined; solid gold means booking a table (Välkommen, the header and the sticky mobile button). */
+/* Tastings is the solid gold hero action; the menu button stays outlined. */
 .hero-content .CTA_btn {
   background-color: var(--CTA_Color);
   color: #000;

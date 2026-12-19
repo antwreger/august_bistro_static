@@ -193,3 +193,6 @@
 
 .blob-content, .blob-content a, .blob-content p { overflow-wrap: anywhere; }
 .blob-page, .blob-body, .blob-text, .ql-editor { overflow-wrap: anywhere; }
+
+.tasting-book { margin: 24px 0 32px; text-align: center; }
+.tasting-book p { margin: 12px 0 0; font-size: 0.9rem; color: rgba(255, 255, 255, 0.7); overflow-wrap: anywhere; }

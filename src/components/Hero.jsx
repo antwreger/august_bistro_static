@@ -4,7 +4,7 @@ import logo from '../images/logo-vit.png'
 
 import './hero.css'
 
-// Two equal outlined buttons: tastings first. Solid gold is kept for booking a table, elsewhere on the page.
+// Two equal buttons: tastings are the main business, so that one is solid gold.
 export function Hero({ LinkComponent: Link = RouterLink, children }) {
   return (
     <section className="hero-section" id="top">
@@ -21,7 +21,7 @@ export function Hero({ LinkComponent: Link = RouterLink, children }) {
         </span>
 
         <div className="hero-cta-group">
-          <Link to={{ pathname: '/', hash: '#provningar' }} className="btn">
+          <Link to={{ pathname: '/', hash: '#provningar' }} className="btn CTA_btn">
             Kommande provningar
           </Link>
           <Link to={{ pathname: '/meny', hash: '#matmeny' }} className="btn">
